@@ -4,6 +4,9 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioManager
+import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 
@@ -11,13 +14,17 @@ import androidx.core.app.NotificationCompat
  * The ongoing notification of the ring service. For a real alarm it carries a full-screen intent:
  * with the screen off or locked Android opens the app straight away (over the lock screen), and
  * with the phone in use it shows as a heads-up notification. Test alarms get no full-screen intent.
+ *
+ * [fallback]: the notification is all there is (see [RingFallback]), so it makes the noise itself
+ * on its own channel: the alarm sound on the alarm stream, over and over, and vibration.
  */
 internal object RingNotification {
-  fun build(context: Context, test: Boolean): Notification {
-    ensureChannel(context)
+  fun build(context: Context, test: Boolean, fallback: Boolean = false): Notification {
+    ensureChannels(context)
+    val channel = if (fallback) AlarmContract.FALLBACK_CHANNEL_ID else AlarmContract.CHANNEL_ID
     val builder =
       NotificationCompat
-        .Builder(context, AlarmContract.CHANNEL_ID)
+        .Builder(context, channel)
         .setSmallIcon(R.drawable.evil_alarm_notification)
         .setContentTitle(TITLE)
         .setContentText(if (test) TEXT_TEST else TEXT_ALARM)
@@ -27,7 +34,7 @@ internal object RingNotification {
         .setOngoing(true)
         .setAutoCancel(false)
         // No sound or vibration here (the channel has none either): the service does both. Not
-        // setSilent(), which would also stop the heads-up.
+        // setSilent(), which would also stop the heads-up. The fallback is the exception, below.
         // Android 12+ may hold back a foreground service notification for 10 s; not for an alarm.
         .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
     AppLaunch.pendingIntent(context, AlarmContract.REQUEST_CONTENT, alarmLaunch = !test)?.let {
@@ -38,30 +45,75 @@ internal object RingNotification {
         builder.setFullScreenIntent(it, true)
       }
     }
-    return builder.build()
+    if (!fallback) {
+      return builder.build()
+    }
+    // Before Android 8 there are no channels: the sound and vibration go on the notification.
+    builder.setSound(alarmSound(context), AudioManager.STREAM_ALARM).setVibrate(FALLBACK_VIBRATION)
+    return builder.build().apply { flags = flags or Notification.FLAG_INSISTENT }
   }
 
-  private fun ensureChannel(context: Context) {
+  /** Creates the notification channels if they are not there yet. */
+  fun ensureChannels(context: Context) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
       return
     }
     val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-    if (manager.getNotificationChannel(AlarmContract.CHANNEL_ID) != null) {
-      return
+    if (manager.getNotificationChannel(AlarmContract.CHANNEL_ID) == null) {
+      manager.createNotificationChannel(ringingChannel())
     }
-    val channel =
-      NotificationChannel(AlarmContract.CHANNEL_ID, CHANNEL_NAME, NotificationManager.IMPORTANCE_HIGH).apply {
-        description = CHANNEL_DESCRIPTION
-        setSound(null, null)
-        enableVibration(false)
-        lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-      }
-    manager.createNotificationChannel(channel)
+    if (manager.getNotificationChannel(AlarmContract.FALLBACK_CHANNEL_ID) == null) {
+      manager.createNotificationChannel(fallbackChannel(context))
+    }
   }
+
+  private fun ringingChannel(): NotificationChannel =
+    NotificationChannel(AlarmContract.CHANNEL_ID, CHANNEL_NAME, NotificationManager.IMPORTANCE_HIGH).apply {
+      description = CHANNEL_DESCRIPTION
+      setSound(null, null)
+      enableVibration(false)
+      lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+    }
+
+  private fun fallbackChannel(context: Context): NotificationChannel =
+    NotificationChannel(
+      AlarmContract.FALLBACK_CHANNEL_ID,
+      FALLBACK_CHANNEL_NAME,
+      NotificationManager.IMPORTANCE_HIGH,
+    ).apply {
+      description = FALLBACK_CHANNEL_DESCRIPTION
+      setSound(alarmSound(context), ALARM_AUDIO)
+      enableVibration(true)
+      vibrationPattern = FALLBACK_VIBRATION
+      lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+    }
+
+  /** The bundled EvilAlarm sound (a raw resource, readable before the first unlock too). */
+  private fun alarmSound(context: Context): Uri =
+    Uri.parse("android.resource://${context.packageName}/${R.raw.evil_alarm}")
+
+  private val ALARM_AUDIO: AudioAttributes =
+    AudioAttributes
+      .Builder()
+      .setUsage(AudioAttributes.USAGE_ALARM)
+      .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+      .build()
+
+  /** backend.cpp's pattern: 900 ms on, 1000 ms off (a notification repeats it with its sound). */
+  private val FALLBACK_VIBRATION =
+    longArrayOf(
+      0L,
+      AlarmContract.VIBRATOR_ON_MS,
+      AlarmContract.VIBRATOR_OFF_MS,
+      AlarmContract.VIBRATOR_ON_MS,
+    )
 
   private const val TITLE = "EvilAlarm"
   private const val TEXT_ALARM = "Wake up! Open EvilAlarm to turn the alarm off."
   private const val TEXT_TEST = "Test alarm ringing. Open EvilAlarm to stop it."
   private const val CHANNEL_NAME = "Ringing alarm"
   private const val CHANNEL_DESCRIPTION = "Shown while the alarm rings. Opens the alarm screen."
+  private const val FALLBACK_CHANNEL_NAME = "Alarm (backup)"
+  private const val FALLBACK_CHANNEL_DESCRIPTION =
+    "Rings when Android did not let the alarm start normally. Opens the alarm screen."
 }

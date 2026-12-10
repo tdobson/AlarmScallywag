@@ -11,7 +11,8 @@ import androidx.core.content.ContextCompat
 /**
  * Plan B when Android will not let the alarm start its foreground service from the background
  * (for example an inexact alarm on Android 12+). The ring is stored and the alarm notification is
- * posted on its own; its full-screen intent opens the app, and as soon as the app is in front the
+ * posted on its own, with the alarm sound playing over and over; its full-screen intent opens the
+ * app over the lock screen (see [LockScreenWindow.wanted]), and as soon as the app is in front the
  * stored ring starts for real (see [RingService.resumeIfInterrupted]).
  */
 internal object RingFallback {
@@ -24,7 +25,7 @@ internal object RingFallback {
     try {
       NotificationManagerCompat
         .from(context)
-        .notify(AlarmContract.NOTIFICATION_ID, RingNotification.build(context, test = false))
+        .notify(AlarmContract.NOTIFICATION_ID, RingNotification.build(context, test = false, fallback = true))
     } catch (e: SecurityException) {
       Log.w(AlarmContract.TAG, "Could not post the alarm notification", e)
     }

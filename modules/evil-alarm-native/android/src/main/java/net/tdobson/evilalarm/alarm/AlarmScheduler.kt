@@ -32,6 +32,16 @@ internal class AlarmScheduler(private val context: Context) {
     alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, alarm.triggerAt, operation)
   }
 
+  /**
+   * Arms a ring a second from now (and stores it, so a reboot keeps it). Used where we may not
+   * start the ring service ourselves: an alarm firing through setAlarmClock may.
+   */
+  fun ringSoon(store: AlarmStore, kind: String, now: Long = System.currentTimeMillis()) {
+    val alarm = ScheduledAlarm(now + RING_SOON_DELAY_MS, kind)
+    store.saveScheduled(alarm)
+    schedule(alarm)
+  }
+
   fun cancel() {
     // PendingIntent equality ignores extras, so this matches whatever kind was scheduled.
     val operation = firePendingIntent(AlarmContract.KIND_ALARM)
@@ -69,5 +79,9 @@ internal class AlarmScheduler(private val context: Context) {
       fire,
       PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
+  }
+
+  private companion object {
+    const val RING_SOON_DELAY_MS = 1_000L
   }
 }

@@ -1,5 +1,15 @@
 package net.tdobson.evilalarm.alarm
 
+import android.os.SystemClock
+
+/** An updateRinging() call from JS. [at]: SystemClock.elapsedRealtime() when it came. */
+internal data class OutputUpdate(
+  val playing: Boolean,
+  val volume: Double,
+  val vibrate: Boolean,
+  val at: Long,
+)
+
 /**
  * Process-wide view of the ring in progress. The ring service writes it; the JS module and the
  * activity listener read it. Lives as long as the process, which the foreground service keeps
@@ -14,6 +24,12 @@ internal object RingState {
   @Volatile
   var output: RingOutput? = null
 
+  /**
+   * The latest update that came while no output was there yet: JS calls updateRinging() straight
+   * after startRinging(), before the service has started. Main thread only.
+   */
+  private var pendingUpdate: OutputUpdate? = null
+
   @Volatile
   private var ringListener: ((ActiveRing) -> Unit)? = null
 
@@ -23,6 +39,24 @@ internal object RingState {
 
   fun end() {
     current = null
+  }
+
+  /** Applies [update] to the output, or keeps it for the ring that is about to start. Main thread. */
+  fun update(update: OutputUpdate) {
+    val ringOutput = output
+    if (ringOutput == null) {
+      pendingUpdate = update
+      return
+    }
+    pendingUpdate = null
+    ringOutput.update(update.playing, update.volume, update.vibrate)
+  }
+
+  /** The update kept by [update], if it is recent enough to belong to the ring now starting. */
+  fun takePendingUpdate(): OutputUpdate? {
+    val update = pendingUpdate
+    pendingUpdate = null
+    return update?.takeIf { SystemClock.elapsedRealtime() - it.at <= PENDING_UPDATE_MAX_AGE_MS }
   }
 
   /** A ring that should take over the lock screen (anything but a test alarm). */
@@ -35,4 +69,6 @@ internal object RingState {
   fun notifyRing(ring: ActiveRing) {
     ringListener?.invoke(ring)
   }
+
+  private const val PENDING_UPDATE_MAX_AGE_MS = 5_000L
 }

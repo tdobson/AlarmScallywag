@@ -37,6 +37,8 @@ class EvilAlarmNativeModule : Module() {
 
       Function("configure") { volume: Double, vibrate: Boolean, sound: String ->
         AlarmStore(context).saveDefaults(RingDefaults(volume, vibrate, sound))
+        // So the user can see (and change) the alarm channels before the first ring.
+        RingNotification.ensureChannels(context)
       }
 
       Function("scheduleAlarm") { triggerAtMs: Double, kind: String ->
@@ -84,6 +86,9 @@ class EvilAlarmNativeModule : Module() {
   }
 
   private fun emitRing(ring: ActiveRing) {
+    // The app may be in front already, so no onResume or onNewIntent will come to take over the
+    // lock screen when the user switches the screen off: do it now.
+    appContext.currentActivity?.let { LockScreenWindow.update(it) }
     try {
       sendEvent(AlarmContract.EVENT_RING, ring.toEventJs())
     } catch (e: IllegalArgumentException) {

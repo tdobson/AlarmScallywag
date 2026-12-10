@@ -30,6 +30,9 @@ internal object AlarmContract {
   const val REQUEST_CONTENT = 4104
 
   const val CHANNEL_ID = "evil_alarm_ringing"
+
+  /** The channel of the alarm notification posted without the ring service (it has a sound). */
+  const val FALLBACK_CHANNEL_ID = "evil_alarm_fallback"
   const val NOTIFICATION_ID = 4242
 
   /** A scheduled alarm that was missed (phone off) by less than this rings straight after boot. */

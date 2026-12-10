@@ -2,16 +2,21 @@ package net.tdobson.evilalarm.alarm
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.util.Log
 import androidx.core.content.edit
+import androidx.core.os.UserManagerCompat
+import java.util.TimeZone
 
 /**
  * SharedPreferences for the native side: the ring defaults, the pending alarm, the ring in
  * progress (so a ring interrupted by a crash or a reboot can start again) and the alarm volume to
  * restore afterwards.
+ *
+ * They live in device-protected storage, which can be read after a reboot before the phone is
+ * first unlocked, so the alarm can be put back and ring then (see [BootReceiver]).
  */
 internal class AlarmStore(context: Context) {
-  private val prefs: SharedPreferences =
-    context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+  private val prefs: SharedPreferences = open(context.applicationContext)
 
   fun saveDefaults(defaults: RingDefaults) =
     prefs.edit {
@@ -29,10 +34,12 @@ internal class AlarmStore(context: Context) {
     )
   }
 
-  fun saveScheduled(alarm: ScheduledAlarm) =
+  /** [zone]: the time zone the alarm time was picked in (see [ScheduledAlarm.movedToZone]). */
+  fun saveScheduled(alarm: ScheduledAlarm, zone: TimeZone = TimeZone.getDefault()) =
     prefs.edit {
       putLong(KEY_TRIGGER_AT, alarm.triggerAt)
       putString(KEY_KIND, alarm.kind)
+      putString(KEY_ZONE, zone.id)
     }
 
   fun scheduled(): ScheduledAlarm? {
@@ -43,10 +50,20 @@ internal class AlarmStore(context: Context) {
     return ScheduledAlarm(prefs.getLong(KEY_TRIGGER_AT, 0L), kind)
   }
 
+  /** The time zone of the pending alarm, or null if it was saved before zones were stored. */
+  fun scheduledZone(): TimeZone? = prefs.getString(KEY_ZONE, null)?.let { TimeZone.getTimeZone(it) }
+
+  /** Whether a snooze is still to come: the ring in progress is snoozed until then. */
+  fun snoozePending(now: Long): Boolean {
+    val alarm = scheduled() ?: return false
+    return alarm.kind == AlarmContract.KIND_SNOOZE && alarm.triggerAt > now
+  }
+
   fun clearScheduled() =
     prefs.edit {
       remove(KEY_TRIGGER_AT)
       remove(KEY_KIND)
+      remove(KEY_ZONE)
     }
 
   fun saveActiveRing(ring: ActiveRing) =
@@ -94,11 +111,32 @@ internal class AlarmStore(context: Context) {
 
   private companion object {
     const val PREFS_NAME = "net.tdobson.evilalarm.alarm"
+
+    /** Whether this process has moved (or tried to move) the old credential-storage file over. */
+    @Volatile
+    var moved = false
+
+    /**
+     * Earlier versions kept the file in the normal (credential-encrypted) storage; it is moved to
+     * device-protected storage the first time we run with the phone unlocked.
+     */
+    fun open(context: Context): SharedPreferences {
+      val device = context.createDeviceProtectedStorageContext()
+      if (!moved && UserManagerCompat.isUserUnlocked(context)) {
+        moved = true
+        if (!device.moveSharedPreferencesFrom(context, PREFS_NAME)) {
+          Log.w(AlarmContract.TAG, "Could not move the alarm store to device storage")
+        }
+      }
+      return device.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    }
+
     const val KEY_VOLUME = "defaults.volume"
     const val KEY_VIBRATE = "defaults.vibrate"
     const val KEY_SOUND = "defaults.sound"
     const val KEY_TRIGGER_AT = "scheduled.triggerAt"
     const val KEY_KIND = "scheduled.kind"
+    const val KEY_ZONE = "scheduled.zone"
     const val KEY_RING_STARTED_AT = "ring.startedAt"
     const val KEY_RING_KIND = "ring.kind"
     const val KEY_RING_VOLUME = "ring.volume"

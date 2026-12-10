@@ -8,6 +8,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -17,7 +18,8 @@ import androidx.core.content.ContextCompat
  * wake lock and the ongoing alarm notification.
  *
  * It does not stop when the app is swiped away (stopWithTask is false and onTaskRemoved does
- * nothing), and it is sticky: if Android kills it, it comes back and resumes the stored ring. Only
+ * nothing), and it is sticky: if Android kills it, it comes back and resumes the stored ring (or,
+ * when Android will not let the restart into the foreground, arms it to ring a second later). Only
  * [stop] (stopRinging() from JS) ends a ring.
  */
 class RingService : Service() {
@@ -33,15 +35,23 @@ class RingService : Service() {
     val ring = fresh?.let { ActiveRing(it, System.currentTimeMillis()) } ?: current ?: resumableRing()
     // A service started with startForegroundService() must call startForeground() within a few
     // seconds, even if it is about to stop, or Android crashes the app.
-    if (!goForeground(ring?.request?.test ?: true) || ring == null) {
+    if (!goForeground(ring?.request?.test ?: true)) {
+      ring?.let { couldNotRing(it, fresh != null) }
       stopSelf()
       return START_NOT_STICKY
     }
+    if (ring == null) {
+      stopSelf()
+      return START_NOT_STICKY
+    }
+    val scheduled =
+      fresh != null && intent?.getBooleanExtra(AlarmContract.EXTRA_NOTIFY_JS, false) == true
     val begun = ring !== current
     if (begun) {
-      beginRing(ring)
+      // A scheduled alarm is news to JS, so an update JS sent earlier is not meant for it.
+      beginRing(ring, applyPendingUpdate = !scheduled)
     }
-    if (shouldNotifyJs(intent, fresh != null, begun)) {
+    if (shouldNotifyJs(scheduled, fresh != null, begun)) {
       RingState.notifyRing(ring)
     }
     return START_STICKY
@@ -51,8 +61,26 @@ class RingService : Service() {
    * Scheduled alarms tell JS (test rings from JS do not). A resumed ring tells JS too, as the app
    * may not know about it; it keeps its original startedAt, so JS can recognise one it already has.
    */
-  private fun shouldNotifyJs(intent: Intent?, fresh: Boolean, begun: Boolean): Boolean =
-    if (fresh) intent?.getBooleanExtra(AlarmContract.EXTRA_NOTIFY_JS, false) == true else begun
+  private fun shouldNotifyJs(scheduled: Boolean, fresh: Boolean, begun: Boolean): Boolean =
+    if (fresh) scheduled else begun
+
+  /**
+   * Android would not let the ring into the foreground (from the background there must be an
+   * exemption, and a restart by Android after the process died has none). A real ring must not
+   * just go quiet: a new one is armed through setAlarmClock, whose firing may start the service,
+   * and the stored ring stays in case even that fails. A new ring falls back to the alarm
+   * notification instead, so a refused alarm cannot re-arm itself every second.
+   */
+  private fun couldNotRing(ring: ActiveRing, fresh: Boolean) {
+    if (ring.request.test) {
+      return
+    }
+    if (fresh) {
+      RingFallback.post(this, ring)
+      return
+    }
+    AlarmScheduler(this).ringSoon(AlarmStore(this), ring.request.kind)
+  }
 
   override fun onDestroy() {
     output?.release()
@@ -64,7 +92,7 @@ class RingService : Service() {
     super.onDestroy()
   }
 
-  private fun beginRing(ring: ActiveRing) {
+  private fun beginRing(ring: ActiveRing, applyPendingUpdate: Boolean) {
     RingState.begin(ring)
     if (!ring.request.test) {
       AlarmStore(this).saveActiveRing(ring)
@@ -73,16 +101,22 @@ class RingService : Service() {
     val ringOutput = output ?: RingOutput(this).also { output = it }
     RingState.output = ringOutput
     ringOutput.start(ring.request)
+    val pending = RingState.takePendingUpdate()
+    if (applyPendingUpdate && pending != null) {
+      ringOutput.update(pending.playing, pending.volume, pending.vibrate)
+    }
   }
 
+  /** The stored ring to start again, unless it is too old or snoozed (the snooze alarm rings it). */
   private fun resumableRing(): ActiveRing? {
     val store = AlarmStore(this)
     val ring = store.activeRing() ?: return null
-    if (System.currentTimeMillis() - ring.startedAt > AlarmContract.MAX_RESUME_AGE_MS) {
+    val now = System.currentTimeMillis()
+    if (now - ring.startedAt > AlarmContract.MAX_RESUME_AGE_MS) {
       store.clearActiveRing()
       return null
     }
-    return ring
+    return if (store.snoozePending(now)) null else ring
   }
 
   private fun goForeground(test: Boolean): Boolean =
@@ -135,7 +169,9 @@ class RingService : Service() {
 
     /** Starts a real ring again that never got stopped, if there is one. Call from the foreground. */
     internal fun resumeIfInterrupted(context: Context) {
-      if (RingState.current != null || AlarmStore(context).activeRing() == null) {
+      val store = AlarmStore(context)
+      val snoozed = store.snoozePending(System.currentTimeMillis())
+      if (RingState.current != null || store.activeRing() == null || snoozed) {
         return
       }
       val intent = Intent(context, RingService::class.java).setAction(ACTION_RESUME)
@@ -147,7 +183,8 @@ class RingService : Service() {
     }
 
     internal fun update(playing: Boolean, volume: Double, vibrate: Boolean) {
-      mainHandler.post { RingState.output?.update(playing, volume, vibrate) }
+      val update = OutputUpdate(playing, volume, vibrate, SystemClock.elapsedRealtime())
+      mainHandler.post { RingState.update(update) }
     }
 
     /** Ends the ring for good. */

@@ -9,8 +9,14 @@ import android.util.Log
 /**
  * Loops the alarm sound through MediaPlayer on the alarm stream (USAGE_ALARM), so it plays even
  * when media is muted and follows the alarm volume. Main thread only.
+ *
+ * [onError] runs (on the main thread) when the playing sound fails later on, for example when the
+ * media server restarts: MediaPlayer then stops for good, looping or not.
  */
-internal class AlarmPlayer(private val context: Context) {
+internal class AlarmPlayer(
+  private val context: Context,
+  private val onError: () -> Unit,
+) {
   private var player: MediaPlayer? = null
 
   /** Starts the sound from the top. Returns false if no sound could be played at all. */
@@ -74,6 +80,14 @@ internal class AlarmPlayer(private val context: Context) {
       created.setSource()
       created.isLooping = true
       created.prepare()
+      created.setOnErrorListener { failed, what, extra ->
+        Log.w(AlarmContract.TAG, "Alarm sound failed ($what, $extra)")
+        if (failed === player) {
+          onError()
+        }
+        // Handled: no completion callback.
+        true
+      }
       created
     } catch (e: Exception) {
       // IOException, SecurityException (a tone we may not read), IllegalStateException and
