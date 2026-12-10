@@ -192,12 +192,18 @@ export function undoMove(state: BlubbelsState, options?: BlubbelsOptions): Blubb
   };
 }
 
+/** The part of a game state that animates. Plop shares the board, so it uses these too. */
+export interface AnimatedBoard {
+  grid: Grid;
+  popped: PoppedBubble[];
+}
+
 /**
  * animationStep(), made frame-rate independent: advance offsets, speeds, scale steps and
  * pop effects by `dtMs`. Must match the original 50 ms tick curve when dtMs = 50.
  * Returns the same object when nothing is animating.
  */
-export function advanceAnimations(state: BlubbelsState, dtMs: number): BlubbelsState {
+export function advanceAnimations<S extends AnimatedBoard>(state: S, dtMs: number): S {
   if (!(dtMs > 0) || !isAnimating(state)) return state;
   const curve = tickCurve(dtMs);
   return {
@@ -207,7 +213,7 @@ export function advanceAnimations(state: BlubbelsState, dtMs: number): BlubbelsS
   };
 }
 
-export function isAnimating(state: BlubbelsState): boolean {
+export function isAnimating(state: AnimatedBoard): boolean {
   return state.popped.length > 0 || state.grid.some((column) => column.some(bubbleIsAnimating));
 }
 
