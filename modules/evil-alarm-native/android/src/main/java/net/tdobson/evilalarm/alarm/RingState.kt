@@ -20,6 +20,15 @@ internal object RingState {
   var current: ActiveRing? = null
     private set
 
+  /**
+   * The current ring has given up (the ring service's watchdog, after its timeout): it stays
+   * quiet until it ends, whatever JS sends. A new ring starts out not given up. Set on the main
+   * thread.
+   */
+  @Volatile
+  var gaveUp: Boolean = false
+    private set
+
   /** Sound and vibration of the current ring. Only touched on the main thread. */
   @Volatile
   var output: RingOutput? = null
@@ -35,13 +44,23 @@ internal object RingState {
 
   fun begin(ring: ActiveRing) {
     current = ring
+    gaveUp = false
   }
 
   fun end() {
     current = null
+    gaveUp = false
   }
 
-  /** Applies [update] to the output, or keeps it for the ring that is about to start. Main thread. */
+  /** The current ring gave up. Main thread. */
+  fun giveUp() {
+    gaveUp = true
+  }
+
+  /**
+   * Applies [update] to the output, or keeps it for the ring that is about to start. A ring that
+   * has given up takes the volume and vibration setting but does not play again. Main thread.
+   */
   fun update(update: OutputUpdate) {
     val ringOutput = output
     if (ringOutput == null) {
@@ -49,7 +68,7 @@ internal object RingState {
       return
     }
     pendingUpdate = null
-    ringOutput.update(update.playing, update.volume, update.vibrate)
+    ringOutput.update(update.playing && !gaveUp, update.volume, update.vibrate)
   }
 
   /** The update kept by [update], if it is recent enough to belong to the ring now starting. */

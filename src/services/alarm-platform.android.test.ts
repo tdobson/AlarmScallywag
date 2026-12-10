@@ -58,22 +58,39 @@ describe('Android AlarmPlatform', () => {
     const { native } = fakeNative();
     const platform = createAndroidAlarmPlatform(native);
 
-    await platform.configure({ volume: 0.8, vibrate: true, sound: 'system' });
+    await platform.configure({ volume: 0.8, vibrate: true, sound: 'system', timeoutMs: 300_000 });
     await platform.scheduleAlarm(1_765_000_000_000, 'snooze');
     await platform.cancelAlarm();
-    await platform.startRinging({ volume: 0.5, vibrate: false, sound: 'evil', test: true });
+    await platform.startRinging({
+      volume: 0.5,
+      vibrate: false,
+      sound: 'evil',
+      test: true,
+      timeoutMs: 120_000,
+    });
     await platform.updateRinging({ playing: false, volume: 0.25, vibrate: true });
     await platform.stopRinging();
     await platform.openSettings('exactAlarm');
 
     expect(platform.kind).toBe('android');
-    expect(native.configure).toHaveBeenCalledWith(0.8, true, 'system');
+    expect(native.configure).toHaveBeenCalledWith(0.8, true, 'system', 300_000);
     expect(native.scheduleAlarm).toHaveBeenCalledWith(1_765_000_000_000, 'snooze');
     expect(native.cancelAlarm).toHaveBeenCalled();
-    expect(native.startRinging).toHaveBeenCalledWith(0.5, false, 'evil', true);
+    expect(native.startRinging).toHaveBeenCalledWith(0.5, false, 'evil', true, 120_000);
     expect(native.updateRinging).toHaveBeenCalledWith(false, 0.25, true);
     expect(native.stopRinging).toHaveBeenCalled();
     expect(native.openSettings).toHaveBeenCalledWith('exactAlarm');
+  });
+
+  it('passes no timeout as 0, so the native ring never gives up by itself', async () => {
+    const { native } = fakeNative();
+    const platform = createAndroidAlarmPlatform(native);
+
+    await platform.configure({ volume: 1, vibrate: false, sound: 'evil' });
+    await platform.startRinging({ volume: 1, vibrate: false, sound: 'evil', test: false });
+
+    expect(native.configure).toHaveBeenCalledWith(1, false, 'evil', 0);
+    expect(native.startRinging).toHaveBeenCalledWith(1, false, 'evil', false, 0);
   });
 
   it('reports the ringing state', async () => {

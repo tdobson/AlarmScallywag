@@ -18,6 +18,13 @@ export interface RingOptions {
   sound: AlarmSoundId;
   /** Test alarm: no lock-screen takeover, may be closed. */
   test: boolean;
+  /**
+   * How long after it starts a ring gives up (alarmTimeoutMin), in ms. Android hands it to the
+   * native ring service, which silences a ring the JS session cannot reach (the app is in the
+   * background, so its timers are paused). The web and fallback platforms ignore it: they ring
+   * with the app open, where the session's tick gives up. Missing or 0: no native give-up.
+   */
+  timeoutMs?: number;
 }
 
 export interface RingingState {

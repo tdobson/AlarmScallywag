@@ -23,6 +23,7 @@ internal class AlarmStore(context: Context) {
       putFloat(KEY_VOLUME, defaults.volume.toFloat())
       putBoolean(KEY_VIBRATE, defaults.vibrate)
       putString(KEY_SOUND, defaults.sound)
+      putLong(KEY_TIMEOUT, defaults.timeoutMs)
     }
 
   fun defaults(): RingDefaults {
@@ -31,6 +32,7 @@ internal class AlarmStore(context: Context) {
       volume = prefs.getFloat(KEY_VOLUME, fallback.volume.toFloat()).toDouble(),
       vibrate = prefs.getBoolean(KEY_VIBRATE, fallback.vibrate),
       sound = prefs.getString(KEY_SOUND, null) ?: fallback.sound,
+      timeoutMs = prefs.getLong(KEY_TIMEOUT, fallback.timeoutMs),
     )
   }
 
@@ -73,6 +75,7 @@ internal class AlarmStore(context: Context) {
       putFloat(KEY_RING_VOLUME, ring.request.volume.toFloat())
       putBoolean(KEY_RING_VIBRATE, ring.request.vibrate)
       putString(KEY_RING_SOUND, ring.request.sound)
+      putLong(KEY_RING_TIMEOUT, ring.request.timeoutMs)
     }
 
   /** The unfinished real (non-test) ring, if the last one never got stopped. */
@@ -88,6 +91,7 @@ internal class AlarmStore(context: Context) {
         vibrate = prefs.getBoolean(KEY_RING_VIBRATE, defaults.vibrate),
         sound = prefs.getString(KEY_RING_SOUND, null) ?: defaults.sound,
         test = false,
+        timeoutMs = prefs.getLong(KEY_RING_TIMEOUT, defaults.timeoutMs),
       )
     return ActiveRing(request, prefs.getLong(KEY_RING_STARTED_AT, 0L))
   }
@@ -99,6 +103,7 @@ internal class AlarmStore(context: Context) {
       remove(KEY_RING_VOLUME)
       remove(KEY_RING_VIBRATE)
       remove(KEY_RING_SOUND)
+      remove(KEY_RING_TIMEOUT)
     }
 
   /** The alarm stream volume from before we turned it up, or null if we have not touched it. */
@@ -134,6 +139,7 @@ internal class AlarmStore(context: Context) {
     const val KEY_VOLUME = "defaults.volume"
     const val KEY_VIBRATE = "defaults.vibrate"
     const val KEY_SOUND = "defaults.sound"
+    const val KEY_TIMEOUT = "defaults.timeoutMs"
     const val KEY_TRIGGER_AT = "scheduled.triggerAt"
     const val KEY_KIND = "scheduled.kind"
     const val KEY_ZONE = "scheduled.zone"
@@ -142,6 +148,7 @@ internal class AlarmStore(context: Context) {
     const val KEY_RING_VOLUME = "ring.volume"
     const val KEY_RING_VIBRATE = "ring.vibrate"
     const val KEY_RING_SOUND = "ring.sound"
+    const val KEY_RING_TIMEOUT = "ring.timeoutMs"
     const val KEY_SAVED_STREAM_VOLUME = "ring.savedStreamVolume"
   }
 }

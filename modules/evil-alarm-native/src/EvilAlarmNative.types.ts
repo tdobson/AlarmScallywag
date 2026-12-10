@@ -50,14 +50,23 @@ export type EvilAlarmNativeEvents = {
 
 /** The module's functions (everything except the event emitter part). */
 export interface EvilAlarmNativeFunctions {
-  /** Remember how scheduled alarms ring. volume is absolute, 0..1. */
-  configure(volume: number, vibrate: boolean, sound: NativeAlarmSound): void;
+  /**
+   * Remember how scheduled alarms ring. volume is absolute, 0..1. timeoutMs: the ring gives up
+   * (sound and vibration pause, the notification says so) this long after it starts; 0 never.
+   */
+  configure(volume: number, vibrate: boolean, sound: NativeAlarmSound, timeoutMs: number): void;
   /** Schedule (or replace) the single pending alarm. */
   scheduleAlarm(triggerAtMs: number, kind: NativeAlarmKind): void;
   cancelAlarm(): void;
   getScheduledAlarm(): NativeScheduledAlarm | null;
-  /** Rings now. Does not send onRing. */
-  startRinging(volume: number, vibrate: boolean, sound: NativeAlarmSound, test: boolean): void;
+  /** Rings now. Does not send onRing. timeoutMs as for configure (test rings never give up). */
+  startRinging(
+    volume: number,
+    vibrate: boolean,
+    sound: NativeAlarmSound,
+    test: boolean,
+    timeoutMs: number,
+  ): void;
   updateRinging(playing: boolean, volume: number, vibrate: boolean): void;
   /** Ends the ring for good and gives the lock screen back. */
   stopRinging(): void;

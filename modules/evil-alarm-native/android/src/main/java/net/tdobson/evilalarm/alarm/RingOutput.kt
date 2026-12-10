@@ -48,6 +48,19 @@ internal class RingOutput(context: Context) {
     applyVibration()
   }
 
+  /** Pauses sound and vibration, keeping the volume and the vibration setting. */
+  fun pause() = update(false, volume, vibrate)
+
+  /**
+   * The ring gave up: silent for good, so hand back the audio focus and the user's alarm volume
+   * instead of holding them until someone opens the app. A new ring calls start() again.
+   */
+  fun giveUp() {
+    pause()
+    focus.release()
+    booster.stop()
+  }
+
   fun release() {
     player.release()
     vibrator.stop()

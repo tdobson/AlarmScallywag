@@ -84,6 +84,8 @@ export function createWebAlarmPlatform(env: WebAlarmEnv): AlarmPlatform {
   return {
     kind: 'web',
     async configure(options) {
+      // timeoutMs is left out: the tab rings with the app's JS running, so the session's tick
+      // gives up. It is the Android ring service that needs it.
       defaults = { volume: options.volume, vibrate: options.vibrate, sound: options.sound };
       store.update({ defaults });
     },

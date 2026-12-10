@@ -8,7 +8,9 @@ import android.media.AudioAttributes
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
+import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 
 /**
  * The ongoing notification of the ring service. For a real alarm it carries a full-screen intent:
@@ -17,9 +19,17 @@ import androidx.core.app.NotificationCompat
  *
  * [fallback]: the notification is all there is (see [RingFallback]), so it makes the noise itself
  * on its own channel: the alarm sound on the alarm stream, over and over, and vibration.
+ *
+ * [gaveUp]: the ring is past its timeout and silent (see [RingService]). It says so, does not pop
+ * up again and has no full-screen intent; tapping it still opens the alarm screen with Stop.
  */
 internal object RingNotification {
-  fun build(context: Context, test: Boolean, fallback: Boolean = false): Notification {
+  fun build(
+    context: Context,
+    test: Boolean,
+    fallback: Boolean = false,
+    gaveUp: Boolean = false,
+  ): Notification {
     ensureChannels(context)
     val channel = if (fallback) AlarmContract.FALLBACK_CHANNEL_ID else AlarmContract.CHANNEL_ID
     val builder =
@@ -27,7 +37,8 @@ internal object RingNotification {
         .Builder(context, channel)
         .setSmallIcon(R.drawable.evil_alarm_notification)
         .setContentTitle(TITLE)
-        .setContentText(if (test) TEXT_TEST else TEXT_ALARM)
+        .setContentText(contentText(test, gaveUp))
+        .setOnlyAlertOnce(gaveUp)
         .setCategory(NotificationCompat.CATEGORY_ALARM)
         .setPriority(NotificationCompat.PRIORITY_MAX)
         .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -40,7 +51,7 @@ internal object RingNotification {
     AppLaunch.pendingIntent(context, AlarmContract.REQUEST_CONTENT, alarmLaunch = !test)?.let {
       builder.setContentIntent(it)
     }
-    if (!test) {
+    if (!test && !gaveUp) {
       AppLaunch.pendingIntent(context, AlarmContract.REQUEST_FULL_SCREEN, alarmLaunch = true)?.let {
         builder.setFullScreenIntent(it, true)
       }
@@ -52,6 +63,27 @@ internal object RingNotification {
     builder.setSound(alarmSound(context), AudioManager.STREAM_ALARM).setVibrate(FALLBACK_VIBRATION)
     return builder.build().apply { flags = flags or Notification.FLAG_INSISTENT }
   }
+
+  /**
+   * Replaces the ring service's notification with the given-up one. Without the notification
+   * permission Android drops it (the ring service keeps running either way).
+   */
+  fun showGaveUp(context: Context, test: Boolean) {
+    try {
+      NotificationManagerCompat
+        .from(context)
+        .notify(AlarmContract.NOTIFICATION_ID, build(context, test, gaveUp = true))
+    } catch (e: SecurityException) {
+      Log.w(AlarmContract.TAG, "Could not update the alarm notification", e)
+    }
+  }
+
+  private fun contentText(test: Boolean, gaveUp: Boolean): String =
+    when {
+      gaveUp -> TEXT_GAVE_UP
+      test -> TEXT_TEST
+      else -> TEXT_ALARM
+    }
 
   /** Creates the notification channels if they are not there yet. */
   fun ensureChannels(context: Context) {
@@ -111,6 +143,7 @@ internal object RingNotification {
   private const val TITLE = "EvilAlarm"
   private const val TEXT_ALARM = "Wake up! Open EvilAlarm to turn the alarm off."
   private const val TEXT_TEST = "Test alarm ringing. Open EvilAlarm to stop it."
+  private const val TEXT_GAVE_UP = "The alarm gave up. Open EvilAlarm to turn it off."
   private const val CHANNEL_NAME = "Ringing alarm"
   private const val CHANNEL_DESCRIPTION = "Shown while the alarm rings. Opens the alarm screen."
   private const val FALLBACK_CHANNEL_NAME = "Alarm (backup)"

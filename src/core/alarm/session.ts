@@ -109,8 +109,13 @@ function giveUp(state: SessionState): SessionState {
     : { ...pause(state), phase: 'gaveUp' };
 }
 
+/** How long a ring lasts before it gives up (alarm_timeout), in ms. */
+export function giveUpAfterMs(settings: AlarmSettings): number {
+  return settings.alarmTimeoutMin * MS_PER_MINUTE;
+}
+
 function isTimedOut(state: SessionState, settings: AlarmSettings, now: number): boolean {
-  return now - state.startedAt > settings.alarmTimeoutMin * MS_PER_MINUTE;
+  return now - state.startedAt > giveUpAfterMs(settings);
 }
 
 function isInactive(state: SessionState, settings: AlarmSettings, now: number): boolean {
@@ -226,10 +231,18 @@ function onCharger(state: SessionState, settings: AlarmSettings, connected: bool
 
 /**
  * Leaving the app stops the 1 s tick and the sensors (Android pauses JS timers), so nothing could
- * bring a paused or quietened ring back: it counts as inactivity at once, at full volume.
+ * bring a paused or quietened ring back: it counts as inactivity at once, at full volume. A ring
+ * already past its timeout gives up instead (the tick that would have done so may not come); the
+ * native ring service gives up by itself for one that times out while the app is away.
  */
-function onBackground(state: SessionState, now: number): SessionState {
-  if (state.phase !== 'ringing' || (state.playing && state.volume === 1)) {
+function onBackground(state: SessionState, settings: AlarmSettings, now: number): SessionState {
+  if (state.phase !== 'ringing') {
+    return state;
+  }
+  if (isTimedOut(state, settings, now)) {
+    return giveUp(state);
+  }
+  if (state.playing && state.volume === 1) {
     return state;
   }
   return { ...play(state, now), volume: 1, lastMotion: null };
@@ -258,7 +271,7 @@ export function reduceSession(
     case 'charger':
       return onCharger(state, settings, event.connected);
     case 'background':
-      return onBackground(state, event.now);
+      return onBackground(state, settings, event.now);
   }
 }
 

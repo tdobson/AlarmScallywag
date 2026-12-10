@@ -6,6 +6,17 @@ internal data class ActiveRing(
   /** Epoch milliseconds. */
   val startedAt: Long,
 ) {
+  /**
+   * When the ring gives up (epoch ms), or null if it never does: no timeout was given, or it is a
+   * test (a test snooze starts the JS session again without a new native ring, so a deadline
+   * counted from here would cut the restarted test short).
+   */
+  val giveUpAt: Long?
+    get() = if (request.test || request.timeoutMs <= 0L) null else startedAt + request.timeoutMs
+
+  /** Whether the ring is past its timeout at [now] (epoch ms). */
+  fun isPastTimeout(now: Long): Boolean = giveUpAt?.let { now >= it } ?: false
+
   fun toStateJs(): Map<String, Any> =
     mapOf(
       "ringing" to true,

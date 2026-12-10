@@ -113,3 +113,7 @@ These are deliberate, so do not "fix" them back:
 - Leaving the app while it rings (Home, the power button) counts as inactivity at once: a paused
   or quietened ring comes straight back at full volume, because Android stops the JS tick and the
   sensors in the background (the original's timer kept running).
+- A ring already past its timeout gives up there instead, and on Android the timeout also runs
+  natively (RingService's watchdog), so a ring in the background still goes silent on time; it
+  stays until the app shows Stop. Test rings only give up with the app open (a test snooze
+  restarts the session without a new native ring).

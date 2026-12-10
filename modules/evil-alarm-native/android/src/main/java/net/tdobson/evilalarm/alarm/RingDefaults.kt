@@ -10,4 +10,6 @@ internal data class RingDefaults(
   val vibrate: Boolean = false,
   /** 'evil' (the bundled sound) or 'system' (the phone's default alarm tone). */
   val sound: String = AlarmContract.SOUND_EVIL,
+  /** The ring gives up this long after it starts (alarm_timeout), in ms. 0: never. */
+  val timeoutMs: Long = 0L,
 )

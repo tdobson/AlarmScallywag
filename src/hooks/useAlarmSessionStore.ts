@@ -8,7 +8,7 @@
  * Movement alarm on a phone without a motion sensor) are exported for the tests.
  */
 import { type RefObject, useCallback, useMemo, useRef, useState } from 'react';
-import { audioOutput, reduceSession, startSession } from '@/core/alarm/session';
+import { audioOutput, giveUpAfterMs, reduceSession, startSession } from '@/core/alarm/session';
 import { MAX_RESUME_AGE_MS } from '@/services/alarm-platform-shared';
 import { clearSession, saveSession } from '@/services/storage';
 import type { AlarmSettings, AudioOutput, SessionEvent, SessionState } from '@/types/alarm.types';
@@ -180,6 +180,7 @@ function ensureRinging(platform: AlarmPlatform, settings: AlarmSettings, state: 
         vibrate: output.vibrate,
         sound: settings.sound,
         test: state.test,
+        timeoutMs: giveUpAfterMs(settings),
       });
     }
   });

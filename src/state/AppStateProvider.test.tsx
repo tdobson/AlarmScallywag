@@ -82,7 +82,12 @@ describe('AppStateProvider', () => {
     await renderProvider(platform);
 
     await waitFor(() => expect(state().capabilities).toEqual(platform.capabilities));
-    expect(platform.configure).toHaveBeenCalledWith({ volume: 0.8, vibrate: false, sound: 'evil' });
+    expect(platform.configure).toHaveBeenCalledWith({
+      volume: 0.8,
+      vibrate: false,
+      sound: 'evil',
+      timeoutMs: 5 * 60 * 1000,
+    });
   });
 
   it('switching on schedules the next 07:00 after configuring, and saves it', async () => {
@@ -201,6 +206,7 @@ describe('AppStateProvider', () => {
         volume: 0.4,
         vibrate: true,
         sound: 'evil',
+        timeoutMs: 5 * 60 * 1000,
       }),
     );
   });

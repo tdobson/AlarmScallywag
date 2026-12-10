@@ -19,6 +19,7 @@ internal object AlarmContract {
   const val EXTRA_VIBRATE = "net.tdobson.evilalarm.alarm.VIBRATE"
   const val EXTRA_SOUND = "net.tdobson.evilalarm.alarm.SOUND"
   const val EXTRA_TEST = "net.tdobson.evilalarm.alarm.TEST"
+  const val EXTRA_TIMEOUT = "net.tdobson.evilalarm.alarm.TIMEOUT"
   const val EXTRA_NOTIFY_JS = "net.tdobson.evilalarm.alarm.NOTIFY_JS"
 
   /** Marks an app launch that came from a ringing alarm (the full-screen intent). */

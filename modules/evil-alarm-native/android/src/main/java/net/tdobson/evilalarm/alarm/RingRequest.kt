@@ -12,6 +12,8 @@ internal data class RingRequest(
   val sound: String,
   /** Test alarm: no lock-screen takeover, not resumed after the app is killed. */
   val test: Boolean,
+  /** The ring gives up this long after it starts, in ms (see [ActiveRing.giveUpAt]). 0: never. */
+  val timeoutMs: Long = 0L,
 ) {
   fun writeTo(intent: Intent): Intent =
     intent
@@ -20,10 +22,18 @@ internal data class RingRequest(
       .putExtra(AlarmContract.EXTRA_VIBRATE, vibrate)
       .putExtra(AlarmContract.EXTRA_SOUND, sound)
       .putExtra(AlarmContract.EXTRA_TEST, test)
+      .putExtra(AlarmContract.EXTRA_TIMEOUT, timeoutMs)
 
   companion object {
     fun fromDefaults(kind: String, defaults: RingDefaults) =
-      RingRequest(kind, defaults.volume, defaults.vibrate, defaults.sound, test = false)
+      RingRequest(
+        kind,
+        defaults.volume,
+        defaults.vibrate,
+        defaults.sound,
+        test = false,
+        timeoutMs = defaults.timeoutMs,
+      )
 
     /** Reads a request written by [writeTo], or null when the intent is not a ring request. */
     fun fromIntent(intent: Intent): RingRequest? {
@@ -37,6 +47,7 @@ internal data class RingRequest(
         vibrate = intent.getBooleanExtra(AlarmContract.EXTRA_VIBRATE, defaults.vibrate),
         sound = intent.getStringExtra(AlarmContract.EXTRA_SOUND) ?: defaults.sound,
         test = intent.getBooleanExtra(AlarmContract.EXTRA_TEST, false),
+        timeoutMs = intent.getLongExtra(AlarmContract.EXTRA_TIMEOUT, defaults.timeoutMs),
       )
     }
   }

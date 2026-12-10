@@ -17,7 +17,7 @@ import {
   useState,
 } from 'react';
 import { useLatest } from '@/components/wakedo/useLatest';
-import { startSession } from '@/core/alarm/session';
+import { giveUpAfterMs, startSession } from '@/core/alarm/session';
 import { useAlarmBackground } from '@/hooks/useAlarmBackground';
 import { useAlarmRingEvents } from '@/hooks/useAlarmRingEvents';
 import { type AlarmMotion, useAlarmSensors } from '@/hooks/useAlarmSensors';
@@ -100,6 +100,7 @@ export function AlarmSessionProvider({
         vibrate: settings.useVibration,
         sound: settings.sound,
         test: true,
+        timeoutMs: giveUpAfterMs(settings),
       })
       .catch((error: unknown) => console.warn('EvilAlarm: could not start the test', error));
     commit(startSession(settings.module, t, { test: true }), true);

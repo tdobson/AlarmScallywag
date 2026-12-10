@@ -182,6 +182,30 @@ describe('a Blubbels alarm', () => {
     expect(lastOutput()).toEqual({ playing: true, volume: 0.8, vibrate: false });
   });
 
+  it('gives up instead of ringing again when it goes to the background past its timeout', async () => {
+    const listeners: ((state: AppStateStatus) => void)[] = [];
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
+      listeners.push(listener as (state: AppStateStatus) => void);
+      return { remove: jest.fn() };
+    });
+    await mount();
+    act(() => platform.fire({ kind: 'alarm', startedAt: T0 }));
+    act(() => value.send({ type: 'activity' }));
+    const calls = platform.updateRinging.mock.calls.length;
+
+    // The clock moves on without the 1 s tick (the app was away before it could run).
+    jest.setSystemTime(T0 + 5 * MINUTE + SECOND);
+    act(() => {
+      for (const listener of listeners) {
+        listener('background');
+      }
+    });
+
+    expect(session().phase).toBe('gaveUp');
+    const sent = platform.updateRinging.mock.calls.slice(calls).map(([output]) => output.playing);
+    expect(sent).not.toContain(true);
+  });
+
   it('ignores a second report of the same ring, and a new ring while one is going on', async () => {
     await mount();
     act(() => platform.fire({ kind: 'alarm', startedAt: T0 }));
@@ -244,13 +268,14 @@ describe('snoozing', () => {
       vibrate: false,
       sound: 'evil',
       test: false,
+      timeoutMs: 5 * MINUTE,
     });
   });
 });
 
 describe('a test alarm', () => {
   it('rings the current alarm type, can always be stopped, and leaves the real alarm alone', async () => {
-    await mount({ module: 'movement', useVibration: true, maxVolumePct: 50 });
+    await mount({ module: 'movement', useVibration: true, maxVolumePct: 50, alarmTimeoutMin: 2 });
     act(() => value.startTest());
 
     expect(platform.startRinging).toHaveBeenCalledWith({
@@ -258,6 +283,7 @@ describe('a test alarm', () => {
       vibrate: true,
       sound: 'evil',
       test: true,
+      timeoutMs: 2 * MINUTE,
     });
     expect(session()).toMatchObject({ module: 'movement', test: true, phase: 'ringing' });
 

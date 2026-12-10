@@ -58,6 +58,8 @@ export function createFallbackAlarmPlatform(deps: FallbackDeps): AlarmPlatform {
   return {
     kind: 'fallback',
     async configure(options) {
+      // timeoutMs is left out: alarms here only ring with the app open, where the session's tick
+      // gives up. It is the Android ring service that needs it.
       defaults = { volume: options.volume, vibrate: options.vibrate, sound: options.sound };
     },
     async scheduleAlarm(triggerAt, kind) {

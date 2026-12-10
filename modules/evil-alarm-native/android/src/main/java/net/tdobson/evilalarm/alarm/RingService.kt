@@ -21,10 +21,26 @@ import androidx.core.content.ContextCompat
  * nothing), and it is sticky: if Android kills it, it comes back and resumes the stored ring (or,
  * when Android will not let the restart into the foreground, arms it to ring a second later). Only
  * [stop] (stopRinging() from JS) ends a ring.
+ *
+ * It also gives up, as alarm_blubbels.cpp, alarm_normal.cpp and alarm_movement.cpp do once
+ * alarm_timeout minutes have passed: the JS session does the same on its tick, but JS timers do
+ * not run while the app is in the background. A watchdog counted from the ring's startedAt then
+ * pauses the sound and vibration and changes the notification. The ring and the service stay, so
+ * the app can still show "gave up" and Stop (or close a Movement alarm) when it is opened, and
+ * nothing from JS can make that ring play again. Test rings do not give up here (see
+ * [ActiveRing.giveUpAt]).
  */
 class RingService : Service() {
   private var output: RingOutput? = null
   private var wakeLock: PowerManager.WakeLock? = null
+  private val watchdogHandler = Handler(Looper.getMainLooper())
+  private val watchdog = Runnable { onWatchdog() }
+
+  /** The ring the watchdog is armed for. */
+  private var watchedRing: ActiveRing? = null
+
+  /** When the watchdog is due, in SystemClock.elapsedRealtime() (not changed by clock changes). */
+  private var watchdogDueAt = 0L
 
   override fun onBind(intent: Intent?): IBinder? = null
 
@@ -33,9 +49,12 @@ class RingService : Service() {
     val current = RingState.current
     // A new ring, or (a resume, or a restart by Android) the ring we already have or stored.
     val ring = fresh?.let { ActiveRing(it, System.currentTimeMillis()) } ?: current ?: resumableRing()
+    // A ring restarted after its timeout stays quiet, so its notification says so from the start.
+    val now = System.currentTimeMillis()
+    val gaveUp = if (ring === current) RingState.gaveUp else ring?.isPastTimeout(now) == true
     // A service started with startForegroundService() must call startForeground() within a few
     // seconds, even if it is about to stop, or Android crashes the app.
-    if (!goForeground(ring?.request?.test ?: true)) {
+    if (!goForeground(ring?.request?.test ?: true, gaveUp)) {
       ring?.let { couldNotRing(it, fresh != null) }
       stopSelf()
       return START_NOT_STICKY
@@ -72,7 +91,8 @@ class RingService : Service() {
    * notification instead, so a refused alarm cannot re-arm itself every second.
    */
   private fun couldNotRing(ring: ActiveRing, fresh: Boolean) {
-    if (ring.request.test) {
+    // A ring past its timeout stays stored but is not armed again: it would ring afresh.
+    if (ring.request.test || ring.isPastTimeout(System.currentTimeMillis())) {
       return
     }
     if (fresh) {
@@ -83,16 +103,17 @@ class RingService : Service() {
   }
 
   override fun onDestroy() {
+    cancelWatchdog()
     output?.release()
     output = null
     RingState.output = null
     RingState.end()
-    wakeLock?.takeIf { it.isHeld }?.release()
-    wakeLock = null
+    releaseWakeLock()
     super.onDestroy()
   }
 
   private fun beginRing(ring: ActiveRing, applyPendingUpdate: Boolean) {
+    cancelWatchdog()
     RingState.begin(ring)
     if (!ring.request.test) {
       AlarmStore(this).saveActiveRing(ring)
@@ -100,11 +121,78 @@ class RingService : Service() {
     acquireWakeLock()
     val ringOutput = output ?: RingOutput(this).also { output = it }
     RingState.output = ringOutput
+    if (ring.isPastTimeout(System.currentTimeMillis())) {
+      // Restarted (by Android, or from the app) after it had already given up: no sound at all.
+      RingState.takePendingUpdate()
+      giveUp(ring)
+      return
+    }
     ringOutput.start(ring.request)
     val pending = RingState.takePendingUpdate()
     if (applyPendingUpdate && pending != null) {
       ringOutput.update(pending.playing, pending.volume, pending.vibrate)
     }
+    ring.giveUpAt?.let { armWatchdog(ring, it) }
+  }
+
+  /** Arms the give-up watchdog of [ring] for [at] (epoch ms), replacing any armed before. */
+  private fun armWatchdog(ring: ActiveRing, at: Long) {
+    cancelWatchdog()
+    val delay = (at - System.currentTimeMillis()).coerceAtLeast(0L)
+    watchedRing = ring
+    watchdogDueAt = SystemClock.elapsedRealtime() + delay
+    // The partial wake lock keeps the CPU (and so the Handler's uptime clock) running meanwhile.
+    watchdogHandler.postDelayed(watchdog, delay)
+  }
+
+  private fun cancelWatchdog() {
+    watchdogHandler.removeCallbacks(watchdog)
+    watchedRing = null
+  }
+
+  /**
+   * The timeout of the watched ring is up: it gives up, unless it is no longer the ring in
+   * progress, or it is snoozed (the snooze rings a new ring, with a watchdog of its own; should
+   * the snooze never come, this one looks again a timeout after the snooze was due). A snooze
+   * that is due but has not fired yet (an inexact alarm can be late) still counts: JS restarts
+   * the session at the due time and plays this ring meanwhile, timing out from then.
+   */
+  private fun onWatchdog() {
+    val ring = watchedRing ?: return
+    watchedRing = null
+    if (RingState.current !== ring || RingState.gaveUp) {
+      return
+    }
+    val early = watchdogDueAt - SystemClock.elapsedRealtime()
+    if (early > 0L) {
+      watchedRing = ring
+      watchdogHandler.postDelayed(watchdog, early)
+      return
+    }
+    val now = System.currentTimeMillis()
+    val snoozeTimeoutAt =
+      AlarmStore(this)
+        .scheduled()
+        ?.takeIf { it.kind == AlarmContract.KIND_SNOOZE }
+        ?.let { it.triggerAt + ring.request.timeoutMs }
+    if (snoozeTimeoutAt != null && snoozeTimeoutAt > now) {
+      armWatchdog(ring, snoozeTimeoutAt)
+      return
+    }
+    giveUp(ring)
+  }
+
+  /**
+   * Pauses sound and vibration for good (for this ring) and says so in the notification. Nothing
+   * is left to time, so the CPU may sleep again.
+   */
+  private fun giveUp(ring: ActiveRing) {
+    Log.i(AlarmContract.TAG, "The alarm gave up after its timeout")
+    cancelWatchdog()
+    RingState.giveUp()
+    output?.giveUp()
+    RingNotification.showGaveUp(this, ring.request.test)
+    releaseWakeLock()
   }
 
   /** The stored ring to start again, unless it is too old or snoozed (the snooze alarm rings it). */
@@ -119,12 +207,12 @@ class RingService : Service() {
     return if (store.snoozePending(now)) null else ring
   }
 
-  private fun goForeground(test: Boolean): Boolean =
+  private fun goForeground(test: Boolean, gaveUp: Boolean): Boolean =
     try {
       ServiceCompat.startForeground(
         this,
         AlarmContract.NOTIFICATION_ID,
-        RingNotification.build(this, test),
+        RingNotification.build(this, test, gaveUp = gaveUp),
         ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
       )
       true
@@ -134,8 +222,17 @@ class RingService : Service() {
       false
     }
 
+  private fun releaseWakeLock() {
+    wakeLock?.takeIf { it.isHeld }?.release()
+    wakeLock = null
+  }
+
   private fun acquireWakeLock() {
-    if (wakeLock?.isHeld == true) {
+    val held = wakeLock?.takeIf { it.isHeld }
+    if (held != null) {
+      // A new ring (a snooze) in the same service: its watchdog needs the CPU for a full
+      // timeout from now, so the cap starts again (a non-counted lock just resets its timer).
+      held.acquire(AlarmContract.WAKE_LOCK_TIMEOUT_MS)
       return
     }
     val power = getSystemService(Context.POWER_SERVICE) as PowerManager

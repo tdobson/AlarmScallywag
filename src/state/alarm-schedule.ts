@@ -7,6 +7,7 @@
  * comes back to the foreground, reconcileAlarm compares the data with the clock and the platform.
  */
 
+import { giveUpAfterMs } from '@/core/alarm/session';
 import { nextTriggerAt } from '@/core/alarm/time';
 import { MAX_RESUME_AGE_MS, MISSED_GRACE_MS } from '@/services/alarm-platform-shared';
 import type { AlarmSettings, AlarmTime, SessionState } from '@/types/alarm.types';
@@ -31,6 +32,7 @@ export function ringOptionsFor(settings: AlarmSettings): Omit<RingOptions, 'test
     volume: settings.maxVolumePct / 100,
     vibrate: settings.useVibration,
     sound: settings.sound,
+    timeoutMs: giveUpAfterMs(settings),
   };
 }
 

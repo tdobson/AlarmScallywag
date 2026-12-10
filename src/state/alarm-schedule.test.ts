@@ -2,6 +2,7 @@
  * @fileoverview Scheduling decisions on launch and on return to the foreground, and the effect
  * runner that talks to the platform.
  */
+import { DEFAULT_SETTINGS } from '@/constants/defaults';
 import { startSession } from '@/core/alarm/session';
 import { MAX_RESUME_AGE_MS } from '@/services/alarm-platform-shared';
 import {
@@ -9,6 +10,7 @@ import {
   isUnfinishedSession,
   type ReconcileInput,
   reconcileAlarm,
+  ringOptionsFor,
   runEffects,
   STALE_ALARM_MS,
 } from './alarm-schedule';
@@ -103,6 +105,25 @@ describe('reconcileAlarm', () => {
 
     expect(reconcileAlarm(on(), input({ now: later, ringing: true }))).toBeNull();
     expect(reconcileAlarm(on(), input({ now: later, sessionActive: true }))).toBeNull();
+  });
+});
+
+describe('ringOptionsFor', () => {
+  it('passes the sound, the volume and the timeout the native ring gives up after', () => {
+    const settings = {
+      ...DEFAULT_SETTINGS,
+      maxVolumePct: 60,
+      useVibration: true,
+      sound: 'system' as const,
+      alarmTimeoutMin: 45,
+    };
+
+    expect(ringOptionsFor(settings)).toEqual({
+      volume: 0.6,
+      vibrate: true,
+      sound: 'system',
+      timeoutMs: 45 * MINUTE,
+    });
   });
 });
 

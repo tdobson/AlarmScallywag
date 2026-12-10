@@ -36,14 +36,21 @@ class BootReceiver : BroadcastReceiver() {
   /**
    * A real ring that never got stopped (the phone was switched off while it rang) starts again,
    * unless it was snoozed: then the snooze, put back by [rearmScheduled], rings when it is due.
+   * One that had already given up stays quiet: it is kept, so opening the app resumes it (silent,
+   * see [RingService]) and shows Stop, but not armed, which would ring it afresh.
    */
   private fun resumeInterruptedRing(context: Context, store: AlarmStore, now: Long): Boolean {
     if (RingState.current != null) {
       return false
     }
     val ring = store.activeRing() ?: return false
+    val snoozed = store.snoozePending(now)
+    val tooOld = now - ring.startedAt > AlarmContract.MAX_RESUME_AGE_MS
+    if (ring.isPastTimeout(now) && !snoozed && !tooOld) {
+      return false
+    }
     store.clearActiveRing()
-    if (now - ring.startedAt > AlarmContract.MAX_RESUME_AGE_MS || store.snoozePending(now)) {
+    if (tooOld || snoozed) {
       return false
     }
     AlarmScheduler(context).ringSoon(store, ring.request.kind, now)

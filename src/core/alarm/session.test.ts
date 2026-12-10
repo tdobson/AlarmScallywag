@@ -241,6 +241,24 @@ describe('background: the app leaves the screen', () => {
     );
   });
 
+  it('gives up instead when the ring is already past its timeout', () => {
+    const moved = run(start(), [{ type: 'activity', now: T0 + 4 * MINUTE }]);
+    const late = T0 + 5 * MINUTE + SECOND;
+
+    expect(run(moved, [{ type: 'background', now: late }])).toMatchObject({
+      phase: 'gaveUp',
+      playing: false,
+    });
+    expect(run(start('normal'), [{ type: 'background', now: late }])).toMatchObject({
+      phase: 'gaveUp',
+      playing: false,
+    });
+    expect(run(start('movement'), [{ type: 'background', now: late }])).toMatchObject({
+      phase: 'dismissed',
+      dismissReason: 'timeout',
+    });
+  });
+
   it('leaves a snooze, a given-up alarm and a dismissed one alone', () => {
     const snoozing = run(start(), [{ type: 'snooze', now: T0 }]);
     const gaveUp = run(start(), [{ type: 'tick', now: T0 + 6 * MINUTE }]);

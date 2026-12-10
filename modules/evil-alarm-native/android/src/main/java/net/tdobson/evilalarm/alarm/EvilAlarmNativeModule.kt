@@ -35,8 +35,8 @@ class EvilAlarmNativeModule : Module() {
 
       OnNewIntent { intent -> appContext.currentActivity?.let { LockScreenWindow.update(it, intent) } }
 
-      Function("configure") { volume: Double, vibrate: Boolean, sound: String ->
-        AlarmStore(context).saveDefaults(RingDefaults(volume, vibrate, sound))
+      Function("configure") { volume: Double, vibrate: Boolean, sound: String, timeoutMs: Double ->
+        AlarmStore(context).saveDefaults(RingDefaults(volume, vibrate, sound, timeoutMs.toLong()))
         // So the user can see (and change) the alarm channels before the first ring.
         RingNotification.ensureChannels(context)
       }
@@ -54,8 +54,9 @@ class EvilAlarmNativeModule : Module() {
 
       Function("getScheduledAlarm") { AlarmStore(context).scheduled()?.toJs() }
 
-      Function("startRinging") { volume: Double, vibrate: Boolean, sound: String, test: Boolean ->
-        val request = RingRequest(AlarmContract.KIND_ALARM, volume, vibrate, sound, test)
+      Function("startRinging") { volume: Double, vibrate: Boolean, sound: String, test: Boolean, timeoutMs: Double ->
+        val request =
+          RingRequest(AlarmContract.KIND_ALARM, volume, vibrate, sound, test, timeoutMs.toLong())
         RingService.start(context, request, notifyJs = false)
       }
 

@@ -20,11 +20,17 @@ declare class EvilAlarmNativeModule
   extends NativeModule<EvilAlarmNativeEvents>
   implements EvilAlarmNativeFunctions
 {
-  configure(volume: number, vibrate: boolean, sound: NativeAlarmSound): void;
+  configure(volume: number, vibrate: boolean, sound: NativeAlarmSound, timeoutMs: number): void;
   scheduleAlarm(triggerAtMs: number, kind: NativeAlarmKind): void;
   cancelAlarm(): void;
   getScheduledAlarm(): NativeScheduledAlarm | null;
-  startRinging(volume: number, vibrate: boolean, sound: NativeAlarmSound, test: boolean): void;
+  startRinging(
+    volume: number,
+    vibrate: boolean,
+    sound: NativeAlarmSound,
+    test: boolean,
+    timeoutMs: number,
+  ): void;
   updateRinging(playing: boolean, volume: number, vibrate: boolean): void;
   stopRinging(): void;
   getRingingState(): NativeRingingState;

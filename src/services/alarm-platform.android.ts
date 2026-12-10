@@ -40,7 +40,7 @@ export function createAndroidAlarmPlatform(native: EvilAlarmNativeLike): AlarmPl
   return {
     kind: 'android',
     async configure(options) {
-      native.configure(options.volume, options.vibrate, options.sound);
+      native.configure(options.volume, options.vibrate, options.sound, options.timeoutMs ?? 0);
     },
     async scheduleAlarm(triggerAt, kind) {
       native.scheduleAlarm(triggerAt, kind);
@@ -49,7 +49,13 @@ export function createAndroidAlarmPlatform(native: EvilAlarmNativeLike): AlarmPl
       native.cancelAlarm();
     },
     async startRinging(options) {
-      native.startRinging(options.volume, options.vibrate, options.sound, options.test);
+      native.startRinging(
+        options.volume,
+        options.vibrate,
+        options.sound,
+        options.test,
+        options.timeoutMs ?? 0,
+      );
     },
     async updateRinging(output) {
       native.updateRinging(output.playing, output.volume, output.vibrate);

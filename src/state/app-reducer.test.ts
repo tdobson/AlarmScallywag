@@ -14,7 +14,13 @@ const SEVEN = { hours: 7, minutes: 0 };
 const EIGHT_THIRTY = { hours: 8, minutes: 30 };
 const AT_SEVEN = new Date(2026, 2, 10, 7, 0).getTime();
 const AT_EIGHT_THIRTY = new Date(2026, 2, 10, 8, 30).getTime();
-const RING_DEFAULTS = { volume: 0.8, vibrate: false, sound: 'evil' } as const;
+const FIVE_MINUTES_MS = 5 * 60 * 1000;
+const RING_DEFAULTS = {
+  volume: 0.8,
+  vibrate: false,
+  sound: 'evil',
+  timeoutMs: FIVE_MINUTES_MS,
+} as const;
 
 function reduce(data: AppData, ...actions: AppAction[]) {
   let state = deepFreeze(data);
@@ -60,13 +66,21 @@ describe('setAlarmEnabled', () => {
   it('configures with the current settings', () => {
     const start = appDataWith(
       { time: SEVEN },
-      { settings: { ...DEFAULT_SETTINGS, maxVolumePct: 35, useVibration: true, sound: 'system' } },
+      {
+        settings: {
+          ...DEFAULT_SETTINGS,
+          maxVolumePct: 35,
+          useVibration: true,
+          sound: 'system',
+          alarmTimeoutMin: 20,
+        },
+      },
     );
     const { effects } = reduce(start, { type: 'setAlarmEnabled', enabled: true, now: NOW });
 
     expect(effects[0]).toEqual({
       type: 'configure',
-      options: { volume: 0.35, vibrate: true, sound: 'system' },
+      options: { volume: 0.35, vibrate: true, sound: 'system', timeoutMs: 20 * 60 * 1000 },
     });
   });
 
@@ -228,7 +242,10 @@ describe('updateSettings', () => {
 
     expect(data.settings).toEqual({ ...DEFAULT_SETTINGS, maxVolumePct: 100, useVibration: true });
     expect(effects).toEqual([
-      { type: 'configure', options: { volume: 1, vibrate: true, sound: 'evil' } },
+      {
+        type: 'configure',
+        options: { volume: 1, vibrate: true, sound: 'evil', timeoutMs: FIVE_MINUTES_MS },
+      },
     ]);
   });
 
