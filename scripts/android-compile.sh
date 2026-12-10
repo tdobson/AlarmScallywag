@@ -25,14 +25,17 @@ report_failure() {
 if [ -z "${ANDROID_BUILD_HOST:-}" ] && [ -d "$SDK/platforms/android-36" ]; then
   echo "== local build in $(pwd) (gradle $TASK, ABIs $ABIS)"
   export ANDROID_HOME="$SDK" ANDROID_SDK_ROOT="$SDK" NODE_ENV=production
-  [ -d /usr/lib/jvm/java-17-openjdk-amd64 ] && export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+  # Needs a full JDK (javac), not a JRE. devbox has Temurin 17 in ~/.local/share/jdk.
+  for J in "${JAVA_HOME:-}" "$HOME/.local/share/jdk/jdk-17" /usr/lib/jvm/java-17-openjdk-amd64; do
+    if [ -n "$J" ] && [ -x "$J/bin/javac" ]; then export JAVA_HOME="$J"; break; fi
+  done
   set +e
-  {
+  (
     $LOW npx expo prebuild --platform android --clean --no-install &&
     cd android &&
     $LOW ./gradlew "$TASK" --no-daemon --max-workers=2 -PreactNativeArchitectures="$ABIS" \
       -Dorg.gradle.jvmargs="-Xmx${GRADLE_XMX:-3g} -XX:MaxMetaspaceSize=768m" --console=plain
-  } > dist-android/gradle.log 2>&1
+  ) > dist-android/gradle.log 2>&1
   STATUS=$?
   set -e
   tail -n 30 dist-android/gradle.log

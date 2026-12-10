@@ -1,7 +1,7 @@
 /**
  * @fileoverview The app state contract used by every screen (src/state/AppStateProvider.tsx).
  */
-import type { AlarmSettings, AlarmTime } from '@/types/alarm.types';
+import type { AlarmSettings, AlarmTime, SessionEvent, SessionState } from '@/types/alarm.types';
 import type { AppData } from '@/types/app.types';
 import type {
   AlarmPlatform,
@@ -35,4 +35,31 @@ export interface AppStateValue {
   refreshCapabilities(): Promise<void>;
   requestPermissions(): Promise<void>;
   openPlatformSettings(page: PlatformSettingsPage): Promise<void>;
+}
+
+/** A SessionEvent without its timestamp: the session provider stamps `now` itself. */
+export type SessionInput = SessionEvent extends infer E
+  ? E extends { now: number }
+    ? Omit<E, 'now'>
+    : never
+  : never;
+
+/**
+ * The live alarm session (src/state/AlarmSessionProvider.tsx, useAlarmSession()).
+ * While `session` is not null the navigator shows only the Ring screen.
+ */
+export interface AlarmSessionValue {
+  /**
+   * The current ring, or null. A session that reaches phase 'dismissed' stays here (so the
+   * Ring screen can show "Congratulations!") until close() is called.
+   */
+  session: SessionState | null;
+  /** Epoch ms of the last 1 s tick, for countdowns. */
+  now: number;
+  /** Send an event to the session; the provider adds `now` and drives the platform. */
+  send(event: SessionInput): void;
+  /** "Test alarm" in the Home menu: ring the current alarm type as a test (always closable). */
+  startTest(): void;
+  /** Leave the Ring screen once the session is dismissed. Does nothing while it still rings. */
+  close(): void;
 }
