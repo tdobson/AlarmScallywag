@@ -32,7 +32,7 @@ function appScreens() {
       <Stack.Screen
         name="Home"
         component={HomeScreen}
-        options={{ headerShown: false, title: 'EvilAlarm' }}
+        options={{ headerShown: false, title: 'AlarmScallywag' }}
       />
       <Stack.Screen
         name="AlarmType"

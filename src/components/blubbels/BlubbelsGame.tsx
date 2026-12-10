@@ -5,6 +5,10 @@
  * In 'alarm' mode it behaves like AlarmBlubbels (legacy/maemo/src/modules/alarm_blubbels.cpp):
  * no Undo and no New game, every pop counts as activity (it pauses the alarm), and the end of a
  * game reports the score so the caller can check it against the threshold.
+ *
+ * Ported from EvilAlarm's src/modules/blubbels.cpp and alarm_blubbels.cpp, Copyright (C) 2007-2011
+ * Christian Pulvermacher, GPL-2.0-or-later.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import { memo, useCallback, useState } from 'react';
 import {

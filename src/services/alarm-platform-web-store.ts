@@ -2,6 +2,7 @@
  * @fileoverview What the web alarm keeps in localStorage so a reload does not lose it: the pending
  * alarm, the ring defaults from configure(), and a real ring in progress (reloading the page does
  * not silence the alarm). Everything read back is checked, so a corrupt blob cannot crash the app.
+ * A blob saved under the old EvilAlarm key is moved to the new key the first time it is read.
  */
 import type { AlarmKind, RingOptions } from '@/types/platform.types';
 
@@ -31,7 +32,10 @@ export interface WebPlatformStore {
   update(patch: Partial<WebPlatformData>): void;
 }
 
-export const WEB_PLATFORM_KEY = 'evilalarm:web-platform:v1';
+export const WEB_PLATFORM_KEY = 'alarmscallywag:web-platform:v1';
+
+/** Where the same blob lived while the app was still called EvilAlarm. */
+export const LEGACY_WEB_PLATFORM_KEY = 'evilalarm:web-platform:v1';
 
 type Loose = Record<string, unknown>;
 
@@ -62,7 +66,9 @@ function readDefaults(value: unknown): Omit<RingOptions, 'test'> {
     volume: volume ?? DEFAULT_RING_OPTIONS.volume,
     vibrate: typeof value.vibrate === 'boolean' ? value.vibrate : DEFAULT_RING_OPTIONS.vibrate,
     sound:
-      value.sound === 'system' || value.sound === 'evil' ? value.sound : DEFAULT_RING_OPTIONS.sound,
+      value.sound === 'system' || value.sound === 'scallywag'
+        ? value.sound
+        : DEFAULT_RING_OPTIONS.sound,
   };
 }
 
@@ -81,10 +87,28 @@ export function parseWebPlatformData(raw: string | null): WebPlatformData {
   };
 }
 
+/** The stored blob; one saved under the EvilAlarm key is moved to the new key first. */
+function readMigrated(storage: KeyValueStore): string | null {
+  const current = storage.getItem(WEB_PLATFORM_KEY);
+  if (current !== null) {
+    return current;
+  }
+  const old = storage.getItem(LEGACY_WEB_PLATFORM_KEY);
+  if (old !== null) {
+    try {
+      storage.setItem(WEB_PLATFORM_KEY, old);
+      storage.removeItem(LEGACY_WEB_PLATFORM_KEY);
+    } catch {
+      // A full quota: use the old blob for now, the move is tried again on the next load.
+    }
+  }
+  return old;
+}
+
 export function createWebPlatformStore(storage: KeyValueStore | null): WebPlatformStore {
   const read = (): string | null => {
     try {
-      return storage?.getItem(WEB_PLATFORM_KEY) ?? null;
+      return storage ? readMigrated(storage) : null;
     } catch {
       return null;
     }

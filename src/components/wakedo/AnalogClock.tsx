@@ -1,6 +1,11 @@
 /**
  * @fileoverview The alarm clock photo with springy hands (Clock2.qml). The red alarm hand only
  * shows while an alarm is set. Hands are painted in the QML order: second, hour, minute, alarm.
+ *
+ * Ported from EvilAlarm's qml/Clock2.qml: Olli Savolainen's Wakedo clock (2011, GPL-2.0-or-later),
+ * built on the Qt clocks example, Copyright (C) 2011 Nokia Corporation and/or its subsidiary(-ies),
+ * BSD licence (the full notice is in CREDITS.md).
+ * SPDX-License-Identifier: GPL-2.0-or-later AND BSD-3-Clause
  */
 import { Animated, Image, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import type { AlarmTime } from '@/types/alarm.types';

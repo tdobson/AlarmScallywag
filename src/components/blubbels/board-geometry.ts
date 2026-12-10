@@ -4,6 +4,10 @@
  *
  * The board is a square of `size` pixels. The original kept everything in whole pixels
  * (int maths), so sizes are floored the same way here and the grid lands where it used to.
+ *
+ * Ported from EvilAlarm's src/modules/blubbels.cpp, Copyright (C) 2007-2010 Christian Pulvermacher,
+ * GPL-2.0-or-later.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import { GRID_SIZE } from '@/constants/blubbels';
 import { type EdgeSegment, selectionOutline } from '@/core/blubbels/engine';

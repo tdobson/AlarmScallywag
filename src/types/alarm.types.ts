@@ -2,13 +2,18 @@
  * @fileoverview Alarm, settings, history and alarm-session types.
  * Ported from legacy/maemo/src/{settings,mainwindow,alarmhistory}.cpp and
  * legacy/maemo/src/modules/alarm*.cpp plus backend.cpp (volume logic).
+ *
+ * Ported from EvilAlarm's src/settings.cpp, mainwindow.cpp, alarmhistory.cpp,
+ * src/modules/alarm*.cpp and src/backend.cpp, Copyright (C) 2010-2011 Christian Pulvermacher,
+ * GPL-2.0-or-later.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 /** The three alarm "modules" of the original. */
 export type AlarmModuleId = 'normal' | 'blubbels' | 'movement';
 
 /** Which sound the alarm plays. 'system' = the phone's default alarm tone (Android only). */
-export type AlarmSoundId = 'evil' | 'system';
+export type AlarmSoundId = 'scallywag' | 'system';
 
 /** All user settings. Defaults and ranges live in src/constants/defaults.ts. */
 export interface AlarmSettings {

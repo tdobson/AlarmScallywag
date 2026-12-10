@@ -1,11 +1,11 @@
-# EvilAlarm
+# AlarmScallywag
 
 An alarm clock you can't turn off while you're still asleep.
 
-EvilAlarm started in 2010 as a Maemo app for the Nokia N900, written by Christian Pulvermacher,
-with the "Wakedo" clock design by pilpi. This is a port of it to Android and the web, built with
-Expo and TypeScript. The original Qt source lives in [`legacy/maemo/`](legacy/maemo/) and is still
-the reference for how things should behave.
+AlarmScallywag is based on EvilAlarm, a Maemo app for the Nokia N900 that Christian Pulvermacher
+wrote in 2010, with the "Wakedo" clock design by Olli Savolainen (pilpi). It's a port of that app
+to Android and the web, built with Expo and TypeScript, under a new name. The original Qt source
+lives in [`legacy/maemo/`](legacy/maemo/) and is still the reference for how things should behave.
 
 ![Home screen, alarm settings and the Blubbels alarm on a phone](docs/screenshots/phone.png)
 
@@ -53,7 +53,7 @@ npm run e2e             # web export plus Playwright smoke tests
 scripts/android-compile.sh   # release APK into dist-android/
 ```
 
-The alarm relies on a small native module (`modules/evil-alarm-native`), so it doesn't work in
+The alarm relies on a small native module (`modules/alarm-scallywag-native`), so it doesn't work in
 Expo Go; use a development build or the APK. Without the module the app still runs, but alarms
 only ring while it's open.
 
@@ -63,6 +63,14 @@ needs `/`.
 
 [AGENTS.md](AGENTS.md) has the repo map, conventions, and the list of places where the port
 deliberately differs from the original.
+
+## Credits
+
+The game, the alarm types and the clock face are EvilAlarm's, and the people who made them are
+named in the app's About screen too. [CREDITS.md](CREDITS.md) has the full list: Christian
+Pulvermacher for the original app and Blubbels, Olli Savolainen for Wakedo, and the photographers
+and artists whose work is in the clock face, each with their licence. One of those photos is
+licensed for non-commercial use only, which matters if this ever goes on sale.
 
 ## Licence
 

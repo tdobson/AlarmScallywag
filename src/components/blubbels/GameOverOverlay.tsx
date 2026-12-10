@@ -2,6 +2,10 @@
  * @fileoverview The message at the end of a game, laid over the frozen board. In alarm mode it
  * says what AlarmBlubbels::checkScore() said in its message box: congratulations when the score
  * is enough, otherwise how many points are needed. The button starts a new game.
+ *
+ * Ported from EvilAlarm's src/modules/alarm_blubbels.cpp, Copyright (C) 2010-2011 Christian
+ * Pulvermacher, GPL-2.0-or-later.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import { StyleSheet, View } from 'react-native';
 import { Button, Text } from 'react-native-paper';

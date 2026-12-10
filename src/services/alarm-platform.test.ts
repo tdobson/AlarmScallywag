@@ -37,7 +37,7 @@ describe('fallback AlarmPlatform', () => {
     const platform = createFallbackAlarmPlatform({ now: () => Date.now(), vibration });
     const onRing = jest.fn();
     platform.onRing(onRing);
-    await platform.configure({ volume: 1, vibrate: true, sound: 'evil' });
+    await platform.configure({ volume: 1, vibrate: true, sound: 'scallywag' });
 
     await platform.scheduleAlarm(START + 2000, 'alarm');
     jest.advanceTimersByTime(2000);
@@ -55,7 +55,7 @@ describe('fallback AlarmPlatform', () => {
   it('pauses vibration with the sound and stops for good', async () => {
     const vibration = fakeVibration();
     const platform = createFallbackAlarmPlatform({ now: () => Date.now(), vibration });
-    await platform.startRinging({ volume: 1, vibrate: true, sound: 'evil', test: true });
+    await platform.startRinging({ volume: 1, vibrate: true, sound: 'scallywag', test: true });
 
     await platform.updateRinging({ playing: false, volume: 0, vibrate: true });
     expect(vibration.active).toBe(false);

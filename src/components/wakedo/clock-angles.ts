@@ -5,6 +5,11 @@
  * Qt 4.7 SpringAnimation steps every 16 ms with v += spring * diff - damping * v (damping capped
  * at 1) and x += v * 0.016. As a continuous spring with mass 1 that is
  * stiffness = spring / 0.016 and damping = damping / 0.016, which is what Animated.spring takes.
+ *
+ * Ported from EvilAlarm's qml/Clock2.qml: Olli Savolainen's Wakedo clock (2011, GPL-2.0-or-later),
+ * built on the Qt clocks example, Copyright (C) 2011 Nokia Corporation and/or its subsidiary(-ies),
+ * BSD licence (the full notice is in CREDITS.md).
+ * SPDX-License-Identifier: GPL-2.0-or-later AND BSD-3-Clause
  */
 import type { AlarmTime } from '@/types/alarm.types';
 

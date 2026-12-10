@@ -1,6 +1,10 @@
 /**
  * @fileoverview Positions and sizes of the Wakedo pieces, in the original 800 x 424 artboard
  * pixels, copied from legacy/maemo/qml/*.qml. Components multiply them by their `scale`.
+ *
+ * Ported from EvilAlarm's qml/*.qml (the Wakedo interface), Copyright (C) 2011 Olli Savolainen,
+ * GPL-2.0-or-later.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import { Platform } from 'react-native';
 

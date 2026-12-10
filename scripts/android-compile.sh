@@ -6,7 +6,7 @@
 # Env:   ANDROID_BUILD_HOST  set (e.g. buildhost) to force a remote build
 #        ANDROID_ABIS        default arm64-v8a (Tim's phone); "arm64-v8a,x86_64" for emulators
 #        GRADLE_XMX          default 4g; GRADLE_WORKERS default nproc locally
-# Output: dist-android/evilalarm-<variant>.apk, full log in dist-android/gradle.log
+# Output: dist-android/alarmscallywag-<variant>.apk, full log in dist-android/gradle.log
 set -eu
 TASK=${1:-assembleRelease}
 ABIS=${ANDROID_ABIS:-arm64-v8a}
@@ -41,12 +41,12 @@ if [ -z "${ANDROID_BUILD_HOST:-}" ] && [ -d "$SDK/platforms/android-36" ]; then
   tail -n 30 dist-android/gradle.log
   [ $STATUS -ne 0 ] && report_failure $STATUS
   APK="android/app/build/outputs/apk/$VARIANT/app-$VARIANT.apk"
-  [ -f "$APK" ] && cp "$APK" "dist-android/evilalarm-$VARIANT.apk" && echo "== APK: dist-android/evilalarm-$VARIANT.apk"
+  [ -f "$APK" ] && cp "$APK" "dist-android/alarmscallywag-$VARIANT.apk" && echo "== APK: dist-android/alarmscallywag-$VARIANT.apk"
   exit 0
 fi
 
 HOST=${ANDROID_BUILD_HOST:-buildhost}
-DEST=${ANDROID_BUILD_DIR:-.cache/evilalarm-android-build}
+DEST=${ANDROID_BUILD_DIR:-.cache/alarmscallywag-android-build}
 echo "== remote build on $HOST:$DEST (no local SDK or ANDROID_BUILD_HOST set)"
 ssh "$HOST" "mkdir -p $DEST"
 rsync -a --delete \
@@ -67,5 +67,5 @@ STATUS=$?
 set -e
 tail -n 30 dist-android/gradle.log
 [ $STATUS -ne 0 ] && report_failure $STATUS
-scp -q "$HOST:$DEST/android/app/build/outputs/apk/$VARIANT/app-$VARIANT.apk" "dist-android/evilalarm-$VARIANT.apk" \
-  && echo "== APK: dist-android/evilalarm-$VARIANT.apk"
+scp -q "$HOST:$DEST/android/app/build/outputs/apk/$VARIANT/app-$VARIANT.apk" "dist-android/alarmscallywag-$VARIANT.apk" \
+  && echo "== APK: dist-android/alarmscallywag-$VARIANT.apk"

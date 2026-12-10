@@ -10,6 +10,10 @@
  *
  * When a pop ends the game the board freezes (no input) until restart(), so the caller can
  * show the result first. The original restarted at once behind a message box.
+ *
+ * Ported from EvilAlarm's src/modules/blubbels.cpp, Copyright (C) 2007-2010 Christian Pulvermacher,
+ * GPL-2.0-or-later.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';

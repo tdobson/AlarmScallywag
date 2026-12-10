@@ -12,6 +12,10 @@
  * New in this port: a touch on the points badge counts as a touch on the selection, even where
  * the badge covers a bubble outside it (L shapes), because the badge is what people tap to confirm.
  * A mouse cannot reach it that way (hovering there selects the bubble under it), so clicks stay strict.
+ *
+ * Ported from EvilAlarm's src/modules/blubbels.cpp, Copyright (C) 2007-2010 Christian Pulvermacher,
+ * GPL-2.0-or-later.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import { useLayoutEffect, useRef } from 'react';
 import {

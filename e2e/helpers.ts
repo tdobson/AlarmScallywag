@@ -5,7 +5,10 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
 /** The keys src/services/storage.ts uses (AsyncStorage is localStorage on the web). */
-export const DATA_KEY = 'evilalarm:data:v1';
+export const DATA_KEY = 'alarmscallywag:data:v1';
+
+/** Where the app kept its data while it was still called EvilAlarm. */
+export const LEGACY_DATA_KEY = 'evilalarm:data:v1';
 
 /** Opens the app at / and waits for the home screen. */
 export async function openHome(page: Page): Promise<void> {

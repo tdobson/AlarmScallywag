@@ -146,7 +146,7 @@ function sameOutput(a: AudioOutput | null, b: AudioOutput): boolean {
 /** Calls a platform method without letting a failure escape (the ring must go on). */
 function attempt(what: string, call: () => Promise<void>): void {
   call().catch((error: unknown) => {
-    console.warn(`EvilAlarm: ${what} failed`, error);
+    console.warn(`AlarmScallywag: ${what} failed`, error);
   });
 }
 

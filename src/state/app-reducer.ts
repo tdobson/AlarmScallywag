@@ -8,6 +8,9 @@
  * - a new time while on uncounts the old time and counts the new one;
  * - setting the same time again while on does nothing;
  * - a ring that finished leaves the count alone (the alarm was used).
+ *
+ * Ported from EvilAlarm's src/mainwindow.cpp by Christian Pulvermacher, GPL-2.0-or-later.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import {
   addFavorite,

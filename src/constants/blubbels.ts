@@ -1,5 +1,9 @@
 /**
  * @fileoverview Blubbels constants, kept identical to the original C++ where it matters.
+ *
+ * Ported from EvilAlarm's src/modules/blubbels.cpp, Copyright (C) 2007-2010 Christian Pulvermacher,
+ * GPL-2.0-or-later.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 /** const static int grid_size = 11; */

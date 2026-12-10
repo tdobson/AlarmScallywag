@@ -2,6 +2,10 @@
  * @fileoverview The selection as paintEvent drew it: a dotted outline in the cluster's colour
  * around the selected bubbles, and the points the move is worth (n * n) on a dark rounded badge
  * in the middle of the outline. Also the optional score badge from the top left corner.
+ *
+ * Ported from EvilAlarm's src/modules/blubbels.cpp, Copyright (C) 2007-2010 Christian Pulvermacher,
+ * GPL-2.0-or-later.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import { G, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { BUBBLE_COLORS } from '@/constants/blubbels';

@@ -2,6 +2,10 @@
  * @fileoverview The alarm type page, after the original's "Alarm type" settings tab
  * (legacy/maemo/src/settings.cpp and modules/alarm_*_settings.cpp): pick Normal, Blubbels or
  * Movement, then that type's own settings, then the timeout every type shares.
+ *
+ * Ported from EvilAlarm's src/settings.cpp and src/modules/alarm_*_settings.cpp by Christian
+ * Pulvermacher, GPL-2.0-or-later.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import { useIsFocused } from '@react-navigation/native';
 import { StyleSheet } from 'react-native';

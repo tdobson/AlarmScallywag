@@ -1,6 +1,10 @@
 /**
  * @fileoverview What the Ring screen says and which buttons it shows, from the session. Pure, so
  * the rules can be tested without rendering.
+ *
+ * Ported from EvilAlarm's src/modules/alarm*.cpp, Copyright (C) 2010-2011 Christian Pulvermacher,
+ * GPL-2.0-or-later.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import { secondsRemaining, stopAllowed } from '@/core/alarm/session';
 import { remainingText } from '@/core/alarm/time';

@@ -18,7 +18,7 @@ export function shortBlockerText(id: AlarmBlocker['id'], kind: PlatformKind): st
   if (id === 'keepOpen') {
     return kind === 'web'
       ? 'Keep this tab open so the alarm can ring'
-      : 'Keep EvilAlarm open so the alarm can ring';
+      : 'Keep AlarmScallywag open so it can ring';
   }
   return SHORT_TEXT[id];
 }

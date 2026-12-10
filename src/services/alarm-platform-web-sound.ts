@@ -1,6 +1,6 @@
 /**
- * @fileoverview The alarm sound on the web: assets/sounds/evil-alarm.wav decoded once and looped
- * through a GainNode with WebAudio.
+ * @fileoverview The alarm sound on the web: assets/sounds/alarm-scallywag.wav decoded once and
+ * looped through a GainNode with WebAudio.
  *
  * Browsers only let a page make sound after the user has interacted with it, so unlock() has to
  * be called from a tap or key press; until then the alarm rings silently (the tab title, the
@@ -86,7 +86,7 @@ export function createWebAudioSound(
       return;
     }
     failed = true;
-    console.warn('EvilAlarm: the alarm sound cannot play', error);
+    console.warn('AlarmScallywag: the alarm sound cannot play', error);
     for (const listener of [...failureListeners]) {
       listener();
     }

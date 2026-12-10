@@ -14,15 +14,15 @@ esac
 
 case "$FILE" in
   *.ts|*.tsx|*.js|*.mjs|*.cjs|*.json|*.md|*.kt|*.xml|*.sh|*.gradle|*.html|*.css)
-    if grep -nP '\x{2014}|\x{2013}' "$FILE" >/tmp/evilalarm-dash-hits.$$ 2>/dev/null; then
+    if grep -nP '\x{2014}|\x{2013}' "$FILE" >/tmp/alarmscallywag-dash-hits.$$ 2>/dev/null; then
       {
         echo "Em/en dash found in $FILE (zero-dash rule). Replace with -, :, a comma or a new sentence:"
-        head -5 /tmp/evilalarm-dash-hits.$$
+        head -5 /tmp/alarmscallywag-dash-hits.$$
       } >&2
-      rm -f /tmp/evilalarm-dash-hits.$$
+      rm -f /tmp/alarmscallywag-dash-hits.$$
       exit 2
     fi
-    rm -f /tmp/evilalarm-dash-hits.$$
+    rm -f /tmp/alarmscallywag-dash-hits.$$
     ;;
 esac
 

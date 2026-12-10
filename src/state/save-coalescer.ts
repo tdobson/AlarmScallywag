@@ -24,7 +24,7 @@ export function createSaveCoalescer<T>(
     try {
       await write(value);
     } catch (error) {
-      console.warn('EvilAlarm: could not save data', error);
+      console.warn('AlarmScallywag: could not save data', error);
     }
   };
 

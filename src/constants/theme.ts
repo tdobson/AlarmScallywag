@@ -1,6 +1,10 @@
 /**
  * @fileoverview Colours of the Wakedo UI (from legacy/maemo/qml/*.qml) and the React Native
  * Paper MD3 dark theme used by the standard (non-Wakedo) screens, built from the same palette.
+ *
+ * The Wakedo colours come from EvilAlarm's qml/*.qml (the Wakedo interface), Copyright (C) 2011
+ * Olli Savolainen, GPL-2.0-or-later.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import { MD3DarkTheme, type MD3Theme } from 'react-native-paper';
 

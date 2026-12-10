@@ -3,6 +3,10 @@
  * Whatever comes out of storage goes through sanitizeAppData: numbers are rounded and
  * clamped into SETTING_RANGES, anything missing or of the wrong type gets its default,
  * and nothing ever throws.
+ *
+ * Ported from EvilAlarm's README.rst and src/settings.cpp by Christian Pulvermacher,
+ * GPL-2.0-or-later.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import { DEFAULT_SETTINGS, type NumberRange, SETTING_RANGES } from '@/constants/defaults';
 import type {
@@ -46,7 +50,9 @@ export const MODULES: readonly ModuleInfo[] = [
 ];
 
 const MODULE_IDS: readonly AlarmModuleId[] = MODULES.map((m) => m.id);
-const SOUND_IDS: readonly AlarmSoundId[] = ['evil', 'system'];
+const SOUND_IDS: readonly AlarmSoundId[] = ['scallywag', 'system'];
+/** The bundled sound's id from when the app was still called EvilAlarm. */
+const LEGACY_SOUND_ID = 'evil';
 const DEFAULT_ALARM_TIME: AlarmTime = { hours: 7, minutes: 0 };
 const HOURS_RANGE = { min: 0, max: 23 };
 const MINUTES_RANGE = { min: 0, max: 59 };
@@ -87,6 +93,13 @@ function readSetting(fields: Fields, key: NumericSetting): number {
   return readInt(fields[key], SETTING_RANGES[key], DEFAULT_SETTINGS[key]);
 }
 
+/** The sound setting, with the old EvilAlarm id read as the bundled AlarmScallywag sound. */
+function readSound(value: unknown): AlarmSoundId {
+  return value === LEGACY_SOUND_ID
+    ? 'scallywag'
+    : readChoice(value, SOUND_IDS, DEFAULT_SETTINGS.sound);
+}
+
 function buildSettings(input: unknown): AlarmSettings {
   const fields = asFields(input);
   return {
@@ -100,7 +113,7 @@ function buildSettings(input: unknown): AlarmSettings {
     blubbelsThreshold: readSetting(fields, 'blubbelsThreshold'),
     movementThreshold: readSetting(fields, 'movementThreshold'),
     turnOffViaCharger: readBoolean(fields.turnOffViaCharger, DEFAULT_SETTINGS.turnOffViaCharger),
-    sound: readChoice(fields.sound, SOUND_IDS, DEFAULT_SETTINGS.sound),
+    sound: readSound(fields.sound),
   };
 }
 

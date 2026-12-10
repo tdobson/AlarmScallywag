@@ -2,6 +2,10 @@
  * @fileoverview MotionSource for the Movement alarm on Android (and iOS): the expo-sensors
  * Accelerometer, converted from g to milli-g like the N900's MCE orientation readings
  * (legacy/maemo/src/modules/accelerometer.cpp). The web uses motion.web.ts.
+ *
+ * Ported from EvilAlarm's src/modules/accelerometer.h and accelerometer.cpp, Copyright (C) 2010
+ * Christian Pulvermacher, GPL-2.0-or-later.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import { Accelerometer } from 'expo-sensors';
 
@@ -37,7 +41,7 @@ export function createAccelerometerMotionSource(
         });
         return () => subscription.remove();
       } catch (error) {
-        console.warn('EvilAlarm: no accelerometer', error);
+        console.warn('AlarmScallywag: no accelerometer', error);
         return () => {};
       }
     },

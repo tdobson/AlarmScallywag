@@ -12,7 +12,7 @@ export function usePermissionFix(): (fix: PermissionFix) => void {
       const run = fix.type === 'request' ? requestPermissions() : openPlatformSettings(fix.page);
       run
         .then(refreshCapabilities)
-        .catch((error: unknown) => console.warn('EvilAlarm: permission fix failed', error));
+        .catch((error: unknown) => console.warn('AlarmScallywag: permission fix failed', error));
     },
     [requestPermissions, openPlatformSettings, refreshCapabilities],
   );

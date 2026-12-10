@@ -5,6 +5,10 @@
  *
  * The game-over message hands control back: OK after a winning game leaves the Ring screen, OK
  * after a losing one acknowledges it and a new game starts.
+ *
+ * Ported from EvilAlarm's src/modules/alarm_blubbels.cpp, Copyright (C) 2010-2011 Christian
+ * Pulvermacher, GPL-2.0-or-later.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';

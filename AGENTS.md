@@ -1,10 +1,11 @@
-# EvilAlarm: start here
+# AlarmScallywag: start here
 
-EvilAlarm is an alarm clock you cannot turn off while you are still asleep. It started in 2010 as
-a Maemo app for the Nokia N900 (Qt, by Christian Pulvermacher, with the "Wakedo" UI by pilpi).
-This repo is now an Expo (React Native + TypeScript) port that runs on **Android** and on the
-**web**. The original source is kept in `legacy/maemo/` and is the spec: when in doubt about how
-something should behave, read the C++ or QML there.
+AlarmScallywag is an alarm clock you cannot turn off while you are still asleep. It is based on
+EvilAlarm, which started in 2010 as a Maemo app for the Nokia N900 (Qt, by Christian Pulvermacher,
+with the "Wakedo" UI by Olli Savolainen, pilpi). This repo is an Expo (React Native + TypeScript)
+port of it, renamed AlarmScallywag, that runs on **Android** and on the **web**. The original
+source is kept in `legacy/maemo/` and is the spec: when in doubt about how something should
+behave, read the C++ or QML there. Who made what is in `CREDITS.md` and on the About screen.
 
 The heart of it is **Blubbels**, a small bubble game. When the alarm rings you play it: every
 move pauses the alarm, a few seconds of doing nothing brings it back at full volume, and it only
@@ -23,11 +24,12 @@ can stop it).
 | `src/services/`                                                    | Platform adapters behind `src/types/platform.types.ts`: alarm scheduling and ringing (`.android.ts` uses the native module, `.web.ts` uses browser APIs), storage, motion, power.  |
 | `src/state/`                                                       | App state provider: persisted data, alarm orchestration.                                                                                                                           |
 | `src/hooks/`, `src/components/`, `src/screens/`, `src/navigation/` | UI. `components/wakedo` is the clock UI (front of the Home card), `components/alarm-setup` the Material alarm settings page on its back, `components/blubbels` the game board.     |
-| `modules/evil-alarm-native/`                                       | Local Expo module (Kotlin): exact alarms (`AlarmManager.setAlarmClock`), the foreground ringing service, the full-screen alarm notification, re-arming after reboot. Android only. |
+| `modules/alarm-scallywag-native/`                                  | Local Expo module (Kotlin): exact alarms (`AlarmManager.setAlarmClock`), the foreground ringing service, the full-screen alarm notification, re-arming after reboot. Android only. |
 | `assets/`                                                          | App icons, the Wakedo images (from `legacy/maemo/qml`), the alarm sound.                                                                                                           |
 | `e2e/`                                                             | Playwright smoke tests against the web export.                                                                                                                                     |
 | `scripts/low`                                                      | Runs a command at the lowest CPU and IO priority.                                                                                                                                  |
 | `scripts/android-compile.sh`                                       | Compiles the Android app, locally or on buildhost (see Machine rules).                                                                                                            |
+| `CREDITS.md`                                                       | Who made EvilAlarm and its artwork, with licences. Keep it in step with the About screen (`src/screens/about/credits.ts`).                                                         |
 
 ## Commands
 
@@ -66,7 +68,7 @@ before trusting memory about an Expo API.
    `adb mdns services`), always as `adb -s 192.0.2.60:<port>`. Never any other device: another(
    )tool's phone is off limits (Tim's global rule). No emulator. A hook enforces both.
 4. EAS builds cost credits. Only when Tim asks, and batch changes into one build. A hook blocks
-   `eas build|submit|update` unless the command carries `EVILALARM_EAS_OK=1`. EAS is logged in on
+   `eas build|submit|update` unless the command carries `SCALLYWAG_EAS_OK=1`. EAS is logged in on
    buildhost (account `tdobson`), not on devbox.
 5. `origin` is the upstream repo (cpulvermacher/EvilAlarm). Never push there. Pushing anywhere
    needs Tim; a hook blocks `git push`.
@@ -95,6 +97,12 @@ From Tim's React Native and TypeScript guides (`reactNativeCodeConventions.md`,
 
 These are deliberate, so do not "fix" them back:
 
+- The name: this app is AlarmScallywag, based on EvilAlarm. Use the new name for the app itself
+  (UI text, ids, storage keys, the native module) and EvilAlarm only for the original (credits,
+  `legacy/maemo`, the upstream repo, C++ names like `setEvilAlarm`). Blubbels and Wakedo keep their
+  names. Data saved under the old `evilalarm:` keys is moved to `alarmscallywag:` on first read,
+  and a stored sound id `'evil'` reads as `'scallywag'`. Keep the credits to Christian Pulvermacher
+  and Olli Savolainen (pilpi) on the About screen and in the file headers.
 - Blubbels keeps the original rules: 11 x 11 grid, 5 colours, a cluster of n scores n*n, gravity
   pulls down, an empty column is closed by sliding the columns on its LEFT to the right and a new
   random column of random height drops in at the far left, the game ends when no pair is left,

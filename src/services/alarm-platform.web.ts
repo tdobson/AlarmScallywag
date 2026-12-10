@@ -68,7 +68,7 @@ export function createWebAlarmPlatform(env: WebAlarmEnv): AlarmPlatform {
       listeners.emit({ kind: alarm.kind, startedAt });
     },
     onMissed(alarm) {
-      console.warn('EvilAlarm: the alarm was missed (was the computer asleep?)', alarm);
+      console.warn('AlarmScallywag: the alarm was missed (was the computer asleep?)', alarm);
     },
   });
 

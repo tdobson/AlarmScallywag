@@ -3,6 +3,9 @@
  * used times. Tapping a time sets the alarm to it, switches it on and goes back to Home; a long
  * press (or a right click in a browser) offers Remove. The current alarm time can be added to the
  * favourites.
+ *
+ * Ported from EvilAlarm's src/alarmhistory.cpp by Christian Pulvermacher, GPL-2.0-or-later.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import { Platform, StyleSheet, View } from 'react-native';
 import { Button, Divider, Text, useTheme } from 'react-native-paper';

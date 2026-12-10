@@ -2,6 +2,10 @@
  * @fileoverview Responsive layout for the Wakedo clock face. Wide containers get the original
  * 800 x 424 layout scaled to fit (letterboxed in #141518, like main.qml centring Wakedo in its
  * window). Tall containers (phones held upright) get a stacked layout with the same art.
+ *
+ * Ported from EvilAlarm's qml/main.qml and Wakedo.qml (the Wakedo interface), Copyright (C) 2011
+ * Olli Savolainen, GPL-2.0-or-later.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import { ARTBOARD, CLOCK, CORNER, TIME_TEXT } from './geometry';
 

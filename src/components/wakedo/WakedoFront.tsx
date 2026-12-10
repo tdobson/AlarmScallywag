@@ -2,6 +2,10 @@
  * @fileoverview The front of the Wakedo card (TimeDisplay.qml): the clock, the digital time,
  * the alarm line and the bell corner. Tapping anywhere flips the card, as in the original.
  * Wide containers get the original layout scaled to fit; tall ones stack the clock over the text.
+ *
+ * Ported from EvilAlarm's qml/TimeDisplay.qml (the Wakedo interface), Copyright (C) 2011 Olli
+ * Savolainen, GPL-2.0-or-later.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { WAKEDO_COLORS } from '@/constants/theme';

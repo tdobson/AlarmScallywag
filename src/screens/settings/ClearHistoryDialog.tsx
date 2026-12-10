@@ -1,5 +1,8 @@
 /**
  * @fileoverview "Do you really want to remove all history entries?", as in settings.cpp.
+ *
+ * Ported from EvilAlarm's src/settings.cpp by Christian Pulvermacher, GPL-2.0-or-later.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import { Button, Dialog, Portal, Text } from 'react-native-paper';
 

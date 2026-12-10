@@ -1,6 +1,10 @@
 /**
  * @fileoverview Default settings and their allowed ranges, taken from
  * legacy/maemo/src/settings.{h,cpp} and the module settings files.
+ *
+ * Ported from EvilAlarm's src/settings.cpp, the module settings files and src/backend.cpp, by
+ * Christian Pulvermacher, GPL-2.0-or-later.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import type { AlarmSettings } from '@/types/alarm.types';
 
@@ -15,7 +19,7 @@ export const DEFAULT_SETTINGS: AlarmSettings = {
   blubbelsThreshold: 500,
   movementThreshold: 50,
   turnOffViaCharger: false,
-  sound: 'evil',
+  sound: 'scallywag',
 };
 
 export interface NumberRange {

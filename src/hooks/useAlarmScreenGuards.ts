@@ -7,7 +7,7 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { useEffect } from 'react';
 import { BackHandler } from 'react-native';
 
-export const KEEP_AWAKE_TAG = 'evilalarm-ring';
+export const KEEP_AWAKE_TAG = 'alarmscallywag-ring';
 
 export function useAlarmScreenGuards(blockBack: boolean): void {
   useKeepAwake(KEEP_AWAKE_TAG, { suppressDeactivateWarnings: true });

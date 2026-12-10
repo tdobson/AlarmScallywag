@@ -2,9 +2,9 @@
 # PreToolUse(Bash): block the few commands that are costly or hard to undo in this repo.
 #   1. git commit messages with a Co-Authored-By trailer, or with em/en dashes (Tim's rules).
 #   2. git push: origin is the UPSTREAM repo (cpulvermacher/EvilAlarm). Pushing needs Tim.
-#      Override by putting EVILALARM_PUSH_OK=1 in the command once Tim has said where to push.
+#      Override by putting SCALLYWAG_PUSH_OK=1 in the command once Tim has said where to push.
 #   3. raw adb / emulator: the phone is shared with another( )tool (global rule: never raw adb).
-#   4. eas build / submit / update: EAS builds cost credits. Override with EVILALARM_EAS_OK=1
+#   4. eas build / submit / update: EAS builds cost credits. Override with SCALLYWAG_EAS_OK=1
 #      in the command, only when Tim asked for a build.
 set -uo pipefail
 INPUT=$(cat)
@@ -23,7 +23,7 @@ if word 'git([[:space:]]+-[^[:space:]]+)*[[:space:]]+commit([[:space:]]|$)'; the
   fi
 fi
 
-if word 'git([[:space:]]+-[^[:space:]]+)*[[:space:]]+push([[:space:]]|$)' && ! printf '%s' "$CMD" | grep -q 'EVILALARM_PUSH_OK=1'; then
+if word 'git([[:space:]]+-[^[:space:]]+)*[[:space:]]+push([[:space:]]|$)' && ! printf '%s' "$CMD" | grep -q 'SCALLYWAG_PUSH_OK=1'; then
   block 'git push needs Tim. origin is the upstream cpulvermacher/EvilAlarm repo.'
 fi
 
@@ -42,7 +42,7 @@ if word 'adb([[:space:]]|$)'; then
 fi
 
 if word '(npx[[:space:]]+)?eas(-cli(@[^[:space:]]+)?)?[[:space:]]+(build|submit|update)([[:space:]]|$)' \
-  && ! printf '%s' "$CMD" | grep -q 'EVILALARM_EAS_OK=1'; then
-  block 'EAS builds cost credits. Only when Tim asked; then prefix the command with EVILALARM_EAS_OK=1.'
+  && ! printf '%s' "$CMD" | grep -q 'SCALLYWAG_EAS_OK=1'; then
+  block 'EAS builds cost credits. Only when Tim asked; then prefix the command with SCALLYWAG_EAS_OK=1.'
 fi
 exit 0

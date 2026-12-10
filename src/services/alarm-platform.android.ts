@@ -1,17 +1,17 @@
 /**
- * @fileoverview AlarmPlatform on Android: a thin wrapper around the EvilAlarmNative module
- * (modules/evil-alarm-native). The native side schedules with AlarmManager.setAlarmClock, rings in
- * a foreground service and takes over the lock screen, so alarms work with the app closed.
+ * @fileoverview AlarmPlatform on Android: a thin wrapper around the AlarmScallywagNative module
+ * (modules/alarm-scallywag-native). The native side schedules with AlarmManager.setAlarmClock,
+ * rings in a foreground service and takes over the lock screen, so alarms work with the app closed.
  * Without the native module (Expo Go) it falls back to in-app timers.
  */
 import type { AlarmPlatform, PlatformCapabilities, RingingState } from '@/types/platform.types';
 
 import {
-  EvilAlarmNative,
-  type EvilAlarmNativeLike,
+  AlarmScallywagNative,
+  type AlarmScallywagNativeLike,
   type NativeCapabilities,
   type NativeRingingState,
-} from '../../modules/evil-alarm-native';
+} from '../../modules/alarm-scallywag-native';
 import { createDefaultFallbackPlatform } from './alarm-platform-fallback';
 import { NOT_RINGING } from './alarm-platform-shared';
 
@@ -36,7 +36,7 @@ function toCapabilities(native: NativeCapabilities): PlatformCapabilities {
   };
 }
 
-export function createAndroidAlarmPlatform(native: EvilAlarmNativeLike): AlarmPlatform {
+export function createAndroidAlarmPlatform(native: AlarmScallywagNativeLike): AlarmPlatform {
   return {
     kind: 'android',
     async configure(options) {
@@ -92,8 +92,8 @@ let instance: AlarmPlatform | null = null;
 
 /** The app-wide AlarmPlatform (created on first use). */
 export function getAlarmPlatform(): AlarmPlatform {
-  instance ??= EvilAlarmNative
-    ? createAndroidAlarmPlatform(EvilAlarmNative)
+  instance ??= AlarmScallywagNative
+    ? createAndroidAlarmPlatform(AlarmScallywagNative)
     : createDefaultFallbackPlatform();
   return instance;
 }

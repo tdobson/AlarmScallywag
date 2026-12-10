@@ -89,7 +89,7 @@ export function AppStateProvider({
     try {
       await platform.requestPermissions();
     } catch (error) {
-      console.warn('EvilAlarm: could not request permissions', error);
+      console.warn('AlarmScallywag: could not request permissions', error);
     }
     await refreshCapabilities();
   }, [platform, refreshCapabilities]);
@@ -99,7 +99,7 @@ export function AppStateProvider({
       try {
         await platform.openSettings(page);
       } catch (error) {
-        console.warn('EvilAlarm: could not open the settings', error);
+        console.warn('AlarmScallywag: could not open the settings', error);
       }
       await refreshCapabilities();
     },

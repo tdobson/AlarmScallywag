@@ -55,8 +55,8 @@ function keepOpenHint(kind: PlatformKind): AlarmBlocker {
     id: 'keepOpen',
     message:
       kind === 'web'
-        ? 'Keep this tab open: the alarm only rings while EvilAlarm is open in the browser.'
-        : 'Keep EvilAlarm open: the alarm only rings while the app is running.',
+        ? 'Keep this tab open: the alarm only rings while AlarmScallywag is open in the browser.'
+        : 'Keep AlarmScallywag open: the alarm only rings while the app is running.',
     fix: null,
     fixLabel: null,
   };
@@ -126,7 +126,7 @@ function androidRows(capabilities: PlatformCapabilities): PermissionRow[] {
     {
       id: 'app',
       title: 'App settings',
-      description: 'Battery use and everything else Android lets you change for EvilAlarm.',
+      description: 'Battery use and everything else Android lets you change for AlarmScallywag.',
       granted: null,
       fix: { type: 'open', page: 'app' },
     },

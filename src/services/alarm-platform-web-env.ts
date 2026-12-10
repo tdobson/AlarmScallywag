@@ -34,7 +34,7 @@ export interface WebAlarmEnv {
 
 /** Events that count as user activation for audio in current browsers (pointerdown is mouse only). */
 const GESTURE_EVENTS = ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click'] as const;
-const NOTIFICATION_TAG = 'evil-alarm';
+const NOTIFICATION_TAG = 'alarm-scallywag';
 const NOOP = () => {};
 
 const hasWindow = () =>
@@ -135,7 +135,7 @@ function blockUnload(): () => void {
 
 export function createBrowserEnv(): WebAlarmEnv {
   // A static require so Metro bundles the file; on the web it evaluates to the file's URL.
-  const soundUrl = assetUrl(require('../../assets/sounds/evil-alarm.wav'));
+  const soundUrl = assetUrl(require('../../assets/sounds/alarm-scallywag.wav'));
   return {
     now: () => Date.now(),
     storage: localStore(),

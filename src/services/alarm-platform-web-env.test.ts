@@ -6,8 +6,8 @@ import { assetUrl, createBrowserEnv } from './alarm-platform-web-env';
 
 describe('assetUrl', () => {
   it('accepts the shapes Metro gives an asset require', () => {
-    expect(assetUrl('/assets/assets/sounds/evil-alarm.abc123.wav')).toBe(
-      '/assets/assets/sounds/evil-alarm.abc123.wav',
+    expect(assetUrl('/assets/assets/sounds/alarm-scallywag.abc123.wav')).toBe(
+      '/assets/assets/sounds/alarm-scallywag.abc123.wav',
     );
     expect(assetUrl({ uri: '/a.wav', width: undefined })).toBe('/a.wav');
     expect(assetUrl({ default: '/b.wav' })).toBe('/b.wav');
@@ -26,7 +26,7 @@ describe('createBrowserEnv without browser APIs', () => {
 
     expect(env.notificationPermission()).toBe('unsupported');
     await expect(env.requestNotificationPermission()).resolves.toBe('unsupported');
-    expect(env.showNotification('EvilAlarm', 'Wake up')).toBeNull();
+    expect(env.showNotification('AlarmScallywag', 'Wake up')).toBeNull();
     expect(env.isPageHidden()).toBe(false);
     expect(() => env.blockUnload()()).not.toThrow();
     expect(() => env.onUserGesture(() => {})()).not.toThrow();
@@ -56,14 +56,14 @@ describe('createBrowserEnv with browser APIs', () => {
     const env = createBrowserEnv();
 
     expect(env.notificationPermission()).toBe('granted');
-    expect(env.showNotification('EvilAlarm', 'Wake up')).not.toBeNull();
+    expect(env.showNotification('AlarmScallywag', 'Wake up')).not.toBeNull();
     FakeNotification.permission = 'denied';
-    expect(env.showNotification('EvilAlarm', 'Wake up')).toBeNull();
+    expect(env.showNotification('AlarmScallywag', 'Wake up')).toBeNull();
 
     expect(created).toEqual([
       {
-        title: 'EvilAlarm',
-        options: { body: 'Wake up', tag: 'evil-alarm', requireInteraction: true },
+        title: 'AlarmScallywag',
+        options: { body: 'Wake up', tag: 'alarm-scallywag', requireInteraction: true },
       },
     ]);
   });

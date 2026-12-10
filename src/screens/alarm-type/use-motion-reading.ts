@@ -1,6 +1,10 @@
 /**
  * @fileoverview The live accelerometer value on the Movement settings, as in
  * alarm_movement_settings.cpp: the largest change on any axis between two readings, in milli-g.
+ *
+ * Ported from EvilAlarm's src/modules/alarm_movement_settings.cpp by Christian Pulvermacher,
+ * GPL-2.0-or-later.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import { useEffect, useState } from 'react';
 import { ACCELEROMETER_POLL_MS } from '@/constants/defaults';

@@ -150,7 +150,7 @@ describe('isUnfinishedSession', () => {
 describe('runEffects', () => {
   it('calls the platform in order', async () => {
     const platform = fakePlatform();
-    const options = { volume: 0.5, vibrate: true, sound: 'evil' } as const;
+    const options = { volume: 0.5, vibrate: true, sound: 'scallywag' } as const;
 
     await runEffects(platform, [
       { type: 'configure', options },
@@ -169,7 +169,7 @@ describe('runEffects', () => {
     platform.configure.mockRejectedValueOnce(new Error('no'));
 
     await runEffects(platform, [
-      { type: 'configure', options: { volume: 1, vibrate: false, sound: 'evil' } },
+      { type: 'configure', options: { volume: 1, vibrate: false, sound: 'scallywag' } },
       { type: 'schedule', triggerAt: AT_SEVEN },
     ]);
 

@@ -4,6 +4,10 @@
  *
  * Bubbles are drawn where paintEvent drew them: at their cell minus their animation offsets,
  * shrunk by bubbleScale(scaleStep) while they grow in.
+ *
+ * Ported from EvilAlarm's src/modules/blubbels.cpp, Copyright (C) 2007-2010 Christian Pulvermacher,
+ * GPL-2.0-or-later.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import { memo } from 'react';
 import { Circle, G } from 'react-native-svg';

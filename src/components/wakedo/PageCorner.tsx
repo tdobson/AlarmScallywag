@@ -2,6 +2,10 @@
  * @fileoverview The curled page corner with the bell in the bottom right of the clock
  * (TimeDisplayCorner.qml): it turns the card over to the alarm settings. The original's back had
  * an "Ok!" corner (AlarmSettingsCorner.qml); the settings page here has a back arrow instead.
+ *
+ * Ported from EvilAlarm's qml/TimeDisplayCorner.qml (the Wakedo interface), Copyright (C) 2011 Olli
+ * Savolainen, GPL-2.0-or-later.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import { Image, Pressable, type StyleProp, StyleSheet, type ViewStyle } from 'react-native';
 import { CORNER } from './geometry';

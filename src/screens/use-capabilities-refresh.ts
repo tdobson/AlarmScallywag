@@ -21,7 +21,9 @@ export function useCapabilitiesRefresh(): void {
       const refresh = () => {
         latest
           .current()
-          .catch((error: unknown) => console.warn('EvilAlarm: capability check failed', error));
+          .catch((error: unknown) =>
+            console.warn('AlarmScallywag: capability check failed', error),
+          );
       };
       refresh();
       const subscription = AppState.addEventListener('change', (state) => {

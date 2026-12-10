@@ -2,6 +2,10 @@
  * @fileoverview Alarm history and favourites (legacy/maemo/src/alarmhistory.cpp,
  * mainwindow.cpp setEvilAlarm/unsetEvilAlarm). Immutable updates: a call that changes
  * nothing returns the history it was given.
+ *
+ * Ported from EvilAlarm's src/alarmhistory.cpp and src/mainwindow.cpp by Christian Pulvermacher,
+ * GPL-2.0-or-later.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import { NUM_HISTORY_ITEMS } from '@/constants/defaults';
 import type { AlarmHistory, AlarmTime, HistoryItem } from '@/types/alarm.types';
@@ -34,14 +38,14 @@ function isItem(item: HistoryItem | null): item is HistoryItem {
   return item !== null;
 }
 
-/** setEvilAlarm: used[time] += 1 */
+/** setAlarmScallywag: used[time] += 1 */
 export function recordAlarmSet(history: AlarmHistory, time: AlarmTime): AlarmHistory {
   const key = timeKey(time);
   const count = Object.hasOwn(history.used, key) ? history.used[key] : 0;
   return { ...history, used: { ...history.used, [key]: count + 1 } };
 }
 
-/** unsetEvilAlarm: used[time] -= 1, removing the key at 0. No-op if absent. */
+/** unsetAlarmScallywag: used[time] -= 1, removing the key at 0. No-op if absent. */
 export function unrecordAlarmSet(history: AlarmHistory, time: AlarmTime): AlarmHistory {
   const key = timeKey(time);
   if (!Object.hasOwn(history.used, key)) {

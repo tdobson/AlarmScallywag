@@ -1,6 +1,0 @@
-{
-  "platforms": ["android"],
-  "android": {
-    "modules": ["net.tdobson.evilalarm.alarm.EvilAlarmNativeModule"]
-  }
-}

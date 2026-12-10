@@ -1,7 +1,7 @@
 /**
  * @fileoverview The overflow menu in the top right corner of Home (the bottom right belongs to
  * the page-corner art, and on the alarm settings page it sits in the top bar): Play Blubbels,
- * Test alarm, Settings, About.
+ * Test alarm, Settings, About and credits.
  */
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
@@ -81,7 +81,7 @@ export function HomeMenu({
       />
       <Menu.Item
         leadingIcon="information-outline"
-        title="About"
+        title="About and credits"
         onPress={choose(onAbout)}
         testID="menu-about"
       />

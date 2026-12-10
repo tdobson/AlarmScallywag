@@ -4,6 +4,10 @@
  * All local-time maths goes through the JS Date constructor, so daylight saving changes
  * behave as they do on the phone: a time skipped in spring moves forward, and a time that
  * happens twice in autumn means the second one (as daemon.cpp decided).
+ *
+ * Ported from EvilAlarm's src/daemon.cpp, Copyright (C) 2010 Christian Pulvermacher, and
+ * qml/AlarmSettings.qml, Copyright (C) 2011 Olli Savolainen, both GPL-2.0-or-later.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import type { AlarmTime } from '@/types/alarm.types';
 

@@ -102,7 +102,7 @@ export function AlarmSessionProvider({
         test: true,
         timeoutMs: giveUpAfterMs(settings),
       })
-      .catch((error: unknown) => console.warn('EvilAlarm: could not start the test', error));
+      .catch((error: unknown) => console.warn('AlarmScallywag: could not start the test', error));
     commit(startSession(settings.module, t, { test: true }), true);
   }, [sessionRef, settingsRef, now, platform, commit]);
 

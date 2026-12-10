@@ -14,8 +14,8 @@ export interface WebRinger {
   stop(): void;
 }
 
-export const NOTICE_TITLE = 'EvilAlarm';
-export const NOTICE_BODY = 'Wake up! Come back to EvilAlarm to turn the alarm off.';
+export const NOTICE_TITLE = 'AlarmScallywag';
+export const NOTICE_BODY = 'Wake up! Come back to AlarmScallywag to turn the alarm off.';
 
 interface RingerState {
   active: boolean;

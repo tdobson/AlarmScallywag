@@ -53,7 +53,7 @@ export function createBatteryPowerSource(battery: BatteryApi = Battery): PowerSo
         });
         return () => subscription.remove();
       } catch (error) {
-        console.warn('EvilAlarm: no battery state', error);
+        console.warn('AlarmScallywag: no battery state', error);
         return () => {};
       }
     },

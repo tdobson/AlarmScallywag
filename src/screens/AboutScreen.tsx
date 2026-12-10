@@ -1,22 +1,50 @@
 /**
- * @fileoverview About EvilAlarm (legacy/maemo/forms/about.ui): what it is, who made it, the licence
- * and the upstream repository.
+ * @fileoverview About AlarmScallywag: what it is, the EvilAlarm it is based on and the people who
+ * made that (after legacy/maemo/forms/about.ui), the artwork credits, and the licence with links
+ * to its full text and to the upstream source. The credits themselves live in about/credits.ts.
  */
 import { Image, Linking, StyleSheet, View } from 'react-native';
-import { Button, List, Text, useTheme } from 'react-native-paper';
+import { List, Text, useTheme } from 'react-native-paper';
 import { ScreenScroll } from '@/components/ui';
+import { ARTWORK, AUTHORS, type CreditEntry, LICENCE_LINKS, OTHER_CODE } from './about/credits';
+
+export { GPL_URL, PILPI_URL, UPSTREAM_URL } from './about/credits';
 
 export const APP_VERSION = '2.0.0';
-export const UPSTREAM_URL = 'https://github.com/cpulvermacher/EvilAlarm';
-
-/** Paper buttons wrap their label in their own Text. */
-const LABELS = { source: 'Source code on GitHub' } as const;
 
 const ICON = require('../../assets/icon.png');
 
-function openUpstream() {
-  Linking.openURL(UPSTREAM_URL).catch((error: unknown) =>
-    console.warn('EvilAlarm: could not open the link', error),
+function openLink(url: string) {
+  Linking.openURL(url).catch((error: unknown) =>
+    console.warn('AlarmScallywag: could not open the link', error),
+  );
+}
+
+function CreditItem({ entry }: { entry: CreditEntry }) {
+  const { url } = entry;
+  return (
+    <List.Item
+      title={entry.title}
+      description={entry.description}
+      titleNumberOfLines={2}
+      descriptionNumberOfLines={4}
+      left={(props) => <List.Icon {...props} icon={entry.icon} />}
+      right={url ? (props) => <List.Icon {...props} icon="open-in-new" /> : undefined}
+      onPress={url ? () => openLink(url) : undefined}
+      accessibilityRole={url ? 'link' : undefined}
+      accessibilityHint={url ? 'Opens in the browser' : undefined}
+      testID={`about-${entry.id}`}
+    />
+  );
+}
+
+function CreditList({ title, entries }: { title: string; entries: readonly CreditEntry[] }) {
+  return (
+    <List.Section title={title}>
+      {entries.map((entry) => (
+        <CreditItem key={entry.id} entry={entry} />
+      ))}
+    </List.Section>
   );
 }
 
@@ -28,44 +56,36 @@ export default function AboutScreen() {
       <View style={styles.header}>
         <Image source={ICON} style={styles.icon} accessibilityIgnoresInvertColors />
         <View style={styles.titles}>
-          <Text variant="headlineSmall">EvilAlarm</Text>
+          <Text variant="headlineSmall">AlarmScallywag</Text>
           <Text variant="bodyMedium" style={dim}>
-            {`Version ${APP_VERSION}`}
+            {`Version ${APP_VERSION}, based on EvilAlarm`}
           </Text>
         </View>
       </View>
       <Text variant="bodyLarge" style={styles.paragraph}>
-        EvilAlarm is an alarm clock you cannot turn off while you are still asleep. Depending on the
-        alarm type you have to score enough points in a game of Blubbels, keep the phone moving, or
-        at least find the Stop button.
+        AlarmScallywag is an alarm clock you cannot turn off while you are still asleep. Depending
+        on the alarm type you have to score enough points in a game of Blubbels, keep the phone
+        moving, or at least find the Stop button.
       </Text>
-      <List.Section title="Credits">
-        <List.Item
-          title="Original app (2010)"
-          description="Christian Pulvermacher, for the Nokia N900"
-          left={(props) => <List.Icon {...props} icon="cellphone" />}
-        />
-        <List.Item
-          title="Wakedo user interface"
-          description="pilpi"
-          left={(props) => <List.Icon {...props} icon="palette-outline" />}
-        />
-        <List.Item
-          title="This port"
-          description="React Native and Expo, for Android and the web"
-          left={(props) => <List.Icon {...props} icon="source-branch" />}
-        />
-      </List.Section>
+      <Text variant="bodyMedium" style={[styles.paragraph, dim]}>
+        It is a port of EvilAlarm, the Nokia N900 app of 2010. The game, the alarm types and the
+        clock face all come from there.
+      </Text>
+      <CreditList title="Based on EvilAlarm" entries={AUTHORS} />
+      <CreditList title="Artwork" entries={ARTWORK} />
+      <CreditList title="Also built on" entries={OTHER_CODE} />
       <List.Section title="Licence">
         <Text variant="bodyMedium" style={styles.paragraph}>
-          GNU General Public License, version 2 or (at your option) any later version
-          (GPL-2.0-or-later).
+          AlarmScallywag, like EvilAlarm, is free software under the GNU General Public License,
+          version 2 or (at your option) any later version (GPL-2.0-or-later). It comes with no
+          warranty.
         </Text>
-        <View style={styles.paragraph}>
-          <Button mode="outlined" icon="github" onPress={openUpstream} testID="about-upstream">
-            {LABELS.source}
-          </Button>
-        </View>
+        {LICENCE_LINKS.map((entry) => (
+          <CreditItem key={entry.id} entry={entry} />
+        ))}
+        <Text variant="bodyMedium" style={[styles.paragraph, styles.note, dim]}>
+          The open-source libraries it uses keep their own licences.
+        </Text>
       </List.Section>
     </ScreenScroll>
   );
@@ -74,6 +94,7 @@ export default function AboutScreen() {
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 16, padding: 16 },
   icon: { width: 64, height: 64, borderRadius: 14 },
-  titles: { gap: 2 },
+  titles: { flexShrink: 1, gap: 2 },
   paragraph: { paddingHorizontal: 16, paddingBottom: 8 },
+  note: { paddingTop: 8 },
 });

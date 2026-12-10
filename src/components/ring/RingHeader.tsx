@@ -1,6 +1,10 @@
 /**
  * @fileoverview The top of the Ring screen, like the label of the alarm dialogs: the time, what is
  * happening, how long is left, and the Snooze (and, where it belongs up here, Stop) buttons.
+ *
+ * Ported from EvilAlarm's src/modules/alarm.cpp, Copyright (C) 2010 Christian Pulvermacher,
+ * GPL-2.0-or-later.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import { StyleSheet, View } from 'react-native';
 import { Button, Text } from 'react-native-paper';

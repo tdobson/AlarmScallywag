@@ -1,9 +1,9 @@
 {
   "expo": {
-    "name": "EvilAlarm",
-    "slug": "evil-alarm",
+    "name": "AlarmScallywag",
+    "slug": "alarm-scallywag",
     "owner": "tdobson",
-    "scheme": "evilalarm",
+    "scheme": "alarmscallywag",
     "version": "2.0.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
@@ -11,10 +11,10 @@
     "backgroundColor": "#141518",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "net.tdobson.evilalarm"
+      "bundleIdentifier": "net.tdobson.alarmscallywag"
     },
     "android": {
-      "package": "net.tdobson.evilalarm",
+      "package": "net.tdobson.alarmscallywag",
       "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#141518",
@@ -32,20 +32,15 @@
     },
     "web": {
       "favicon": "./assets/favicon.png",
-      "name": "EvilAlarm",
-      "shortName": "EvilAlarm",
+      "name": "AlarmScallywag",
+      "shortName": "AlarmScallywag",
       "lang": "en-GB",
-      "description": "An alarm clock you cannot turn off while you are still asleep.",
+      "description": "An alarm clock you cannot turn off while you are still asleep. Based on EvilAlarm.",
       "themeColor": "#141518",
       "backgroundColor": "#141518",
       "output": "single",
       "bundler": "metro"
     },
-    "plugins": ["expo-font", "@react-native-community/datetimepicker", "expo-localization"],
-    "extra": {
-      "eas": {
-        "projectId": "e357333f-73f0-498e-bd2c-993922670c98"
-      }
-    }
+    "plugins": ["expo-font", "@react-native-community/datetimepicker", "expo-localization"]
   }
 }

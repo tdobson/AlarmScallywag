@@ -6,6 +6,10 @@
  * k ticks (k = dtMs / 50, any real number) the same curve gives
  *   distance = speed * (1.7^k - 1) / (1.7 - 1),  speed' = speed * 1.7^k,
  * which is exactly one C++ tick when k = 1 and adds up the same however the time is split.
+ *
+ * Ported from EvilAlarm's src/modules/blubbels.cpp, Copyright (C) 2007-2010 Christian Pulvermacher,
+ * GPL-2.0-or-later.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import { ANIMATION } from '@/constants/blubbels';
 import type { Bubble, PoppedBubble } from '@/types/blubbels.types';

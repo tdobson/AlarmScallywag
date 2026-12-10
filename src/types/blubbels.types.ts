@@ -1,11 +1,15 @@
 /**
  * @fileoverview Types for the Blubbels bubble game, ported from
- * legacy/maemo/src/modules/blubbels.{h,cpp} (Christian Pulvermacher, GPL-2.0-or-later).
+ * legacy/maemo/src/modules/blubbels.{h,cpp}.
  *
  * Coordinates follow the original: grid[x][y], x is the column (0 = left),
  * y is the row (0 = top). Gravity pulls bubbles down (towards y = GRID_SIZE - 1),
  * empty columns are closed up by sliding columns to the RIGHT, and a fresh
  * random column arrives at x = 0 on the left.
+ *
+ * Ported from EvilAlarm's src/modules/blubbels.h and blubbels.cpp, Copyright (C) 2007-2010
+ * Christian Pulvermacher, GPL-2.0-or-later.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 /** 0 means empty. 1..5 are the five bubble colours (green, blue, red, orange, grey). */

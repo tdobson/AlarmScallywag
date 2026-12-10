@@ -46,7 +46,7 @@ export function usePlatformSync(options: PlatformSyncOptions): PlatformSync {
         setCapabilities(next);
       }
     } catch (error) {
-      console.warn('EvilAlarm: could not read the alarm capabilities', error);
+      console.warn('AlarmScallywag: could not read the alarm capabilities', error);
     }
   }, [platform]);
 
@@ -69,7 +69,7 @@ export function usePlatformSync(options: PlatformSyncOptions): PlatformSync {
           dispatch(action);
         }
       } catch (error) {
-        console.warn('EvilAlarm: could not check the alarm', error);
+        console.warn('AlarmScallywag: could not check the alarm', error);
       }
     },
     [platform, dataRef, dispatch, now],

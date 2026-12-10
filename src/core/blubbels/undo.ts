@@ -6,6 +6,10 @@
  * so here each bubble that is still on the board simply starts from where it is drawn now and
  * travels back to its old cell. Bubbles the move popped are not on the board; they keep the
  * grow-back scale step popAt saved for them. Bubbles the move added just disappear, as before.
+ *
+ * Ported from EvilAlarm's src/modules/blubbels.cpp, Copyright (C) 2007-2010 Christian Pulvermacher,
+ * GPL-2.0-or-later.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import type { Bubble, Cell, Grid } from '@/types/blubbels.types';
 import { atRest, launchSpeed } from './grid';

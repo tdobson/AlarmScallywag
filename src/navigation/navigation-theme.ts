@@ -21,7 +21,7 @@ export const navigationTheme: Theme = {
 
 /** '/', '/alarm-type', '/settings', '/history', '/about', '/play' on the web. */
 export const linking: LinkingOptions<RootStackParamList> = {
-  prefixes: ['evilalarm://'],
+  prefixes: ['alarmscallywag://'],
   config: {
     screens: {
       Home: '',
@@ -39,8 +39,8 @@ export const SCREEN_TITLES = {
   AlarmType: 'Alarm type',
   Settings: 'Settings',
   History: 'Previous alarms',
-  About: 'About EvilAlarm',
+  About: 'About AlarmScallywag',
   Play: 'Blubbels',
   /** Also the browser tab's title while it rings, so it stands out among other tabs. */
-  Ring: 'Alarm! EvilAlarm',
+  Ring: 'Alarm! AlarmScallywag',
 } as const;

@@ -7,6 +7,10 @@
  * change keep their identity, so the UI can skip them. Empty cells have color 0 and id 0.
  * The internals live next to this file: compress.ts (gravity and columns), animation.ts
  * (the tick curve) and undo.ts (the reverse animation).
+ *
+ * Ported from EvilAlarm's src/modules/blubbels.cpp, Copyright (C) 2007-2010 Christian Pulvermacher,
+ * GPL-2.0-or-later.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import { ANIMATION, GRID_SIZE, NUM_SCALE_STEPS } from '@/constants/blubbels';
 import type {

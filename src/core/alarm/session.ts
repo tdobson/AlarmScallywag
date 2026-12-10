@@ -4,6 +4,11 @@
  * and the volume logic of Backend (legacy/maemo/src/backend.cpp). Pure: time comes in
  * on events, the caller turns audioOutput() into real sound. An event that changes
  * nothing returns the state it was given, so React can skip the render.
+ *
+ * Ported from EvilAlarm's src/modules/alarm.cpp, alarm_normal.cpp, alarm_blubbels.cpp,
+ * alarm_movement.cpp and src/backend.cpp, Copyright (C) 2010-2011 Christian Pulvermacher,
+ * GPL-2.0-or-later.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import { BACKEND } from '@/constants/defaults';
 import type {

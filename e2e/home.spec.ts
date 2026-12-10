@@ -4,6 +4,7 @@ import {
   alarmTimeInput,
   flipToBack,
   flipToFront,
+  LEGACY_DATA_KEY,
   openHome,
   toggleAlarm,
   waitForSave,
@@ -123,4 +124,31 @@ test('on the settings page the More options button sits in the top bar', async (
   }
   // At the right end of the bar.
   expect(card.x + card.width - (menu.x + menu.width)).toBeLessThanOrEqual(8);
+});
+
+test('data saved under the old EvilAlarm name is moved over and kept', async ({ page }) => {
+  const saved = {
+    version: 1,
+    alarm: { enabled: false, time: { hours: 6, minutes: 45 }, triggerAt: null },
+    settings: { sound: 'evil' },
+  };
+  await page.addInitScript(
+    ({ key, value }) => {
+      if (window.sessionStorage.getItem('seeded') === null) {
+        window.sessionStorage.setItem('seeded', '1');
+        window.localStorage.setItem(key, value);
+      }
+    },
+    { key: LEGACY_DATA_KEY, value: JSON.stringify(saved) },
+  );
+  await openHome(page);
+  await flipToBack(page);
+
+  await expect(alarmTimeInput(page)).toHaveValue('06:45');
+  const legacy = await page.evaluate((key) => window.localStorage.getItem(key), LEGACY_DATA_KEY);
+  expect(legacy).toBeNull();
+
+  await page.reload();
+  await flipToBack(page);
+  await expect(alarmTimeInput(page)).toHaveValue('06:45');
 });

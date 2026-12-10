@@ -2,6 +2,7 @@
  * @fileoverview Persistence: one JSON blob for the app data and one for a ringing session,
  * in AsyncStorage (localStorage on web). Everything read back goes through the sanitisers,
  * so a corrupt or old blob can never crash the app (sanitizeAppData, sanitizeSession).
+ * Data saved under the old EvilAlarm keys is moved to the new keys the first time it is read.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { sanitizeAppData } from '@/core/alarm/settings';
@@ -14,16 +15,43 @@ import type {
 } from '@/types/alarm.types';
 import type { AppData } from '@/types/app.types';
 
-const DATA_KEY = 'evilalarm:data:v1';
-const SESSION_KEY = 'evilalarm:session:v1';
+export const DATA_KEY = 'alarmscallywag:data:v1';
+export const SESSION_KEY = 'alarmscallywag:session:v1';
+
+/** Where earlier versions, still called EvilAlarm, kept the same blobs. */
+export const LEGACY_DATA_KEY = 'evilalarm:data:v1';
+export const LEGACY_SESSION_KEY = 'evilalarm:session:v1';
+
+/**
+ * The blob under key; when there is none, the one under oldKey, moved over to key (saved there and
+ * removed from oldKey). A failed move still returns the old blob, and the move is tried again on
+ * the next read.
+ */
+export async function readMigrated(key: string, oldKey: string): Promise<string | null> {
+  const current = await AsyncStorage.getItem(key);
+  if (current !== null) {
+    return current;
+  }
+  const old = await AsyncStorage.getItem(oldKey);
+  if (old === null) {
+    return null;
+  }
+  try {
+    await AsyncStorage.setItem(key, old);
+    await AsyncStorage.removeItem(oldKey);
+  } catch (error) {
+    console.warn('AlarmScallywag: could not move saved data to the new name', error);
+  }
+  return old;
+}
 
 /** Load the app data, falling back to defaults when nothing (or garbage) is stored. */
 export async function loadAppData(): Promise<AppData> {
   try {
-    const raw = await AsyncStorage.getItem(DATA_KEY);
+    const raw = await readMigrated(DATA_KEY, LEGACY_DATA_KEY);
     return sanitizeAppData(raw ? JSON.parse(raw) : null);
   } catch (error) {
-    console.warn('EvilAlarm: could not read saved data, using defaults', error);
+    console.warn('AlarmScallywag: could not read saved data, using defaults', error);
     return sanitizeAppData(null);
   }
 }
@@ -32,14 +60,14 @@ export async function saveAppData(data: AppData): Promise<void> {
   try {
     await AsyncStorage.setItem(DATA_KEY, JSON.stringify(data));
   } catch (error) {
-    console.warn('EvilAlarm: could not save data', error);
+    console.warn('AlarmScallywag: could not save data', error);
   }
 }
 
 /** The ringing session survives the app being killed, so snoozes and give-ups are not reset. */
 export async function loadSession(): Promise<SessionState | null> {
   try {
-    const raw = await AsyncStorage.getItem(SESSION_KEY);
+    const raw = await readMigrated(SESSION_KEY, LEGACY_SESSION_KEY);
     if (!raw) {
       return null;
     }
@@ -54,7 +82,7 @@ export async function saveSession(session: SessionState): Promise<void> {
   try {
     await AsyncStorage.setItem(SESSION_KEY, JSON.stringify(session));
   } catch (error) {
-    console.warn('EvilAlarm: could not save the alarm session', error);
+    console.warn('AlarmScallywag: could not save the alarm session', error);
   }
 }
 

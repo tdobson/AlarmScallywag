@@ -9,6 +9,10 @@
  * - The C++ set yoffset = holes, so a bubble falling through two gaps in one move jumped part
  *   of the way. Offsets now accumulate (+= holes), so it animates the whole distance.
  * Empty cells never get offsets (the C++ gave them some, but nothing was drawn).
+ *
+ * Ported from EvilAlarm's src/modules/blubbels.cpp, Copyright (C) 2007-2010 Christian Pulvermacher,
+ * GPL-2.0-or-later.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import { GRID_SIZE, NUM_SCALE_STEPS } from '@/constants/blubbels';
 import type { Bubble, Grid, Rng } from '@/types/blubbels.types';

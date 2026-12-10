@@ -2,6 +2,10 @@
  * @fileoverview The Movement alarm: what to do, and a live bar of how much the phone is moving
  * against the threshold that counts as movement. Without a motion sensor it says so and offers
  * Stop, as the alarm could otherwise never be quietened.
+ *
+ * Ported from EvilAlarm's src/modules/alarm_movement.cpp, Copyright (C) 2010 Christian
+ * Pulvermacher, GPL-2.0-or-later.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';

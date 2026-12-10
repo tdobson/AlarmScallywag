@@ -90,6 +90,12 @@ describe('sanitizeSettings', () => {
     expect(sanitizeSettings(broken)).toEqual(DEFAULT_SETTINGS);
   });
 
+  it('reads the old EvilAlarm sound id as the bundled AlarmScallywag sound', () => {
+    expect(sanitizeSettings({ sound: 'evil' }).sound).toBe('scallywag');
+    expect(sanitizeSettings({ sound: 'scallywag' }).sound).toBe('scallywag');
+    expect(sanitizeSettings({ sound: 'system' }).sound).toBe('system');
+  });
+
   it('drops fields it does not know', () => {
     expect(sanitizeSettings({ fullscreen: true, preventDeviceLock: true })).toEqual(
       DEFAULT_SETTINGS,

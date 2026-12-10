@@ -11,8 +11,8 @@ import type { TimePickerFieldProps } from './alarm-setup.types';
 
 export type { TimePickerFieldProps } from './alarm-setup.types';
 
-const CLASS_NAME = 'evilalarm-time-input';
-const STYLE_ID = 'evilalarm-time-input-style';
+const CLASS_NAME = 'alarmscallywag-time-input';
+const STYLE_ID = 'alarmscallywag-time-input-style';
 const { colors } = paperTheme;
 /** Paper's displayLarge, as the big time is drawn on Android. */
 const DISPLAY = paperTheme.fonts.displayLarge;

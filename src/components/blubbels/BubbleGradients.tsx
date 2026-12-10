@@ -2,6 +2,10 @@
  * @fileoverview The glossy bubble look: one radial gradient per colour, defined once per board.
  * resizeEvent() in blubbels.cpp painted each bubble with QRadialGradient centred at 0.3 / 0.3 of
  * the bubble, radius 0.8 of its size: white at 0, the colour at 0.4, color.darker(700) at 1.
+ *
+ * Ported from EvilAlarm's src/modules/blubbels.cpp, Copyright (C) 2007-2010 Christian Pulvermacher,
+ * GPL-2.0-or-later.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import { memo } from 'react';
 import { Defs, RadialGradient, Stop } from 'react-native-svg';

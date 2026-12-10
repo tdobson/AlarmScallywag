@@ -1,6 +1,7 @@
 {
-  "name": "evil-alarm",
+  "name": "alarm-scallywag",
   "version": "2.0.0",
+  "description": "AlarmScallywag: an alarm clock you cannot turn off while you are still asleep. Based on EvilAlarm.",
   "main": "index.ts",
   "dependencies": {
     "@expo/metro-runtime": "~57.0.19",
@@ -54,5 +55,15 @@
     "gen:sound": "node scripts/gen-alarm-sound.mjs"
   },
   "private": true,
-  "license": "GPL-2.0-or-later"
+  "license": "GPL-2.0-or-later",
+  "contributors": [
+    {
+      "name": "Christian Pulvermacher",
+      "url": "https://github.com/cpulvermacher"
+    },
+    {
+      "name": "Olli Savolainen (pilpi)",
+      "url": "http://www.pilpi.net/software/evilalarm/"
+    }
+  ]
 }

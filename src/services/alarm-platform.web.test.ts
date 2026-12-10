@@ -12,7 +12,7 @@ import { type KeyValueStore, WEB_PLATFORM_KEY } from './alarm-platform-web-store
 
 const START = Date.UTC(2026, 11, 10, 6, 0, 0);
 
-const RING: Omit<RingOptions, 'test'> = { volume: 0.6, vibrate: false, sound: 'evil' };
+const RING: Omit<RingOptions, 'test'> = { volume: 0.6, vibrate: false, sound: 'scallywag' };
 
 describe('web AlarmPlatform', () => {
   beforeEach(() => {
@@ -76,7 +76,7 @@ describe('web AlarmPlatform', () => {
     it('keeps the pending alarm and the ring options across a reload', async () => {
       const storage = fakeStorage();
       const first = createWebAlarmPlatform(fakeEnv(storage).env);
-      await first.configure({ volume: 0.3, vibrate: true, sound: 'evil' });
+      await first.configure({ volume: 0.3, vibrate: true, sound: 'scallywag' });
       await first.scheduleAlarm(START + 4000, 'alarm');
 
       const { env, fake } = fakeEnv(storage);

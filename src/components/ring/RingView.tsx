@@ -3,6 +3,10 @@
  * state, countdown, Snooze and Stop) and the body of the alarm type. Takes plain props so tests
  * and the dev preview can drive it without the providers. On a wide screen the header sits on the
  * left of the body, as AlarmBlubbels laid its label and buttons beside the game.
+ *
+ * Ported from EvilAlarm's src/modules/alarm.cpp and alarm_blubbels.cpp, Copyright (C) 2010-2011
+ * Christian Pulvermacher, GPL-2.0-or-later.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';

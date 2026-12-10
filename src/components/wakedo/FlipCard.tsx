@@ -4,6 +4,10 @@
  * page turns towards you, as in the original. The hidden face is also faded out at the halfway
  * point and stops taking touches, so it works even where backfaceVisibility is not honoured.
  * It is hidden from screen readers too, and in the browser made inert (see useHiddenFace).
+ *
+ * Ported from EvilAlarm's qml/Wakedo.qml (the Wakedo interface), Copyright (C) 2011 Olli
+ * Savolainen, GPL-2.0-or-later.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import { type ReactNode, useEffect, useMemo, useRef } from 'react';
 import {

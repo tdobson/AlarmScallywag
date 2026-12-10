@@ -1,6 +1,10 @@
 /**
  * @fileoverview The big digital time with "Alarm at 07:30" (and the Wakedo icon) or "No alarm"
  * under it: TimeText.qml, filled in by Wakedo.qml.
+ *
+ * Ported from EvilAlarm's qml/TimeText.qml and Wakedo.qml (the Wakedo interface), Copyright (C)
+ * 2011 Olli Savolainen, GPL-2.0-or-later.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import { Image, type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { WAKEDO_COLORS } from '@/constants/theme';

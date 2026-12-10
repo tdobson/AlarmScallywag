@@ -136,7 +136,7 @@ export async function runEffects(
     try {
       await runEffect(platform, effect);
     } catch (error) {
-      console.warn(`EvilAlarm: platform ${effect.type} failed`, error);
+      console.warn(`AlarmScallywag: platform ${effect.type} failed`, error);
     }
   }
 }

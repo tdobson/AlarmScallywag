@@ -1,6 +1,10 @@
 /**
  * @fileoverview The large Stop button of the Normal alarm (and of a Movement alarm on a phone
  * that cannot sense movement): easy to hit while half asleep.
+ *
+ * Ported from EvilAlarm's src/modules/alarm_normal.cpp, Copyright (C) 2010 Christian Pulvermacher,
+ * GPL-2.0-or-later.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import { StyleSheet, View } from 'react-native';
 import { Button } from 'react-native-paper';

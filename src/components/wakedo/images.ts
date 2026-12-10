@@ -8,6 +8,11 @@
  * clock-face.png is new: the clock photo cut out of time-display-bg.png (the 320 x 424 box of
  * Clock2.qml at x 30), with plain-bg.png as the clean plate for the alpha mask. Drawn over
  * plain-bg.png at (30, 0) it reproduces time-display-bg.png.
+ *
+ * Art from EvilAlarm's qml folder (the Wakedo interface), Copyright (C) 2011 Olli Savolainen,
+ * GPL-2.0-or-later; the photo and drawing credits are in assets/images/wakedo/README.md and
+ * CREDITS.md.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import type { ImageSourcePropType } from 'react-native';
 

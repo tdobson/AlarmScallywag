@@ -4,6 +4,10 @@
  * draws and reports input; the game itself lives in useBlubbels.
  *
  * The board is as big as `size`, or else the largest square that fits the space it is given.
+ *
+ * Ported from EvilAlarm's src/modules/blubbels.cpp, Copyright (C) 2007-2010 Christian Pulvermacher,
+ * GPL-2.0-or-later.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import { useCallback, useId, useMemo, useState } from 'react';
 import {

@@ -1,5 +1,6 @@
 /**
- * @fileoverview Which sound the alarm plays: EvilAlarm's own, or the phone's alarm tone (Android).
+ * @fileoverview Which sound the alarm plays: the bundled AlarmScallywag sound, or the phone's alarm
+ * tone (Android).
  */
 import { RadioButton } from 'react-native-paper';
 import { RadioRow } from '@/components/ui/RadioRow';
@@ -13,7 +14,7 @@ export interface SoundChoiceProps {
 }
 
 const SOUNDS: readonly { id: AlarmSoundId; label: string }[] = [
-  { id: 'evil', label: 'EvilAlarm sound' },
+  { id: 'scallywag', label: 'AlarmScallywag sound' },
   { id: 'system', label: "Phone's alarm tone" },
 ];
 

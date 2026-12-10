@@ -53,7 +53,7 @@ export function useAlarmRingEvents(deps: RingEventsDeps): void {
       commit(restoredSession(stored, ringing, settingsRef.current, now()), true);
     };
     restore().catch((error: unknown) => {
-      console.warn('EvilAlarm: could not restore the alarm', error);
+      console.warn('AlarmScallywag: could not restore the alarm', error);
     });
     return () => {
       cancelled = true;

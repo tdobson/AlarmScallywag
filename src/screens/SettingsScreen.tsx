@@ -2,6 +2,9 @@
  * @fileoverview Settings, after the original's Basic and Advanced tabs (legacy/maemo/src/settings.cpp):
  * snooze, sound, volume and vibration, clearing the alarm history, and the permissions the
  * platform needs for alarms to ring.
+ *
+ * Ported from EvilAlarm's src/settings.cpp by Christian Pulvermacher, GPL-2.0-or-later.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import { useState } from 'react';
 import { Button, Divider, List } from 'react-native-paper';
