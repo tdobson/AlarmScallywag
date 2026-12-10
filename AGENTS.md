@@ -1,0 +1,105 @@
+# EvilAlarm: start here
+
+EvilAlarm is an alarm clock you cannot turn off while you are still asleep. It started in 2010 as
+a Maemo app for the Nokia N900 (Qt, by Christian Pulvermacher, with the "Wakedo" UI by pilpi).
+This repo is now an Expo (React Native + TypeScript) port that runs on **Android** and on the
+**web**. The original source is kept in `legacy/maemo/` and is the spec: when in doubt about how
+something should behave, read the C++ or QML there.
+
+The heart of it is **Blubbels**, a small bubble game. When the alarm rings you play it: every
+move pauses the alarm, a few seconds of doing nothing brings it back at full volume, and it only
+stops for good when a game ends with enough points (500 by default). The other alarm types are
+**Normal** (a Stop button) and **Movement** (the phone has to keep moving; plugging in the charger
+can stop it).
+
+## Map of the repo
+
+| Path | What it is |
+| --- | --- |
+| `legacy/maemo/` | The original Qt/QML app, untouched. `src/modules/blubbels.cpp` is the game. |
+| `src/types/` | Shared types. `*.types.ts`. The contracts between core, services and UI. |
+| `src/constants/` | Game constants, default settings and ranges, theme. |
+| `src/core/` | Pure TypeScript, no React or platform imports: the Blubbels engine, the alarm session state machine, time maths, history, settings. Unit tested. |
+| `src/services/` | Platform adapters behind `src/types/platform.types.ts`: alarm scheduling and ringing (`.android.ts` uses the native module, `.web.ts` uses browser APIs), storage, motion, power. |
+| `src/state/` | App state provider: persisted data, alarm orchestration. |
+| `src/hooks/`, `src/components/`, `src/screens/`, `src/navigation/` | UI. `components/wakedo` is the clock UI, `components/blubbels` the game board. |
+| `modules/evil-alarm-native/` | Local Expo module (Kotlin): exact alarms (`AlarmManager.setAlarmClock`), the foreground ringing service, the full-screen alarm notification, re-arming after reboot. Android only. |
+| `assets/` | App icons, the Wakedo images (from `legacy/maemo/qml`), the alarm sound. |
+| `e2e/` | Playwright smoke tests against the web export. |
+| `scripts/low` | Runs a command at the lowest CPU and IO priority. |
+| `scripts/android-compile.sh` | Compiles the Android app on buildhost (see Machine rules). |
+
+## Commands
+
+npm, Node 22+. Every script already runs through `scripts/low`.
+
+```sh
+npm install                 # install
+npm test                    # jest (jest-expo), 2 workers
+npm run typecheck           # tsc --noEmit
+npm run lint                # biome check (npm run lint:fix to apply fixes)
+npm run check               # lint + typecheck + test
+npm run web                 # dev server, web
+npm run export:web          # static web build into dist/
+npm run export:android      # JS bundle for Android (proves Metro can bundle it, no SDK needed)
+npm run e2e                 # export web, then Playwright smoke tests
+npx expo-doctor             # dependency and config sanity
+scripts/android-compile.sh  # prebuild + Gradle assembleRelease on buildhost, APK into dist-android/
+```
+
+Add dependencies with `npx expo install <pkg>` so versions match the SDK. Expo SDK 57.
+Expo changes fast: check https://docs.expo.dev/versions/v57.0.0/ (and https://docs.expo.dev/llms.txt)
+before trusting memory about an Expo API.
+
+## Machine rules
+
+1. Run build tools through `scripts/low` (the npm scripts do). Jest and Playwright use 2 workers.
+2. devbox (where sessions usually run) has 8 GB of RAM and no Android SDK: no emulator and no
+   local Gradle here. Android native code is compiled on buildhost with
+   `scripts/android-compile.sh`, at nice 19. buildhost is a shared desktop: one build at a time.
+3. Never use raw `adb` or start an emulator (Tim's global rule: the phone is shared with another(
+   )tool). A hook blocks it.
+4. EAS builds cost credits. Only when Tim asks, and batch changes into one build. A hook blocks
+   `eas build|submit|update` unless the command carries `EVILALARM_EAS_OK=1`. EAS is logged in on
+   buildhost (account `tdobson`), not on devbox.
+5. `origin` is the upstream repo (cpulvermacher/EvilAlarm). Never push there. Pushing anywhere
+   needs Tim; a hook blocks `git push`.
+6. No em or en dashes anywhere a person reads: UI text, docs, comments, commit messages. A hook
+   checks every edited file.
+7. Licence is GPL-2.0-or-later. Dependencies must be compatible (MIT, BSD, ISC, Apache-2.0, MPL,
+   LGPL, GPL are fine).
+
+## Conventions
+
+From Tim's React Native and TypeScript guides (`reactNativeCodeConventions.md`,
+`typescriptConventions.md` on buildhost):
+
+- TypeScript strict, no `any`, no non-null assertions. Biome is the linter and formatter
+  (2 spaces, single quotes, semicolons, trailing commas, 100 columns).
+- Components in PascalCase files, everything else kebab-case; screens end in `Screen`;
+  types in `*.types.ts`; tests next to the code as `*.test.ts(x)`.
+- Functional components with a props interface, `StyleSheet.create`, no inline styles except
+  dynamic values. React Native Paper for standard UI (dark theme), custom art for the Wakedo
+  screens and the game.
+- Small functions, early returns, cognitive complexity under 15, files under about 400 lines.
+- Test first for logic in `src/core` (Arrange, Act, Assert; behaviour over internals).
+- `@/` is an alias for `src/`.
+
+## Faithful port notes
+
+These are deliberate, so do not "fix" them back:
+
+- Blubbels keeps the original rules: 11 x 11 grid, 5 colours, a cluster of n scores n*n, gravity
+  pulls down, an empty column is closed by sliding the columns on its LEFT to the right and a new
+  random column of random height drops in at the far left, the game ends when no pair is left,
+  and then a new game starts. Animations use the original curve: 0.07 cells per 50 ms tick,
+  times 1.7 every tick.
+- Touch: the first tap selects a cluster (dotted outline in its colour plus the points it is
+  worth), a second tap on it pops it. With a mouse, hovering selects and a click pops, as on the
+  desktop build of the original.
+- Alarm sessions follow `legacy/maemo/src/modules/alarm*.cpp` and `backend.cpp`: Blubbels moves
+  pause the sound, inactivity for `inactivityTimeoutSec` turns it back up, after
+  `alarmTimeoutMin` the alarm gives up and shows Stop. Snooze count and length as configured.
+- Known differences: the alarm is one-shot as before, but Normal also gives up after the
+  timeout. Popped bubbles get a short pop effect (new). Bubbles that fall through two gaps in one
+  move animate the full distance (the original snapped part of the way).

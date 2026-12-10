@@ -1,0 +1,119 @@
+/**
+ * @fileoverview Alarm, settings, history and alarm-session types.
+ * Ported from legacy/maemo/src/{settings,mainwindow,alarmhistory}.cpp and
+ * legacy/maemo/src/modules/alarm*.cpp plus backend.cpp (volume logic).
+ */
+
+/** The three alarm "modules" of the original. */
+export type AlarmModuleId = 'normal' | 'blubbels' | 'movement';
+
+/** Which sound the alarm plays. 'system' = the phone's default alarm tone (Android only). */
+export type AlarmSoundId = 'evil' | 'system';
+
+/** All user settings. Defaults and ranges live in src/constants/defaults.ts. */
+export interface AlarmSettings {
+  module: AlarmModuleId;
+  /** "Snooze time", minutes, 1..60, default 10 (SNOOZE_TIME). */
+  snoozeTimeMin: number;
+  /** "Max. number of snoozes (0 to disable snooze)", 0..99, default 1 (NUM_SNOOZE_MAX). */
+  numSnoozeMax: number;
+  /** Alarm volume as a percentage of the maximum, 0..100, default 80 (MAX_VOLUME). */
+  maxVolumePct: number;
+  /** "Enable vibration", default false (USE_VIBRATION). */
+  useVibration: boolean;
+  /** "Completely shut down alarm after", minutes, 1..600, default 5 (ALARM_TIMEOUT). */
+  alarmTimeoutMin: number;
+  /** "Restart alarm if device not used for", seconds, 0..99, default 4 (INACTIVITY_TIMEOUT). */
+  inactivityTimeoutSec: number;
+  /** Blubbels: "Score needed to turn off alarm", 10..9999 step 10, default 500. */
+  blubbelsThreshold: number;
+  /** Movement: accelerometer threshold in milli-g, 1..3000, default 50 (ACCELEROMETER_THRESHOLD). */
+  movementThreshold: number;
+  /** Movement: "Stop alarm when charger is plugged in", default false. */
+  turnOffViaCharger: boolean;
+  sound: AlarmSoundId;
+}
+
+/** A wall-clock alarm time. hours 0..23, minutes 0..59. */
+export interface AlarmTime {
+  hours: number;
+  minutes: number;
+}
+
+/** The single (one-shot) alarm, as on the N900. */
+export interface AlarmState {
+  time: AlarmTime;
+  enabled: boolean;
+  /** Epoch ms the alarm will ring at, or null when disabled. */
+  triggerAt: number | null;
+}
+
+/**
+ * Alarm history, as in QSettings groups "history" and "favorites".
+ * Keys are "HH:MM" (zero padded, 24 hour).
+ */
+export interface AlarmHistory {
+  /** How many times each time was set. */
+  used: Record<string, number>;
+  favorites: string[];
+}
+
+/** One button in the "Previous alarms" screen. */
+export interface HistoryItem {
+  key: string;
+  time: AlarmTime;
+  used: number;
+}
+
+/* ---------- Alarm session (what happens while it rings) ---------- */
+
+export type SessionPhase = 'ringing' | 'snoozing' | 'gaveUp' | 'dismissed';
+
+export type DismissReason = 'stopped' | 'score' | 'timeout' | 'charger' | 'test';
+
+export interface GameOverInfo {
+  score: number;
+  needed: number;
+  passed: boolean;
+}
+
+export interface SessionState {
+  module: AlarmModuleId;
+  /** Test alarms ("Test alarm" in the menu) can always be closed. */
+  test: boolean;
+  phase: SessionPhase;
+  /** When the current ring started (restart() resets it after a snooze). Epoch ms. */
+  startedAt: number;
+  /** End of the current snooze, epoch ms, or null. */
+  snoozeUntil: number | null;
+  numSnooze: number;
+  /** Backend volume, 0..1, as a fraction of maxVolumePct. Starts at 1. */
+  volume: number;
+  /** Backend alarm_playing. */
+  playing: boolean;
+  /** Last user activity (game move or device movement). Epoch ms. */
+  lastActiveAt: number;
+  /** Movement module: last accelerometer sample in milli-g, null before the first. */
+  lastMotion: { x: number; y: number; z: number } | null;
+  /** Set by a Blubbels game over, cleared by 'ackGameOver'. */
+  gameOver: GameOverInfo | null;
+  dismissReason: DismissReason | null;
+}
+
+export type SessionEvent =
+  | { type: 'tick'; now: number }
+  | { type: 'activity'; now: number }
+  | { type: 'snooze'; now: number }
+  | { type: 'stop'; now: number }
+  | { type: 'gameOver'; now: number; score: number }
+  | { type: 'ackGameOver'; now: number }
+  | { type: 'motion'; now: number; x: number; y: number; z: number }
+  | { type: 'charger'; now: number; connected: boolean };
+
+/** What the sound/vibration backend should be doing right now. */
+export interface AudioOutput {
+  playing: boolean;
+  /** Absolute volume 0..1 (session volume * maxVolumePct / 100). */
+  volume: number;
+  vibrate: boolean;
+}
