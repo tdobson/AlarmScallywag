@@ -1,0 +1,72 @@
+/**
+ * @fileoverview The app's screens in a native stack. While an alarm session exists (ringing, or
+ * dismissed but not yet closed) the stack contains only the Ring screen: the other screens are
+ * not mounted, so there is no way back to them, and the swipe-back gesture is off.
+ */
+import { NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import AboutScreen from '@/screens/AboutScreen';
+import AlarmTypeScreen from '@/screens/AlarmTypeScreen';
+import HistoryScreen from '@/screens/HistoryScreen';
+import HomeScreen from '@/screens/HomeScreen';
+import PlayScreen from '@/screens/PlayScreen';
+import RingScreen from '@/screens/RingScreen';
+import SettingsScreen from '@/screens/SettingsScreen';
+import { useAlarmSession } from '@/state/AlarmSessionProvider';
+import type { RootStackParamList } from './navigation.types';
+import { linking, navigationTheme, SCREEN_TITLES } from './navigation-theme';
+
+const Stack = createNativeStackNavigator<RootStackParamList>();
+
+const RING_OPTIONS = { headerShown: false, gestureEnabled: false, animation: 'fade' } as const;
+
+function appScreens() {
+  return (
+    <>
+      <Stack.Screen
+        name="Home"
+        component={HomeScreen}
+        options={{ headerShown: false, title: 'EvilAlarm' }}
+      />
+      <Stack.Screen
+        name="AlarmType"
+        component={AlarmTypeScreen}
+        options={{ title: SCREEN_TITLES.AlarmType }}
+      />
+      <Stack.Screen
+        name="Settings"
+        component={SettingsScreen}
+        options={{ title: SCREEN_TITLES.Settings }}
+      />
+      <Stack.Screen
+        name="History"
+        component={HistoryScreen}
+        options={{ title: SCREEN_TITLES.History }}
+      />
+      <Stack.Screen name="About" component={AboutScreen} options={{ title: SCREEN_TITLES.About }} />
+      <Stack.Screen name="Play" component={PlayScreen} options={{ title: SCREEN_TITLES.Play }} />
+    </>
+  );
+}
+
+/** The stack itself, for tests that bring their own NavigationContainer. */
+export function RootStack() {
+  const { session } = useAlarmSession();
+  return (
+    <Stack.Navigator>
+      {session === null ? (
+        appScreens()
+      ) : (
+        <Stack.Screen name="Ring" component={RingScreen} options={RING_OPTIONS} />
+      )}
+    </Stack.Navigator>
+  );
+}
+
+export function RootNavigator() {
+  return (
+    <NavigationContainer theme={navigationTheme} linking={linking}>
+      <RootStack />
+    </NavigationContainer>
+  );
+}

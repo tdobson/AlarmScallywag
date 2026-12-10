@@ -1,0 +1,129 @@
+/**
+ * @fileoverview The alarm type page, after the original's "Alarm type" settings tab
+ * (legacy/maemo/src/settings.cpp and modules/alarm_*_settings.cpp): pick Normal, Blubbels or
+ * Movement, then that type's own settings, then the timeout every type shares.
+ */
+import { useIsFocused } from '@react-navigation/native';
+import { StyleSheet } from 'react-native';
+import { Divider, List, Text } from 'react-native-paper';
+import { ScreenScroll, StepperRow, SwitchRow } from '@/components/ui';
+import { SETTING_RANGES } from '@/constants/defaults';
+import { useAppState } from '@/state/AppStateProvider';
+import type { AlarmSettings } from '@/types/alarm.types';
+import { ModuleChoice } from './alarm-type/ModuleChoice';
+import { MotionReadout } from './alarm-type/MotionReadout';
+import { useMotionReading } from './alarm-type/use-motion-reading';
+
+interface SectionProps {
+  settings: AlarmSettings;
+  update: (patch: Partial<AlarmSettings>) => void;
+}
+
+function BlubbelsSettings({ settings, update }: SectionProps) {
+  return (
+    <List.Section title="Blubbels">
+      <StepperRow
+        title="Score needed to turn off alarm"
+        value={settings.blubbelsThreshold}
+        range={SETTING_RANGES.blubbelsThreshold}
+        onChange={(blubbelsThreshold) => update({ blubbelsThreshold })}
+        unit="points"
+        testID="blubbels-threshold"
+      />
+      <StepperRow
+        title="Restart alarm if not played for"
+        description="Every move pauses the alarm. Stop playing this long and it is back at full volume."
+        value={settings.inactivityTimeoutSec}
+        range={SETTING_RANGES.inactivityTimeoutSec}
+        onChange={(inactivityTimeoutSec) => update({ inactivityTimeoutSec })}
+        unit="s"
+        testID="inactivity-timeout"
+      />
+    </List.Section>
+  );
+}
+
+function MovementSettings({ settings, update }: SectionProps) {
+  const focused = useIsFocused();
+  const reading = useMotionReading(focused);
+  return (
+    <List.Section title="Movement">
+      <StepperRow
+        title="Required intensity of movement"
+        description="Accelerometer threshold in milli-g. Lower means a smaller movement counts."
+        value={settings.movementThreshold}
+        range={SETTING_RANGES.movementThreshold}
+        onChange={(movementThreshold) => update({ movementThreshold })}
+        testID="movement-threshold"
+      />
+      <MotionReadout reading={reading} threshold={settings.movementThreshold} />
+      <StepperRow
+        title="Restart alarm if the phone is still for"
+        description="Moving the phone pauses the alarm. Keep it still this long and it is back."
+        value={settings.inactivityTimeoutSec}
+        range={SETTING_RANGES.inactivityTimeoutSec}
+        onChange={(inactivityTimeoutSec) => update({ inactivityTimeoutSec })}
+        unit="s"
+        testID="inactivity-timeout"
+      />
+      <SwitchRow
+        title="Stop alarm when charger is plugged in"
+        value={settings.turnOffViaCharger}
+        onValueChange={(turnOffViaCharger) => update({ turnOffViaCharger })}
+        testID="charger-stops"
+      />
+    </List.Section>
+  );
+}
+
+function NormalSettings() {
+  return (
+    <List.Section title="Normal">
+      <Text variant="bodyMedium" style={styles.note}>
+        Nothing to set up: the Stop button turns it off.
+      </Text>
+    </List.Section>
+  );
+}
+
+function ModuleSettings(props: SectionProps) {
+  switch (props.settings.module) {
+    case 'blubbels':
+      return <BlubbelsSettings {...props} />;
+    case 'movement':
+      return <MovementSettings {...props} />;
+    default:
+      return <NormalSettings />;
+  }
+}
+
+export default function AlarmTypeScreen() {
+  const { data, actions } = useAppState();
+  const { settings } = data;
+  const update = actions.updateSettings;
+  return (
+    <ScreenScroll testID="alarm-type-screen">
+      <List.Section title="Alarm type">
+        <ModuleChoice value={settings.module} onChange={(module) => update({ module })} />
+      </List.Section>
+      <Divider />
+      <ModuleSettings settings={settings} update={update} />
+      <Divider />
+      <List.Section title="Every alarm type">
+        <StepperRow
+          title="Completely shut down alarm after"
+          description="If it is still ringing by then, the alarm gives up and shows a Stop button."
+          value={settings.alarmTimeoutMin}
+          range={SETTING_RANGES.alarmTimeoutMin}
+          onChange={(alarmTimeoutMin) => update({ alarmTimeoutMin })}
+          unit="min"
+          testID="alarm-timeout"
+        />
+      </List.Section>
+    </ScreenScroll>
+  );
+}
+
+const styles = StyleSheet.create({
+  note: { paddingHorizontal: 16, opacity: 0.8 },
+});

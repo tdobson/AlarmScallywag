@@ -1,0 +1,103 @@
+/**
+ * @fileoverview The alarm type page: choosing a type, each type's settings, the live
+ * accelerometer value for Movement, and the shared timeout.
+ */
+import { act, fireEvent, screen } from '@testing-library/react-native';
+import { DEFAULT_SETTINGS } from '@/constants/defaults';
+import { getMotionSource } from '@/services/motion';
+import { useAppState } from '@/state/AppStateProvider';
+import type { AlarmSettings } from '@/types/alarm.types';
+import AlarmTypeScreen from './AlarmTypeScreen';
+import { fakeAppState, renderScreen } from './test-utils';
+
+jest.mock('@/state/AppStateProvider', () => ({ useAppState: jest.fn() }));
+jest.mock('@/services/motion', () => ({ getMotionSource: jest.fn() }));
+
+type MotionListener = (x: number, y: number, z: number) => void;
+
+function fakeMotion(available = true) {
+  const listeners: MotionListener[] = [];
+  const unsubscribe = jest.fn();
+  jest.mocked(getMotionSource).mockReturnValue({
+    isAvailable: () => Promise.resolve(available),
+    subscribe: (_interval, listener) => {
+      listeners.push(listener);
+      return unsubscribe;
+    },
+  });
+  return {
+    unsubscribe,
+    emit: (x: number, y: number, z: number) =>
+      act(() => {
+        for (const listener of listeners) {
+          listener(x, y, z);
+        }
+      }),
+  };
+}
+
+function setup(settings: Partial<AlarmSettings> = {}) {
+  const state = fakeAppState({ data: { settings: { ...DEFAULT_SETTINGS, ...settings } } });
+  jest.mocked(useAppState).mockReturnValue(state);
+  const view = renderScreen('AlarmType', AlarmTypeScreen);
+  return { state, view };
+}
+
+describe('AlarmTypeScreen', () => {
+  it('lists every alarm type with its description and marks the chosen one', () => {
+    setup();
+    expect(screen.getByText('Normal')).toBeOnTheScreen();
+    expect(screen.getByText(/A small bubble game/)).toBeOnTheScreen();
+    expect(screen.getByTestId('module-blubbels')).toBeChecked();
+    expect(screen.getByTestId('module-movement')).not.toBeChecked();
+  });
+
+  it('chooses another type', () => {
+    const { state } = setup();
+    fireEvent.press(screen.getByTestId('module-normal'));
+    expect(state.actions.updateSettings).toHaveBeenCalledWith({ module: 'normal' });
+  });
+
+  it('sets the Blubbels score and the inactivity timeout', () => {
+    const { state } = setup();
+    fireEvent.press(screen.getByTestId('blubbels-threshold-plus'));
+    expect(state.actions.updateSettings).toHaveBeenCalledWith({ blubbelsThreshold: 510 });
+    fireEvent.press(screen.getByTestId('inactivity-timeout-minus'));
+    expect(state.actions.updateSettings).toHaveBeenCalledWith({ inactivityTimeoutSec: 3 });
+  });
+
+  it('has nothing extra to set for Normal', () => {
+    setup({ module: 'normal' });
+    expect(screen.getByText(/Nothing to set up/)).toBeOnTheScreen();
+    expect(screen.queryByTestId('blubbels-threshold')).toBeNull();
+  });
+
+  it('sets the shared timeout for every type', () => {
+    const { state } = setup({ module: 'normal' });
+    fireEvent.press(screen.getByTestId('alarm-timeout-plus'));
+    expect(state.actions.updateSettings).toHaveBeenCalledWith({ alarmTimeoutMin: 6 });
+  });
+
+  it('shows the live accelerometer value for Movement, orange over the threshold', async () => {
+    const motion = fakeMotion();
+    const { state, view } = setup({ module: 'movement', movementThreshold: 50 });
+    expect(await screen.findByText('Current value: move the phone to see it')).toBeOnTheScreen();
+    motion.emit(0, 0, 1000);
+    motion.emit(10, 0, 1000);
+    expect(screen.getByText('Current value: 10')).not.toHaveStyle({ color: '#ff8000' });
+    motion.emit(10, 80, 1000);
+    expect(screen.getByText('Current value: 80')).toHaveStyle({ color: '#ff8000' });
+
+    fireEvent.press(screen.getByTestId('charger-stops'));
+    expect(state.actions.updateSettings).toHaveBeenCalledWith({ turnOffViaCharger: true });
+
+    view.unmount();
+    expect(motion.unsubscribe).toHaveBeenCalled();
+  });
+
+  it('says so when there is no motion sensor', async () => {
+    fakeMotion(false);
+    setup({ module: 'movement' });
+    expect(await screen.findByText(/No motion sensor here/)).toBeOnTheScreen();
+  });
+});

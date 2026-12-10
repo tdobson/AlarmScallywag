@@ -24,6 +24,7 @@ export function UntilText({ alarmOn, untilText, scale, style }: UntilTextProps) 
         <Text
           {...ART_TEXT_PROPS}
           accessibilityLiveRegion="polite"
+          testID="until-alarm"
           style={[styles.until, { fontSize: SETTINGS.until.fontSize * scale }]}
         >
           {untilAlarmLabel(untilText)}

@@ -56,6 +56,7 @@ function AlarmLine({
           styles.alarmText,
           { fontSize: row.fontSize * scale, marginLeft: (row.textX - icon.width) * scale },
         ]}
+        testID="clock-alarm-at"
       >
         {alarmLabel(alarm)}
       </Text>
@@ -77,6 +78,7 @@ export function TimeText({ now, alarm, scale = 1, align = 'left', style }: TimeT
           centered && styles.centerText,
         ]}
         accessibilityRole="header"
+        testID="clock-time"
       >
         {formatClock(now)}
       </Text>
@@ -92,6 +94,7 @@ export function TimeText({ now, alarm, scale = 1, align = 'left', style }: TimeT
             },
             centered && styles.centerText,
           ]}
+          testID="clock-no-alarm"
         >
           No alarm
         </Text>
