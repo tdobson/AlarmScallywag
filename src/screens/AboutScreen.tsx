@@ -3,10 +3,11 @@
  * made that (after legacy/maemo/forms/about.ui), the artwork credits, and the licence with links
  * to its full text and to the upstream source. The credits themselves live in about/credits.ts.
  */
-import { Image, Linking, StyleSheet, View } from 'react-native';
+import { Image, Linking, Platform, StyleSheet, View } from 'react-native';
 import { List, Text, useTheme } from 'react-native-paper';
 import { ScreenScroll } from '@/components/ui';
 import { ARTWORK, AUTHORS, type CreditEntry, LICENCE_LINKS, OTHER_CODE } from './about/credits';
+import { QT_CLOCKS_BSD_NOTICE } from './about/licence-texts';
 
 export { GPL_URL, PILPI_URL, UPSTREAM_URL } from './about/credits';
 
@@ -74,6 +75,15 @@ export default function AboutScreen() {
       <CreditList title="Based on EvilAlarm" entries={AUTHORS} />
       <CreditList title="Artwork" entries={ARTWORK} />
       <CreditList title="Also built on" entries={OTHER_CODE} />
+      <List.Accordion
+        title="Qt clocks example licence (BSD)"
+        left={(props) => <List.Icon {...props} icon="text-box-outline" />}
+        testID="about-qt-licence"
+      >
+        <Text variant="bodySmall" style={[styles.notice, dim]} selectable>
+          {QT_CLOCKS_BSD_NOTICE}
+        </Text>
+      </List.Accordion>
       <List.Section title="Licence">
         <Text variant="bodyMedium" style={styles.paragraph}>
           AlarmScallywag, like EvilAlarm, is free software under the GNU General Public License,
@@ -97,4 +107,9 @@ const styles = StyleSheet.create({
   titles: { flexShrink: 1, gap: 2 },
   paragraph: { paddingHorizontal: 16, paddingBottom: 8 },
   note: { paddingTop: 8 },
+  notice: {
+    paddingHorizontal: 16,
+    paddingBottom: 16,
+    fontFamily: Platform.select({ android: 'monospace', ios: 'Menlo', default: 'monospace' }),
+  },
 });

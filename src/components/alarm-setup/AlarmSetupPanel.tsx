@@ -86,7 +86,12 @@ export function AlarmSetupPanel(props: AlarmSetupPanelProps) {
         />
         <Appbar.Content title="Alarm" />
       </Appbar.Header>
-      <ScrollView contentContainerStyle={wide ? styles.contentWide : styles.content}>
+      <ScrollView
+        contentContainerStyle={wide ? styles.contentWide : styles.content}
+        // This page sits behind the clock as the back of the card, and Android draws a
+        // ScrollView's indicator through the front face. The page rarely needs scrolling.
+        showsVerticalScrollIndicator={false}
+      >
         <View style={wide ? styles.timeWide : styles.time}>
           <TimePickerField
             time={time}

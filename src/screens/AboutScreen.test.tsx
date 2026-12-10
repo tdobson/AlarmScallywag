@@ -35,6 +35,16 @@ describe('AboutScreen', () => {
     expect(screen.queryByText(/metal ball/i)).toBeNull();
   });
 
+  it('carries the full Qt clocks BSD notice, folded away until opened', () => {
+    renderScreen('About', AboutScreen);
+    expect(screen.queryByText(/Redistributions in binary form must reproduce/)).toBeNull();
+
+    fireEvent.press(screen.getByText('Qt clocks example licence (BSD)'));
+
+    expect(screen.getByText(/Redistributions in binary form must reproduce/)).toBeOnTheScreen();
+    expect(screen.getByText(/EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE/)).toBeOnTheScreen();
+  });
+
   it('shows the licence and that libraries keep their own', () => {
     renderScreen('About', AboutScreen);
     expect(screen.getByText(/GPL-2.0-or-later/)).toBeOnTheScreen();

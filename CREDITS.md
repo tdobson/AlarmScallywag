@@ -65,7 +65,8 @@ not in this port: the settings side of the card is a standard Material page inst
 
 The Wakedo clock (`legacy/maemo/qml/Clock2.qml`, ported in `src/components/wakedo/AnalogClock.tsx`,
 `clock-angles.ts`, `useSpringAngle.ts` and `useWallClock.ts`) was built on the clocks example
-that came with Qt. That example carries this notice:
+that came with Qt. That example carries this notice, which the app also shows in full on its
+About screen (under "Qt clocks example licence"), as clause 2 asks for binaries:
 
 ```
 Copyright (C) 2011 Nokia Corporation and/or its subsidiary(-ies).
