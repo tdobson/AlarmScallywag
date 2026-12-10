@@ -1,7 +1,7 @@
 /**
  * @fileoverview The More options button keeps to the top right corner of the art.
  */
-import { MENU_INSET, menuAnchor } from './menu-anchor';
+import { BAR_MENU_ANCHOR, MENU_INSET, menuAnchor } from './menu-anchor';
 
 describe('menuAnchor', () => {
   it('uses the corner of the card when it is upright (the art fills it)', () => {
@@ -20,5 +20,9 @@ describe('menuAnchor', () => {
     const anchor = menuAnchor({ width: 1600, height: 424 });
     expect(anchor.top).toBeCloseTo(MENU_INSET);
     expect(anchor.right).toBeCloseTo(400 + MENU_INSET);
+  });
+
+  it('sits in the top bar of the alarm settings page, whatever the card', () => {
+    expect(menuAnchor({ width: 1600, height: 424 }, true)).toEqual(BAR_MENU_ANCHOR);
   });
 });

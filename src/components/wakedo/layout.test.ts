@@ -1,13 +1,7 @@
 /**
  * @fileoverview Responsive layout of the Wakedo faces.
  */
-import {
-  BACK_PORTRAIT,
-  backPortraitMetrics,
-  fitArtboard,
-  frontPortraitMetrics,
-  layoutMode,
-} from './layout';
+import { fitArtboard, frontPortraitMetrics, layoutMode } from './layout';
 
 const PHONES = [
   { width: 412, height: 915 },
@@ -52,14 +46,5 @@ describe('frontPortraitMetrics', () => {
 
   it('makes the clock big on a phone', () => {
     expect(320 * frontPortraitMetrics({ width: 412, height: 915 }).clockScale).toBeGreaterThan(330);
-  });
-});
-
-describe('backPortraitMetrics', () => {
-  it.each(PHONES)('fits the settings column in $width x $height', (size) => {
-    const m = backPortraitMetrics(size);
-    expect(m.left).toBeGreaterThanOrEqual(0);
-    expect(m.left + BACK_PORTRAIT.contentWidth * m.scale).toBeLessThanOrEqual(size.width);
-    expect(m.top).toBeGreaterThan(0);
   });
 });

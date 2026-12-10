@@ -22,7 +22,7 @@ can stop it).
 | `src/core/`                                                        | Pure TypeScript, no React or platform imports: the Blubbels engine, the alarm session state machine, time maths, history, settings. Unit tested.                                   |
 | `src/services/`                                                    | Platform adapters behind `src/types/platform.types.ts`: alarm scheduling and ringing (`.android.ts` uses the native module, `.web.ts` uses browser APIs), storage, motion, power.  |
 | `src/state/`                                                       | App state provider: persisted data, alarm orchestration.                                                                                                                           |
-| `src/hooks/`, `src/components/`, `src/screens/`, `src/navigation/` | UI. `components/wakedo` is the clock UI, `components/blubbels` the game board.                                                                                                     |
+| `src/hooks/`, `src/components/`, `src/screens/`, `src/navigation/` | UI. `components/wakedo` is the clock UI (front of the Home card), `components/alarm-setup` the Material alarm settings page on its back, `components/blubbels` the game board.     |
 | `modules/evil-alarm-native/`                                       | Local Expo module (Kotlin): exact alarms (`AlarmManager.setAlarmClock`), the foreground ringing service, the full-screen alarm notification, re-arming after reboot. Android only. |
 | `assets/`                                                          | App icons, the Wakedo images (from `legacy/maemo/qml`), the alarm sound.                                                                                                           |
 | `e2e/`                                                             | Playwright smoke tests against the web export.                                                                                                                                     |
@@ -103,6 +103,15 @@ These are deliberate, so do not "fix" them back:
 - Alarm sessions follow `legacy/maemo/src/modules/alarm*.cpp` and `backend.cpp`: Blubbels moves
   pause the sound, inactivity for `inactivityTimeoutSec` turns it back up, after
   `alarmTimeoutMin` the alarm gives up and shows Stop. Snooze count and length as configured.
+- Home card: the front is the Wakedo photo clock (TimeDisplay.qml) and its bell corner turns the
+  card over, as in the original. The back is NOT the original AlarmSettings.qml (hour and minute
+  wheels, metal-ball switch, text links, "Ok!" corner): Tim found that too much like a Qt
+  selector and chose a standard Material 3 page instead (`components/alarm-setup`, React Native
+  Paper): a top bar whose back arrow (and Android's back button) turns the card back, the alarm
+  time in large type that opens the system time picker (Android's clock dialog through
+  `DateTimePickerAndroid`, the browser's own `<input type="time">` on the web), a switch row with
+  the time left, and list rows for Previous alarms and the alarm type. Times follow the phone's
+  12 or 24 hour setting (expo-localization). Do not bring the wheels back.
 - Known differences: the default alarm type is Blubbels (the original defaulted to Normal). The
   alarm is one-shot as before, but Normal also gives up after the timeout. Popped bubbles get a short pop effect (new). Bubbles that fall through two gaps in one
   move animate the full distance (the original snapped part of the way).

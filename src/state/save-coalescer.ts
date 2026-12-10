@@ -1,5 +1,5 @@
 /**
- * @fileoverview Coalesces bursts of saves (dragging a spinner, a settings slider) into one write
+ * @fileoverview Coalesces bursts of saves (typing a time, a settings stepper) into one write
  * of the latest value. Writes never overlap, so an older value can never land after a newer one.
  */
 

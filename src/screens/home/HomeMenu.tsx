@@ -1,6 +1,7 @@
 /**
  * @fileoverview The overflow menu in the top right corner of Home (the bottom right belongs to
- * the page-corner art): Play Blubbels, Test alarm, Settings, About.
+ * the page-corner art, and on the alarm settings page it sits in the top bar): Play Blubbels,
+ * Test alarm, Settings, About.
  */
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
@@ -12,9 +13,17 @@ export interface HomeMenuProps {
   onTestAlarm: () => void;
   onSettings: () => void;
   onAbout: () => void;
+  /** In a top bar (the alarm settings page): no dark disc behind the dots, the bar is plain. */
+  onBar?: boolean;
 }
 
-export function HomeMenu({ onPlay, onTestAlarm, onSettings, onAbout }: HomeMenuProps) {
+export function HomeMenu({
+  onPlay,
+  onTestAlarm,
+  onSettings,
+  onAbout,
+  onBar = false,
+}: HomeMenuProps) {
   const [open, setOpen] = useState(false);
   // Paper's Menu runs a hide animation when it mounts closed, and when that ends it unmounts the
   // menu even if it was opened in the meantime, and moves focus to the anchor (on the web, focus
@@ -35,7 +44,7 @@ export function HomeMenu({ onPlay, onTestAlarm, onSettings, onAbout }: HomeMenuP
       icon="dots-vertical"
       iconColor={WAKEDO_COLORS.label}
       size={22}
-      style={styles.button}
+      style={[styles.button, onBar ? styles.onBar : null]}
       onPress={openMenu}
       accessibilityLabel="More options"
       testID="home-menu"
@@ -89,4 +98,5 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     backgroundColor: 'rgba(20, 21, 24, 0.55)',
   },
+  onBar: { backgroundColor: 'transparent' },
 });

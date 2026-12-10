@@ -24,7 +24,7 @@ import { type AppAction, isNewBestScore } from './app-reducer';
 import { useAppStore } from './useAppStore';
 import { usePlatformSync } from './usePlatformSync';
 
-/** Bursts of changes (dragging a spinner) are written once, this long after the first. */
+/** Bursts of changes (typing a time) are written once, this long after the first. */
 export const SAVE_DELAY_MS = 400;
 
 const AppStateContext = createContext<AppStateValue | null>(null);

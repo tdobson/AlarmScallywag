@@ -18,18 +18,10 @@ export const WAKEDO_COLORS = {
   timeTextRaised: '#808080',
   /** "Alarm at 07:30". */
   alarmText: '#c4c4c4',
-  /** "No alarm", "Until alarm:", the "Previous alarms >" links. */
+  /** "No alarm" (and "Until alarm:", the "Previous alarms >" links in the original). */
   dimText: '#777777',
-  /** Text.Raised with the default styleColor (black). */
-  dimTextRaised: '#000000',
-  /** "Alarm time:", "Alarm:", "Ok!". */
+  /** "Alarm time:", "Alarm:", "Ok!" in the original; quiet labels and icons on the art here. */
   label: '#aaaaaa',
-  /** Switch "OFF". */
-  switchOff: '#3e3d3d',
-  /** Switch "ON". */
-  switchOn: '#b5b5b5',
-  /** Spinner numbers (QML Text default colour). */
-  spinnerText: '#000000',
   /** The yellow of the Wakedo icon. */
   accent: '#c8c95e',
   /** The red alarm hand and the red tick in the Wakedo icon. */

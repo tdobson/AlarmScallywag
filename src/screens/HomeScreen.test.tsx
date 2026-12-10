@@ -2,7 +2,9 @@
  * @fileoverview Home: the clock card wired to the app state, its links, the overflow menu and the
  * strip that says what stops the alarm.
  */
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import DateTimePicker from '@react-native-community/datetimepicker';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { BackHandler } from 'react-native';
 import { useAlarmSession } from '@/state/AlarmSessionProvider';
 import { useAppState } from '@/state/AppStateProvider';
 import HomeScreen from './HomeScreen';
@@ -15,6 +17,12 @@ import {
   renderScreen,
 } from './test-utils';
 
+// The system time picker is native; the test drives the iOS wheels' callback itself.
+jest.mock('@react-native-community/datetimepicker', () => ({
+  __esModule: true,
+  default: jest.fn(() => null),
+  DateTimePickerAndroid: { open: jest.fn(), dismiss: jest.fn(() => Promise.resolve(true)) },
+}));
 jest.mock('@/state/AppStateProvider', () => ({ useAppState: jest.fn() }));
 jest.mock('@/state/AlarmSessionProvider', () => ({ useAlarmSession: jest.fn() }));
 
@@ -31,6 +39,11 @@ function setup(options: FakeAppStateOptions = {}) {
 
 function alarmOn(): FakeAppStateOptions['data'] {
   return { alarm: { time: TIME, enabled: true, triggerAt: Date.now() + 2 * 3_600_000 + 90_000 } };
+}
+
+/** A face of the card, even while it is turned away (and so hidden from screen readers). */
+function cardFace(face: 'front' | 'back') {
+  return screen.getByTestId(`home-card-${face}`, { includeHiddenElements: true });
 }
 
 function flip() {
@@ -53,8 +66,54 @@ describe('HomeScreen', () => {
   it('turns over to the alarm settings, with the time left and the alarm type', () => {
     setup({ data: alarmOn() });
     flip();
-    expect(screen.getByText('Blubbels alarm >')).toBeOnTheScreen();
-    expect(screen.getByText('Until alarm:\n2 hours 1 minute')).toBeOnTheScreen();
+    expect(screen.getByTestId('alarm-time')).toBeOnTheScreen();
+    expect(screen.getByText('Blubbels')).toBeOnTheScreen();
+    expect(screen.getByTestId('until-alarm')).toHaveTextContent('Rings in 2 hours 1 minute');
+  });
+
+  it('sets the time picked in the settings', () => {
+    const { state } = setup();
+    flip();
+    fireEvent.press(screen.getByTestId('alarm-time'));
+    const wheels = jest.mocked(DateTimePicker).mock.calls.at(-1)?.[0];
+    const picked = new Date(2026, 11, 10, 6, 45);
+    act(() => {
+      if (wheels !== undefined && 'onValueChange' in wheels) {
+        wheels.onValueChange?.({ nativeEvent: { timestamp: 0, utcOffset: 0 } }, picked);
+      }
+    });
+    fireEvent.press(screen.getByTestId('alarm-time-set'));
+    expect(state.actions.setAlarmTime).toHaveBeenCalledWith({ hours: 6, minutes: 45 });
+  });
+
+  it('turns back to the clock with the back arrow', () => {
+    setup();
+    flip();
+    expect(cardFace('front')).toHaveProp('pointerEvents', 'none');
+    fireEvent.press(screen.getByTestId('alarm-setup-close'));
+    expect(cardFace('front')).toHaveProp('pointerEvents', 'auto');
+  });
+
+  it("lets Android's back button turn the card back, only while the settings show", () => {
+    const handlers: Parameters<typeof BackHandler.addEventListener>[1][] = [];
+    const removed: number[] = [];
+    jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, handler) => {
+      const index = handlers.push(handler) - 1;
+      return { remove: () => removed.push(index) };
+    });
+    setup();
+    // The navigator listens too; Home adds its own only once the card is turned over.
+    const before = handlers.length;
+
+    flip();
+    expect(handlers).toHaveLength(before + 1);
+    let handled: boolean | null | undefined;
+    act(() => {
+      handled = handlers[before]?.({ type: 'hardwareBackPress', timeStamp: 0 });
+    });
+    expect(handled).toBe(true);
+    expect(cardFace('front')).toHaveProp('pointerEvents', 'auto');
+    expect(removed).toContain(before);
   });
 
   it('switches the alarm on through the app state', () => {

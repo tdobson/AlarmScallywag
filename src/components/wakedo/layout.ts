@@ -1,9 +1,9 @@
 /**
- * @fileoverview Responsive layout for the two Wakedo faces. Wide containers get the original
+ * @fileoverview Responsive layout for the Wakedo clock face. Wide containers get the original
  * 800 x 424 layout scaled to fit (letterboxed in #141518, like main.qml centring Wakedo in its
  * window). Tall containers (phones held upright) get a stacked layout with the same art.
  */
-import { ARTBOARD, CLOCK, CORNER, SETTINGS, SPINNER, SWITCH, TIME_TEXT } from './geometry';
+import { ARTBOARD, CLOCK, CORNER, TIME_TEXT } from './geometry';
 
 export type WakedoLayoutMode = 'landscape' | 'portrait';
 
@@ -96,61 +96,5 @@ export function frontPortraitMetrics(size: Size): FrontPortraitMetrics {
     clockScale: clamp(clockScale, 0.1, 3),
     textScale: clamp(textScale, 0.1, 3),
     cornerScale,
-  };
-}
-
-/** Portrait back: one column, left edges lined up with the hour spinner. Unscaled pixels. */
-export const BACK_PORTRAIT = {
-  margin: 12,
-  contentWidth: SPINNER.width * 2 + SETTINGS.spinnerGap,
-  titleHeight: 62,
-  gapAfterTitle: 10,
-  gapAfterSpinners: 18,
-  gapAfterSwitch: 4,
-  untilHeight: 72,
-  gapAfterUntil: 4,
-  linkHeight: 46,
-  cornerClearance: 0.3,
-} as const;
-
-function backContentHeight(): number {
-  const b = BACK_PORTRAIT;
-  return (
-    b.titleHeight +
-    b.gapAfterTitle +
-    SPINNER.height +
-    b.gapAfterSpinners +
-    SWITCH.height +
-    b.gapAfterSwitch +
-    b.untilHeight +
-    b.gapAfterUntil +
-    2 * b.linkHeight
-  );
-}
-
-export interface BackPortraitMetrics {
-  scale: number;
-  cornerScale: number;
-  /** Left edge of the content column. */
-  left: number;
-  /** Top edge of the content column. */
-  top: number;
-}
-
-export function backPortraitMetrics(size: Size): BackPortraitMetrics {
-  const { margin, contentWidth, cornerClearance } = BACK_PORTRAIT;
-  const cornerScale = portraitCornerScale(size);
-  const contentHeight = backContentHeight();
-  const byWidth = (size.width - 2 * margin) / contentWidth;
-  const byHeight =
-    (size.height - 2 * margin - CORNER.height * cornerScale * cornerClearance) / contentHeight;
-  const scale = clamp(Math.min(byWidth, byHeight), 0.1, 1.6);
-  const usedHeight = contentHeight * scale;
-  const freeHeight = size.height - CORNER.height * cornerScale * cornerClearance - usedHeight;
-  return {
-    scale,
-    cornerScale,
-    left: (size.width - contentWidth * scale) / 2,
-    top: Math.max(margin, freeHeight * 0.4),
   };
 }

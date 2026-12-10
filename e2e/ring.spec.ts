@@ -25,7 +25,7 @@ test.describe('a real alarm', () => {
 
     // The default alarm time is 07:00, a minute and a half away.
     await toggleAlarm(page);
-    await expect(page.getByTestId('until-alarm')).toContainText('Until alarm:');
+    await expect(page.getByTestId('until-alarm')).toContainText('Rings in');
     await expect(page.getByTestId('ring-screen')).toHaveCount(0);
 
     await page.clock.fastForward('02:00');

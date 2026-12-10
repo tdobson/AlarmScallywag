@@ -3,7 +3,7 @@
  *
  * Renamed to kebab-case on the way in:
  *   alarmHand.png -> alarm-hand.png, hour.png -> hour-hand.png, minute.png -> minute-hand.png,
- *   second.png -> second-hand.png, metalball2.png -> metal-ball.png,
+ *   second.png -> second-hand.png,
  *   TimeDisplayCorner.png -> page-corner.png, Wakedo.png -> wakedo-icon.png.
  * clock-face.png is new: the clock photo cut out of time-display-bg.png (the 320 x 424 box of
  * Clock2.qml at x 30), with plain-bg.png as the clean plate for the alpha mask. Drawn over
@@ -49,21 +49,6 @@ export const WAKEDO_IMAGES = {
     height: 85,
   },
   bell: { source: require('../../../assets/images/wakedo/bell.png'), width: 75, height: 72 },
-  metalBall: {
-    source: require('../../../assets/images/wakedo/metal-ball.png'),
-    width: 127,
-    height: 127,
-  },
-  spinnerBg: {
-    source: require('../../../assets/images/wakedo/spinner-bg.png'),
-    width: 240,
-    height: 275,
-  },
-  switchBg: {
-    source: require('../../../assets/images/wakedo/switch-background.png'),
-    width: 247,
-    height: 129,
-  },
   pageCorner: {
     source: require('../../../assets/images/wakedo/page-corner.png'),
     width: 240,

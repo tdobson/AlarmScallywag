@@ -1,14 +1,17 @@
 /**
  * @fileoverview Home: the Wakedo card filling the screen. The front is the clock; the bell corner
- * turns it over to the alarm settings (time wheels, switch, links to the history and the alarm
- * type). An overflow menu in the top right corner of the art holds Play Blubbels, Test alarm,
- * Settings and About, and a slim strip on top says when something stops the alarm from ringing
- * properly.
+ * turns it over to the alarm settings, a Material page (the time with the system time picker,
+ * the alarm switch, links to the history and the alarm type). While the settings show, Android's
+ * back button turns the card back. An overflow menu in the top right corner holds Play Blubbels,
+ * Test alarm, Settings and About, and a slim strip on top says when something stops the alarm
+ * from ringing properly.
  */
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
+import { useCallback, useState } from 'react';
+import { BackHandler, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { FlipCard, useWallClock, WakedoBack, WakedoFront } from '@/components/wakedo';
+import { AlarmSetupPanel } from '@/components/alarm-setup';
+import { FlipCard, useWallClock, WakedoFront } from '@/components/wakedo';
 import { useContainerSize } from '@/components/wakedo/useContainerSize';
 import { WAKEDO_COLORS } from '@/constants/theme';
 import { useRootNavigation } from '@/navigation/use-root-navigation';
@@ -22,6 +25,26 @@ import { alarmBlockers } from './permissions';
 import { useCapabilitiesRefresh } from './use-capabilities-refresh';
 import { usePermissionFix } from './use-permission-fix';
 
+/**
+ * While the settings side shows and Home is the screen in front, the hardware back button turns
+ * the card back to the clock instead of leaving the app. Only while focused, so Back on Previous
+ * alarms (opened from the settings side) still goes back to Home.
+ */
+function useBackFlipsToFront(flipped: boolean, showFront: () => void): void {
+  useFocusEffect(
+    useCallback(() => {
+      if (!flipped) {
+        return undefined;
+      }
+      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+        showFront();
+        return true;
+      });
+      return () => subscription.remove();
+    }, [flipped, showFront]),
+  );
+}
+
 export default function HomeScreen() {
   const navigation = useRootNavigation();
   const { data, actions, capabilities, platform } = useAppState();
@@ -32,6 +55,8 @@ export default function HomeScreen() {
   const [flipped, setFlipped] = useState(false);
   const card = useContainerSize();
   useCapabilitiesRefresh();
+  const showFront = useCallback(() => setFlipped(false), []);
+  useBackFlipsToFront(flipped, showFront);
 
   const { alarm } = data;
   const toggleFlipped = () => setFlipped((value) => !value);
@@ -63,7 +88,7 @@ export default function HomeScreen() {
             />
           }
           back={
-            <WakedoBack
+            <AlarmSetupPanel
               hours={alarm.time.hours}
               minutes={alarm.time.minutes}
               alarmOn={alarm.enabled}
@@ -73,16 +98,17 @@ export default function HomeScreen() {
               onToggleAlarm={actions.setAlarmEnabled}
               onPressHistory={() => navigation.navigate('History')}
               onPressAlarmType={() => navigation.navigate('AlarmType')}
-              onFlip={toggleFlipped}
+              onFlip={showFront}
             />
           }
         />
-        <View style={[styles.menu, menuAnchor(card.size)]}>
+        <View style={[styles.menu, menuAnchor(card.size, flipped)]}>
           <HomeMenu
             onPlay={() => navigation.navigate('Play')}
             onTestAlarm={startTest}
             onSettings={() => navigation.navigate('Settings')}
             onAbout={() => navigation.navigate('About')}
+            onBar={flipped}
           />
         </View>
       </View>

@@ -1,8 +1,10 @@
 import { expect, test } from '@playwright/test';
 import {
   alarmSwitch,
+  alarmTimeInput,
   chooseMenu,
   flipToBack,
+  flipToFront,
   openHome,
   seedAppData,
   toggleAlarm,
@@ -55,9 +57,8 @@ test('tapping an older time in History switches the alarm on at that time', asyn
 
   await expect(page.getByTestId('home-screen')).toBeVisible();
   await expect(alarmSwitch(page)).toHaveAttribute('aria-checked', 'true');
-  await expect(page.getByTestId('spinner-hours')).toHaveAttribute('aria-valuenow', '6');
-  await expect(page.getByTestId('spinner-minutes')).toHaveAttribute('aria-valuenow', '45');
-  await page.getByRole('button', { name: 'Ok' }).click();
+  await expect(alarmTimeInput(page)).toHaveValue('06:45');
+  await flipToFront(page);
   await expect(page.getByTestId('clock-alarm-at')).toHaveText('Alarm at 06:45');
 });
 

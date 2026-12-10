@@ -10,7 +10,7 @@ import type {
 } from '@/types/platform.types';
 
 export interface AppActions {
-  /** The spinners settled on a new time. Reschedules when the alarm is on (history moves too). */
+  /** A new alarm time was picked. Reschedules when the alarm is on (history moves too). */
   setAlarmTime(time: AlarmTime): void;
   /** The alarm switch. On: schedule the next occurrence and count it in history. Off: cancel and uncount. */
   setAlarmEnabled(enabled: boolean): void;

@@ -1,5 +1,6 @@
 /**
- * @fileoverview Dev-only preview of the Wakedo components. Open the web build with ?preview=wakedo.
+ * @fileoverview Dev-only preview of the Home card: the Wakedo clock on the front, the alarm
+ * settings page (AlarmSetupPanel) on the back. Open the web build with ?preview=wakedo.
  *
  *   ?preview=wakedo                    gallery: live cards (portrait and landscape) and every face
  *   ?preview=wakedo&fill=1             one live card filling the window, as on a phone
@@ -19,11 +20,13 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { PaperProvider } from 'react-native-paper';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AlarmSetupPanel } from '@/components/alarm-setup';
 import { FlipCard } from '@/components/wakedo/FlipCard';
 import { useWallClock } from '@/components/wakedo/useWallClock';
-import { WakedoBack } from '@/components/wakedo/WakedoBack';
 import { WakedoFront } from '@/components/wakedo/WakedoFront';
-import { WAKEDO_COLORS } from '@/constants/theme';
+import { paperTheme, WAKEDO_COLORS } from '@/constants/theme';
 import { nextTriggerAt, untilAlarmText } from '@/core/alarm/time';
 import type { AlarmTime } from '@/types/alarm.types';
 
@@ -79,7 +82,7 @@ function Faces({ state, only }: { state: PreviewState; only?: 'front' | 'back' }
     <WakedoFront now={now} alarm={alarmOn ? time : null} onFlip={state.toggleFlipped} />
   );
   const back = (
-    <WakedoBack
+    <AlarmSetupPanel
       hours={time.hours}
       minutes={time.minutes}
       alarmOn={alarmOn}
@@ -181,7 +184,7 @@ function Gallery({ state }: { state: PreviewState }) {
   );
 }
 
-export default function WakedoPreview() {
+function Preview() {
   const state = usePreviewState();
   if (queryParam('fill') === '1') {
     return (
@@ -191,6 +194,16 @@ export default function WakedoPreview() {
     );
   }
   return <Gallery state={state} />;
+}
+
+export default function WakedoPreview() {
+  return (
+    <SafeAreaProvider>
+      <PaperProvider theme={paperTheme}>
+        <Preview />
+      </PaperProvider>
+    </SafeAreaProvider>
+  );
 }
 
 const styles = StyleSheet.create({

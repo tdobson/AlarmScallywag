@@ -5,7 +5,7 @@ import { MODULES } from '@/core/alarm/settings';
 import { untilAlarmText } from '@/core/alarm/time';
 import type { AlarmModuleId, AlarmState } from '@/types/alarm.types';
 
-/** "Blubbels": the link on the back reads "Blubbels alarm >". */
+/** "Blubbels": the Alarm type row on the settings side of the card shows it. */
 export function alarmTypeName(module: AlarmModuleId): string {
   return MODULES.find((info) => info.id === module)?.name ?? module;
 }

@@ -50,7 +50,7 @@ function LandscapeFront({ now, alarm, onFlip, size }: FaceProps) {
         scale={s}
         style={[styles.absolute, { left: TIME_TEXT.x * s, top: TIME_TEXT.y * s }]}
       />
-      <PageCorner variant="bell" onPress={onFlip} scale={s} style={styles.corner} />
+      <PageCorner onPress={onFlip} scale={s} style={styles.corner} />
     </View>
   );
 }
@@ -74,12 +74,7 @@ function PortraitFront({ now, alarm, onFlip, size }: FaceProps) {
         <AnalogClock now={now} alarm={alarm} scale={metrics.clockScale} />
         <TimeText now={now} alarm={alarm} scale={metrics.textScale} align="center" />
       </View>
-      <PageCorner
-        variant="bell"
-        onPress={onFlip}
-        scale={metrics.cornerScale}
-        style={styles.corner}
-      />
+      <PageCorner onPress={onFlip} scale={metrics.cornerScale} style={styles.corner} />
     </View>
   );
 }

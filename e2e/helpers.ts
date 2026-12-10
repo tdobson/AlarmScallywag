@@ -13,22 +13,33 @@ export async function openHome(page: Page): Promise<void> {
   await expect(page.getByTestId('home-screen')).toBeVisible();
 }
 
-/** Turns the Wakedo card over to the alarm settings with the bell corner. */
+/** Turns the Wakedo card over to the alarm settings page with the bell corner. */
 export async function flipToBack(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Alarm settings' }).click();
-  await expect(page.getByRole('button', { name: 'Ok' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Back to the clock' })).toBeVisible();
   await expect(page.getByTestId('home-card-back')).toHaveCSS('pointer-events', 'auto');
 }
 
-/** The alarm switch on the back of the card. */
+/** Turns the card back to the clock with the back arrow in the settings page's top bar. */
+export async function flipToFront(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Back to the clock' }).click();
+  await expect(page.getByTestId('home-card-front')).toHaveCSS('pointer-events', 'auto');
+}
+
+/** The alarm switch row on the settings page. */
 export function alarmSwitch(page: Page): Locator {
   return page.getByRole('switch', { name: 'Alarm' });
 }
 
-/** Taps the metal ball of the alarm switch, which toggles it (it covers half the track). */
+/** The big alarm time: on the web, the browser's own time input. */
+export function alarmTimeInput(page: Page): Locator {
+  return page.getByTestId('alarm-time');
+}
+
+/** Taps the alarm switch row, which toggles it. */
 export async function toggleAlarm(page: Page): Promise<void> {
   const before = await alarmSwitch(page).getAttribute('aria-checked');
-  await page.getByTestId('alarm-switch-knob').click();
+  await alarmSwitch(page).click();
   await expect(alarmSwitch(page)).not.toHaveAttribute('aria-checked', before ?? '');
 }
 
