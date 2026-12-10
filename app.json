@@ -41,6 +41,11 @@
       "output": "single",
       "bundler": "metro"
     },
-    "plugins": ["expo-font", "@react-native-community/datetimepicker", "expo-localization"]
+    "plugins": ["expo-font", "@react-native-community/datetimepicker", "expo-localization"],
+    "extra": {
+      "eas": {
+        "projectId": "7066c1f9-0a1e-4a95-b1d9-914c55a56e93"
+      }
+    }
   }
 }
