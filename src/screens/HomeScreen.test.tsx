@@ -67,7 +67,7 @@ describe('HomeScreen', () => {
     setup({ data: alarmOn() });
     flip();
     expect(screen.getByTestId('alarm-time')).toBeOnTheScreen();
-    expect(screen.getByText('Blubbels')).toBeOnTheScreen();
+    expect(screen.getByText('Bubble game')).toBeOnTheScreen();
     expect(screen.getByTestId('until-alarm')).toHaveTextContent('Rings in 2 hours 1 minute');
   });
 
@@ -146,6 +146,7 @@ describe('HomeScreen', () => {
 
   it.each([
     ['menu-play', 'Play placeholder'],
+    ['menu-play-plop', 'Plop placeholder'],
     ['menu-settings', 'Settings placeholder'],
     ['menu-about', 'About placeholder'],
   ])('opens a screen from the menu (%s)', async (item, placeholder) => {

@@ -53,3 +53,25 @@ test('Play Blubbels opens the game and popping a cluster scores', async ({ page 
   await popSomething(page);
   await expect(page.getByTestId('blubbels-score')).toHaveText(/^Score: [1-9]\d*$/);
 });
+
+test('Play Plop opens the game, previews a drop on hover and drops on a click', async ({
+  page,
+}) => {
+  await openHome(page);
+  await chooseMenu(page, 'menu-play-plop');
+
+  await expect(page.getByTestId('plop-screen')).toBeVisible();
+  await expect(page.getByTestId('blubbels-score')).toHaveText('Score: 0');
+  await expect(page.getByTestId('score-bar-info')).toHaveText('Left: 85');
+  const box = await page.getByTestId('plop-board-surface').boundingBox();
+  if (box === null) {
+    throw new Error('The Plop board is not on screen');
+  }
+
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(page.getByTestId('plop-preview')).toBeVisible();
+  await page.mouse.down();
+  await page.mouse.up();
+
+  await expect(page.getByTestId('score-bar-info')).toHaveText('Left: 84');
+});

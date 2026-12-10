@@ -1,7 +1,8 @@
 /**
  * @fileoverview The alarm type page, after the original's "Alarm type" settings tab
- * (legacy/maemo/src/settings.cpp and modules/alarm_*_settings.cpp): pick Normal, Blubbels or
- * Movement, then that type's own settings, then the timeout every type shares.
+ * (legacy/maemo/src/settings.cpp and modules/alarm_*_settings.cpp): pick Normal, the bubble game
+ * (Blubbels, or new, Plop) or Movement, then that type's own settings, then the timeout every type
+ * shares.
  *
  * Ported from EvilAlarm's src/settings.cpp and src/modules/alarm_*_settings.cpp by Christian
  * Pulvermacher, GPL-2.0-or-later.
@@ -12,8 +13,9 @@ import { StyleSheet } from 'react-native';
 import { Divider, List, Text } from 'react-native-paper';
 import { ScreenScroll, StepperRow, SwitchRow } from '@/components/ui';
 import { SETTING_RANGES } from '@/constants/defaults';
+import { GAME_IDS, GAMES } from '@/core/alarm/settings';
 import { useAppState } from '@/state/AppStateProvider';
-import type { AlarmSettings } from '@/types/alarm.types';
+import type { AlarmSettings, GameId } from '@/types/alarm.types';
 import { ModuleChoice } from './alarm-type/ModuleChoice';
 import { MotionReadout } from './alarm-type/MotionReadout';
 import { useMotionReading } from './alarm-type/use-motion-reading';
@@ -23,27 +25,60 @@ interface SectionProps {
   update: (patch: Partial<AlarmSettings>) => void;
 }
 
+/** The games on, after switching `id` on or off. The last one cannot be switched off. */
+export function toggledGames(games: readonly GameId[], id: GameId, on: boolean): GameId[] | null {
+  const next = GAME_IDS.filter((game) => (game === id ? on : games.includes(game)));
+  return next.length > 0 ? next : null;
+}
+
+function GameChoice({ settings, update }: SectionProps) {
+  const toggle = (id: GameId, on: boolean) => {
+    const games = toggledGames(settings.games, id, on);
+    if (games !== null) update({ games });
+  };
+  return (
+    <List.Section title="Games">
+      <Text variant="bodyMedium" style={styles.note}>
+        Each time the alarm rings it picks one of these at random. One always stays on.
+      </Text>
+      {GAMES.map((game) => (
+        <SwitchRow
+          key={game.id}
+          title={game.name}
+          description={game.description}
+          value={settings.games.includes(game.id)}
+          onValueChange={(on) => toggle(game.id, on)}
+          testID={`game-${game.id}`}
+        />
+      ))}
+    </List.Section>
+  );
+}
+
 function BlubbelsSettings({ settings, update }: SectionProps) {
   return (
-    <List.Section title="Blubbels">
-      <StepperRow
-        title="Score needed to turn off alarm"
-        value={settings.blubbelsThreshold}
-        range={SETTING_RANGES.blubbelsThreshold}
-        onChange={(blubbelsThreshold) => update({ blubbelsThreshold })}
-        unit="points"
-        testID="blubbels-threshold"
-      />
-      <StepperRow
-        title="Restart alarm if not played for"
-        description="Every move pauses the alarm. Stop playing this long and it is back at full volume."
-        value={settings.inactivityTimeoutSec}
-        range={SETTING_RANGES.inactivityTimeoutSec}
-        onChange={(inactivityTimeoutSec) => update({ inactivityTimeoutSec })}
-        unit="s"
-        testID="inactivity-timeout"
-      />
-    </List.Section>
+    <>
+      <GameChoice settings={settings} update={update} />
+      <List.Section title="Bubble game">
+        <StepperRow
+          title="Score needed to turn off alarm"
+          value={settings.blubbelsThreshold}
+          range={SETTING_RANGES.blubbelsThreshold}
+          onChange={(blubbelsThreshold) => update({ blubbelsThreshold })}
+          unit="points"
+          testID="blubbels-threshold"
+        />
+        <StepperRow
+          title="Restart alarm if not played for"
+          description="Every move pauses the alarm. Stop playing this long and it is back at full volume."
+          value={settings.inactivityTimeoutSec}
+          range={SETTING_RANGES.inactivityTimeoutSec}
+          onChange={(inactivityTimeoutSec) => update({ inactivityTimeoutSec })}
+          unit="s"
+          testID="inactivity-timeout"
+        />
+      </List.Section>
+    </>
   );
 }
 

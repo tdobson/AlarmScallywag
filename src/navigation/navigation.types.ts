@@ -11,6 +11,7 @@ export type RootStackParamList = {
   History: undefined;
   About: undefined;
   Play: undefined;
+  Plop: undefined;
   Ring: undefined;
 };
 

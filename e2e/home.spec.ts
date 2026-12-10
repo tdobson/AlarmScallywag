@@ -22,7 +22,7 @@ test('home shows the clock and turns over to the alarm settings', async ({ page 
   await expect(alarmSwitch(page)).toHaveAttribute('aria-checked', 'false');
   await expect(page.getByTestId('until-alarm')).toHaveCount(0);
   await expect(page.getByTestId('link-history')).toBeVisible();
-  await expect(page.getByTestId('link-alarm-type')).toContainText('Blubbels');
+  await expect(page.getByTestId('link-alarm-type')).toContainText('Bubble game');
 
   await flipToFront(page);
   await expect(page.getByTestId('home-card-back')).toHaveCSS('pointer-events', 'none');

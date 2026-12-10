@@ -16,6 +16,8 @@ export interface ScoreBarProps {
   best?: number;
   /** Shown as "Need: N" (alarm mode). Takes the place of best. */
   need?: number;
+  /** A short extra in the middle, such as Plop's "Left: 40". */
+  info?: string;
 }
 
 function sideLabel({ best, need }: ScoreBarProps): string | null {
@@ -33,6 +35,11 @@ export const ScoreBar = memo(function ScoreBar(props: ScoreBarProps) {
       <Text style={styles.score} testID="blubbels-score" accessibilityLiveRegion="polite">
         Score: {props.score}
       </Text>
+      {props.info !== undefined && (
+        <Text style={styles.info} testID="score-bar-info">
+          {props.info}
+        </Text>
+      )}
       {label !== null && (
         <Text style={[styles.side, reached && styles.reached]} testID="blubbels-score-target">
           {label}
@@ -60,6 +67,12 @@ const styles = StyleSheet.create({
     color: WAKEDO_COLORS.label,
     fontFamily: BOARD_FONT,
     fontSize: 18,
+    fontWeight: 'bold',
+  },
+  info: {
+    color: WAKEDO_COLORS.label,
+    fontFamily: BOARD_FONT,
+    fontSize: 16,
     fontWeight: 'bold',
   },
   reached: { color: WAKEDO_COLORS.accent },

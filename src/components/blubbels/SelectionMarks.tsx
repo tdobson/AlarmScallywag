@@ -23,11 +23,11 @@ import {
 } from './board-geometry';
 
 /** QColor(0, 0, 0, 200) behind the points. */
-const POINTS_BACKGROUND_OPACITY = 200 / 255;
+export const POINTS_BACKGROUND_OPACITY = 200 / 255;
 /** QColor(255, 255, 255, 160) behind the score. */
 const SCORE_BACKGROUND_OPACITY = 160 / 255;
 
-interface BadgeProps {
+export interface BadgeProps {
   layout: BadgeLayout;
   text: string;
   textColor: string;
@@ -36,7 +36,8 @@ interface BadgeProps {
   stroke: string;
 }
 
-function Badge({ layout, text, textColor, fill, fillOpacity, stroke }: BadgeProps) {
+/** A rounded badge with bold board text, as paintEvent drew the points (Plop uses it too). */
+export function Badge({ layout, text, textColor, fill, fillOpacity, stroke }: BadgeProps) {
   return (
     <G>
       <Rect

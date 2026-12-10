@@ -9,8 +9,11 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
-/** The three alarm "modules" of the original. */
+/** The three alarm "modules" of the original. 'blubbels' is the game alarm (Blubbels or Plop). */
 export type AlarmModuleId = 'normal' | 'blubbels' | 'movement';
+
+/** The games the game alarm can open. Plop is new in AlarmScallywag. */
+export type GameId = 'blubbels' | 'plop';
 
 /** Which sound the alarm plays. 'system' = the phone's default alarm tone (Android only). */
 export type AlarmSoundId = 'scallywag' | 'system';
@@ -30,8 +33,10 @@ export interface AlarmSettings {
   alarmTimeoutMin: number;
   /** "Restart alarm if device not used for", seconds, 0..99, default 4 (INACTIVITY_TIMEOUT). */
   inactivityTimeoutSec: number;
-  /** Blubbels: "Score needed to turn off alarm", 10..9999 step 10, default 500. */
+  /** Game alarm: "Score needed to turn off alarm", 10..9999 step 10, default 500. Every game. */
   blubbelsThreshold: number;
+  /** Game alarm: the games it picks from, one at random each time it rings. Never empty. */
+  games: GameId[];
   /** Movement: accelerometer threshold in milli-g, 1..3000, default 50 (ACCELEROMETER_THRESHOLD). */
   movementThreshold: number;
   /** Movement: "Stop alarm when charger is plugged in", default false. */
@@ -84,6 +89,8 @@ export interface GameOverInfo {
 
 export interface SessionState {
   module: AlarmModuleId;
+  /** The game this ring plays (module 'blubbels' only), picked when the ring starts. */
+  game: GameId;
   /** Test alarms ("Test alarm" in the menu) can always be closed. */
   test: boolean;
   phase: SessionPhase;

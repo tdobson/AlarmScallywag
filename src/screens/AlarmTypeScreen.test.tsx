@@ -2,7 +2,7 @@
  * @fileoverview The alarm type page: choosing a type, each type's settings, the live
  * accelerometer value for Movement, and the shared timeout.
  */
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { DEFAULT_SETTINGS } from '@/constants/defaults';
 import { getMotionSource } from '@/services/motion';
 import { useAppState } from '@/state/AppStateProvider';
@@ -47,7 +47,10 @@ describe('AlarmTypeScreen', () => {
   it('lists every alarm type with its description and marks the chosen one', () => {
     setup();
     expect(screen.getByText('Normal')).toBeOnTheScreen();
-    expect(screen.getByText(/A small bubble game/)).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('module-blubbels')).getByText('Bubble game'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText(/Blubbels or Plop, picked at random/)).toBeOnTheScreen();
     expect(screen.getByTestId('module-blubbels')).toBeChecked();
     expect(screen.getByTestId('module-movement')).not.toBeChecked();
   });
@@ -64,6 +67,25 @@ describe('AlarmTypeScreen', () => {
     expect(state.actions.updateSettings).toHaveBeenCalledWith({ blubbelsThreshold: 510 });
     fireEvent.press(screen.getByTestId('inactivity-timeout-minus'));
     expect(state.actions.updateSettings).toHaveBeenCalledWith({ inactivityTimeoutSec: 3 });
+  });
+
+  it('switches the games on and off, but always keeps one', () => {
+    const { state } = setup();
+    expect(screen.getByTestId('game-blubbels')).toBeChecked();
+    expect(screen.getByTestId('game-plop')).toBeChecked();
+
+    fireEvent.press(screen.getByTestId('game-plop'));
+    expect(state.actions.updateSettings).toHaveBeenCalledWith({ games: ['blubbels'] });
+  });
+
+  it('will not switch off the only game left', () => {
+    const { state } = setup({ games: ['plop'] });
+    expect(screen.getByTestId('game-blubbels')).not.toBeChecked();
+
+    fireEvent.press(screen.getByTestId('game-plop'));
+    expect(state.actions.updateSettings).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByTestId('game-blubbels'));
+    expect(state.actions.updateSettings).toHaveBeenCalledWith({ games: ['blubbels', 'plop'] });
   });
 
   it('has nothing extra to set for Normal', () => {

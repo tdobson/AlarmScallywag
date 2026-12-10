@@ -76,6 +76,7 @@ export function fakeAppState(options: FakeAppStateOptions = {}): FakeAppState {
       removeHistoryItem: jest.fn(),
       clearHistory: jest.fn(),
       recordBlubbelsScore: jest.fn((_score: number) => false),
+      recordPlopScore: jest.fn((_score: number) => false),
       alarmFinished: jest.fn(),
     },
     platform: fakePlatform(options.kind ?? 'android'),
@@ -125,6 +126,7 @@ const ROUTES: readonly RootScreenName[] = [
   'History',
   'About',
   'Play',
+  'Plop',
 ];
 
 /** Stands in for every route but the one under test: "History placeholder". */

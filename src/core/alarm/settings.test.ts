@@ -13,7 +13,7 @@ const GARBAGE: unknown[] = [undefined, null, 0, 42, 'settings', true, [], [1, 2]
 describe('MODULES', () => {
   it('lists the three alarm types in the order of the original', () => {
     expect(MODULES.map((m) => m.id)).toEqual(['normal', 'blubbels', 'movement']);
-    expect(MODULES.map((m) => m.name)).toEqual(['Normal', 'Blubbels', 'Movement']);
+    expect(MODULES.map((m) => m.name)).toEqual(['Normal', 'Bubble game', 'Movement']);
   });
 
   it('describes each one in a single plain sentence', () => {
@@ -43,6 +43,7 @@ describe('sanitizeSettings', () => {
       movementThreshold: 1,
       turnOffViaCharger: true,
       sound: 'system',
+      games: ['plop'],
     };
 
     expect(sanitizeSettings(valid)).toEqual(valid);
@@ -96,6 +97,22 @@ describe('sanitizeSettings', () => {
     expect(sanitizeSettings({ sound: 'system' }).sound).toBe('system');
   });
 
+  it('starts with both games and keeps a valid choice in the usual order', () => {
+    expect(sanitizeSettings({}).games).toEqual(['blubbels', 'plop']);
+    expect(sanitizeSettings({ games: ['plop'] }).games).toEqual(['plop']);
+    expect(sanitizeSettings({ games: ['plop', 'blubbels', 'plop'] }).games).toEqual([
+      'blubbels',
+      'plop',
+    ]);
+  });
+
+  it.each([[[]], [['tetris']], ['plop'], [null]])(
+    'falls back to both games for %p, since one must always be on',
+    (games) => {
+      expect(sanitizeSettings({ games }).games).toEqual(['blubbels', 'plop']);
+    },
+  );
+
   it('drops fields it does not know', () => {
     expect(sanitizeSettings({ fullscreen: true, preventDeviceLock: true })).toEqual(
       DEFAULT_SETTINGS,
@@ -118,6 +135,7 @@ describe('defaultAppData', () => {
       alarm: { time: { hours: 7, minutes: 0 }, enabled: false, triggerAt: null },
       history: EMPTY_HISTORY,
       blubbelsHighScore: 0,
+      plopHighScore: 0,
     });
   });
 
@@ -140,6 +158,7 @@ describe('sanitizeAppData', () => {
     alarm: { time: { hours: 6, minutes: 45 }, enabled: true, triggerAt: 1_800_000_000_000 },
     history: { used: { '06:45': 3, '07:00': 1 }, favorites: ['06:45'] },
     blubbelsHighScore: 1234,
+    plopHighScore: 567,
   };
 
   it('returns the defaults for anything that is not an object', () => {

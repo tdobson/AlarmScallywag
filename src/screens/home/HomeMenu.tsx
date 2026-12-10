@@ -1,7 +1,7 @@
 /**
  * @fileoverview The overflow menu in the top right corner of Home (the bottom right belongs to
  * the page-corner art, and on the alarm settings page it sits in the top bar): Play Blubbels,
- * Test alarm, Settings, About and credits.
+ * Play Plop, Test alarm, Settings, About and credits.
  */
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
@@ -10,6 +10,7 @@ import { WAKEDO_COLORS } from '@/constants/theme';
 
 export interface HomeMenuProps {
   onPlay: () => void;
+  onPlayPlop: () => void;
   onTestAlarm: () => void;
   onSettings: () => void;
   onAbout: () => void;
@@ -19,6 +20,7 @@ export interface HomeMenuProps {
 
 export function HomeMenu({
   onPlay,
+  onPlayPlop,
   onTestAlarm,
   onSettings,
   onAbout,
@@ -66,6 +68,12 @@ export function HomeMenu({
         title="Play Blubbels"
         onPress={choose(onPlay)}
         testID="menu-play"
+      />
+      <Menu.Item
+        leadingIcon="arrow-down-bold-circle-outline"
+        title="Play Plop"
+        onPress={choose(onPlayPlop)}
+        testID="menu-play-plop"
       />
       <Menu.Item
         leadingIcon="alarm-check"

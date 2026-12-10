@@ -45,6 +45,7 @@ export type AppAction =
   | { type: 'removeHistoryItem'; list: 'used' | 'favorites'; key: string }
   | { type: 'clearHistory' }
   | { type: 'recordBlubbelsScore'; score: number }
+  | { type: 'recordPlopScore'; score: number }
   | { type: 'alarmFinished'; now: number }
   /** Launch only: tell the platform how to ring, whatever the alarm state. */
   | { type: 'syncRingOptions' }
@@ -123,9 +124,17 @@ function setAlarmFromHistory(data: AppData, input: AlarmTime, now: number): Tran
   return switchOn(base, time, now);
 }
 
+/** Same value: plain values by identity, lists (the games) item by item. */
+function sameSetting(a: unknown, b: unknown): boolean {
+  if (Array.isArray(a) && Array.isArray(b)) {
+    return a.length === b.length && a.every((item, i) => item === b[i]);
+  }
+  return a === b;
+}
+
 function settingsEqual(a: AlarmSettings, b: AlarmSettings): boolean {
   const keys = Object.keys(a) as (keyof AlarmSettings)[];
-  return keys.every((key) => a[key] === b[key]);
+  return keys.every((key) => sameSetting(a[key], b[key]));
 }
 
 function updateSettings(data: AppData, patch: Partial<AlarmSettings>): Transition {
@@ -153,6 +162,13 @@ function recordBlubbelsScore(data: AppData, score: number): Transition {
     return unchanged(data);
   }
   return unchanged({ ...data, blubbelsHighScore: normalizeScore(score) });
+}
+
+function recordPlopScore(data: AppData, score: number): Transition {
+  if (!isNewBestScore(data.plopHighScore, score)) {
+    return unchanged(data);
+  }
+  return unchanged({ ...data, plopHighScore: normalizeScore(score) });
 }
 
 /** The one-shot alarm rang and was dismissed: off, still counted in history. */
@@ -213,6 +229,8 @@ export function reduceApp(data: AppData, action: AppAction): Transition {
     }
     case 'recordBlubbelsScore':
       return recordBlubbelsScore(data, action.score);
+    case 'recordPlopScore':
+      return recordPlopScore(data, action.score);
     case 'alarmFinished':
       return alarmFinished(data, action.now);
     case 'syncRingOptions':

@@ -8,6 +8,7 @@
  * Movement alarm on a phone without a motion sensor) are exported for the tests.
  */
 import { type RefObject, useCallback, useMemo, useRef, useState } from 'react';
+import { pickGame } from '@/core/alarm/games';
 import { audioOutput, giveUpAfterMs, reduceSession, startSession } from '@/core/alarm/session';
 import { MAX_RESUME_AGE_MS } from '@/services/alarm-platform-shared';
 import { clearSession, saveSession } from '@/services/storage';
@@ -82,7 +83,10 @@ export function sessionForRing(
   settings: AlarmSettings,
 ): SessionState {
   if (current === null || current.test || current.phase === 'dismissed') {
-    return startSession(settings.module, event.startedAt, { test: false });
+    return startSession(settings.module, event.startedAt, {
+      test: false,
+      game: pickGame(settings.games, event.startedAt),
+    });
   }
   const restarted = snoozeRung(current, event.startedAt, settings);
   if (restarted !== null) {
@@ -119,7 +123,11 @@ export function restoredSession(
     if (stored !== null && belongsToRing(stored, ringing)) {
       return snoozeRung(stored, ringing.startedAt, settings) ?? stored;
     }
-    return startSession(settings.module, ringing.startedAt ?? now, { test: ringing.test });
+    const startedAt = ringing.startedAt ?? now;
+    return startSession(settings.module, startedAt, {
+      test: ringing.test,
+      game: pickGame(settings.games, startedAt),
+    });
   }
   const snoozing = stored !== null && stored.phase === 'snoozing' && !stored.test;
   return snoozing && now - stored.startedAt <= MAX_RESUME_AGE_MS ? stored : null;

@@ -105,6 +105,7 @@ export default function HomeScreen() {
         <View style={[styles.menu, menuAnchor(card.size, flipped)]}>
           <HomeMenu
             onPlay={() => navigation.navigate('Play')}
+            onPlayPlop={() => navigation.navigate('Plop')}
             onTestAlarm={startTest}
             onSettings={() => navigation.navigate('Settings')}
             onAbout={() => navigation.navigate('About')}

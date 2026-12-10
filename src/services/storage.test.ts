@@ -156,6 +156,15 @@ describe('sanitizeSession', () => {
     });
   });
 
+  it('keeps the game a ring plays, and reads a session saved before Plop as Blubbels', () => {
+    const plop = startSession('blubbels', T0, { test: false, game: 'plop' });
+    const { game, ...older } = valid;
+
+    expect(sanitizeSession(plop)?.game).toBe('plop');
+    expect(sanitizeSession(older)?.game).toBe('blubbels');
+    expect(sanitizeSession({ ...valid, game: 'tetris' })?.game).toBe('blubbels');
+  });
+
   it('drops playingSince when not playing', () => {
     expect(sanitizeSession({ ...valid, playing: false })?.playingSince).toBeNull();
   });

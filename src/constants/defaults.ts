@@ -17,6 +17,7 @@ export const DEFAULT_SETTINGS: AlarmSettings = {
   alarmTimeoutMin: 5,
   inactivityTimeoutSec: 4,
   blubbelsThreshold: 500,
+  games: ['blubbels', 'plop'],
   movementThreshold: 50,
   turnOffViaCharger: false,
   sound: 'scallywag',

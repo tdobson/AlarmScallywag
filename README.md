@@ -15,10 +15,15 @@ types and the clock come from there. More on that under [History](#history).
 
 ## The alarm types
 
-- **Blubbels** (the default). A bubble game. Tap a group of two or more touching bubbles of the
-  same colour to select it, tap it again to pop it. A group of n bubbles scores n x n, so it pays
-  to let groups grow. The alarm stops once a game ends with 500 points or more (you can change
-  that). Half asleep, you will not make it in one go.
+- **Bubble game** (the default). Each time it rings you get one of two games, picked at random
+  (you can switch either off). The alarm stops once a game ends with 500 points or more (you can
+  change that). Half asleep, you will not make it in one go.
+  - **Blubbels**, from the original. Tap a group of two or more touching bubbles of the same
+    colour to select it, tap it again to pop it. A group of n bubbles scores n x n, so it pays to
+    let groups grow.
+  - **Plop**, new here. One bubble waits above the board. Press on a column to see where it would
+    land, let go to drop it. Four or more of a colour touching pop, and n of them score n x n, so
+    the trick is putting each bubble on its own colour and joining groups up.
 - **Movement**. Keep the phone moving: put it in your pocket and go and put the kettle on. Stop
   moving and the volume climbs again. Optionally, plugging in the charger switches it off.
 - **Normal**. A Stop button, for people who trust themselves.
@@ -26,7 +31,7 @@ types and the clock come from there. More on that under [History](#history).
 You can snooze, but only as often as you allow yourself in the settings (once, out of the box).
 If nobody reacts at all, the alarm gives up after five minutes, as the original did.
 
-Blubbels is also playable on its own from the menu, alarm or no alarm.
+Both games are also playable on their own from the menu, alarm or no alarm.
 
 ## Android and the web
 

@@ -5,7 +5,7 @@ import { alarmTypeName, untilTextFor } from './home-text';
 
 describe('alarmTypeName', () => {
   it('uses the module names', () => {
-    expect(alarmTypeName('blubbels')).toBe('Blubbels');
+    expect(alarmTypeName('blubbels')).toBe('Bubble game');
     expect(alarmTypeName('normal')).toBe('Normal');
     expect(alarmTypeName('movement')).toBe('Movement');
   });

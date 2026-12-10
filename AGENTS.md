@@ -9,9 +9,11 @@ behave, read the C++ or QML there. Who made what is in `CREDITS.md` and on the A
 
 The heart of it is **Blubbels**, a small bubble game. When the alarm rings you play it: every
 move pauses the alarm, a few seconds of doing nothing brings it back at full volume, and it only
-stops for good when a game ends with enough points (500 by default). The other alarm types are
-**Normal** (a Stop button) and **Movement** (the phone has to keep moving; plugging in the charger
-can stop it).
+stops for good when a game ends with enough points (500 by default). A second game, **Plop**, is
+new in this port: you drop bubbles one at a time and four of a colour touching pop. The game alarm
+(shown as "Bubble game", id `blubbels`) picks Blubbels or Plop at random each time it rings. The
+other alarm types are **Normal** (a Stop button) and **Movement** (the phone has to keep moving;
+plugging in the charger can stop it).
 
 ## Map of the repo
 
@@ -20,7 +22,7 @@ can stop it).
 | `legacy/maemo/`                                                    | The original Qt/QML app, untouched. `src/modules/blubbels.cpp` is the game.                                                                                                        |
 | `src/types/`                                                       | Shared types. `*.types.ts`. The contracts between core, services and UI.                                                                                                           |
 | `src/constants/`                                                   | Game constants, default settings and ranges, theme.                                                                                                                                |
-| `src/core/`                                                        | Pure TypeScript, no React or platform imports: the Blubbels engine, the alarm session state machine, time maths, history, settings. Unit tested.                                   |
+| `src/core/`                                                        | Pure TypeScript, no React or platform imports: the Blubbels and Plop engines, the alarm session state machine, time maths, history, settings. Unit tested.                         |
 | `src/services/`                                                    | Platform adapters behind `src/types/platform.types.ts`: alarm scheduling and ringing (`.android.ts` uses the native module, `.web.ts` uses browser APIs), storage, motion, power.  |
 | `src/state/`                                                       | App state provider: persisted data, alarm orchestration.                                                                                                                           |
 | `src/hooks/`, `src/components/`, `src/screens/`, `src/navigation/` | UI. `components/wakedo` is the clock UI (front of the Home card), `components/alarm-setup` the Material alarm settings page on its back, `components/blubbels` the game board.     |
@@ -129,6 +131,16 @@ These are deliberate, so do not "fix" them back:
   confirms the selection even where the badge covers another bubble; mouse clicks stay strict.
   The game-over message waits until the last move has landed (onGameOver still fires at once).
   Growing bubbles are small glossy copies; the original kept the gradient on the full cell.
+- Plop (new, `src/core/plop`, `components/plop`) shares the Blubbels board, bubbles, falling
+  curve and pop effect. The bottom 5 rows start filled with no group of four, a game is a bag of
+  85 bubbles (or until the board is full), a group of n scores n*n, and a group that forms as
+  bubbles fall scores double, then triple. The bag size is tuned so the one target setting (500)
+  suits both games (see `src/constants/plop.ts`); keep them balanced if either changes. Input is
+  press to aim, slide, let go to drop; letting go off the board cancels and does not count as a
+  move. Faint rings mark column tops of the waiting colour.
+- The game alarm stores its game in the session (`game`), picked by `pickGame` from the enabled
+  games (`settings.games`, never empty) and seeded by the ring's start time, so a restored session
+  keeps its game. Sessions saved before Plop read as Blubbels.
 - Leaving the app while it rings (Home, the power button) counts as inactivity at once: a paused
   or quietened ring comes straight back at full volume, because Android stops the JS tick and the
   sensors in the background (the original's timer kept running).

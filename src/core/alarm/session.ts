@@ -16,6 +16,7 @@ import type {
   AlarmSettings,
   AudioOutput,
   DismissReason,
+  GameId,
   SessionEvent,
   SessionState,
 } from '@/types/alarm.types';
@@ -27,13 +28,15 @@ const VOLUME_PRECISION = 1000;
 
 type Motion = Extract<SessionEvent, { type: 'motion' }>;
 
+/** `game` is the game this ring plays (see pickGame); only the game alarm uses it. */
 export function startSession(
   module: AlarmModuleId,
   now: number,
-  options: { test: boolean },
+  options: { test: boolean; game?: GameId },
 ): SessionState {
   return {
     module,
+    game: options.game ?? 'blubbels',
     test: options.test,
     phase: 'ringing',
     startedAt: now,

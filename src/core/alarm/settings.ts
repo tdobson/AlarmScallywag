@@ -16,6 +16,7 @@ import type {
   AlarmSoundId,
   AlarmState,
   AlarmTime,
+  GameId,
 } from '@/types/alarm.types';
 import { APP_DATA_VERSION, type AppData } from '@/types/app.types';
 import { parseTimeKey, timeKey } from './time';
@@ -35,10 +36,10 @@ export const MODULES: readonly ModuleInfo[] = [
   },
   {
     id: 'blubbels',
-    name: 'Blubbels',
+    name: 'Bubble game',
     description:
-      'A small bubble game: every move pauses the alarm for a moment, and only a high enough ' +
-      'score turns it off.',
+      'Blubbels or Plop, picked at random each time: every move pauses the alarm for a moment, ' +
+      'and only a high enough score turns it off.',
   },
   {
     id: 'movement',
@@ -49,7 +50,28 @@ export const MODULES: readonly ModuleInfo[] = [
   },
 ];
 
+export interface GameInfo {
+  id: GameId;
+  name: string;
+  description: string;
+}
+
+/** The games the game alarm picks from. */
+export const GAMES: readonly GameInfo[] = [
+  {
+    id: 'blubbels',
+    name: 'Blubbels',
+    description: 'Tap a group of two or more to pop it. Bigger groups score far more.',
+  },
+  {
+    id: 'plop',
+    name: 'Plop',
+    description: 'Drop each bubble on its own colour. Four together pop.',
+  },
+];
+
 const MODULE_IDS: readonly AlarmModuleId[] = MODULES.map((m) => m.id);
+export const GAME_IDS: readonly GameId[] = GAMES.map((g) => g.id);
 const SOUND_IDS: readonly AlarmSoundId[] = ['scallywag', 'system'];
 /** The bundled sound's id from when the app was still called EvilAlarm. */
 const LEGACY_SOUND_ID = 'evil';
@@ -100,6 +122,12 @@ function readSound(value: unknown): AlarmSoundId {
     : readChoice(value, SOUND_IDS, DEFAULT_SETTINGS.sound);
 }
 
+/** The chosen games in the usual order, without repeats; all of them when none is valid. */
+function readGames(value: unknown): GameId[] {
+  const chosen = Array.isArray(value) ? GAME_IDS.filter((id) => value.includes(id)) : [];
+  return chosen.length > 0 ? chosen : [...DEFAULT_SETTINGS.games];
+}
+
 function buildSettings(input: unknown): AlarmSettings {
   const fields = asFields(input);
   return {
@@ -111,6 +139,7 @@ function buildSettings(input: unknown): AlarmSettings {
     alarmTimeoutMin: readSetting(fields, 'alarmTimeoutMin'),
     inactivityTimeoutSec: readSetting(fields, 'inactivityTimeoutSec'),
     blubbelsThreshold: readSetting(fields, 'blubbelsThreshold'),
+    games: readGames(fields.games),
     movementThreshold: readSetting(fields, 'movementThreshold'),
     turnOffViaCharger: readBoolean(fields.turnOffViaCharger, DEFAULT_SETTINGS.turnOffViaCharger),
     sound: readSound(fields.sound),
@@ -170,7 +199,7 @@ export function sanitizeSettings(input: unknown): AlarmSettings {
   try {
     return buildSettings(input);
   } catch {
-    return { ...DEFAULT_SETTINGS };
+    return { ...DEFAULT_SETTINGS, games: [...DEFAULT_SETTINGS.games] };
   }
 }
 
@@ -184,6 +213,7 @@ export function sanitizeAppData(input: unknown): AppData {
       alarm: sanitizeAlarm(fields.alarm),
       history: sanitizeHistory(fields.history),
       blubbelsHighScore: readInt(fields.blubbelsHighScore, SCORE_RANGE, 0),
+      plopHighScore: readInt(fields.plopHighScore, SCORE_RANGE, 0),
     };
   } catch {
     return defaultAppData();
@@ -193,9 +223,10 @@ export function sanitizeAppData(input: unknown): AppData {
 export function defaultAppData(): AppData {
   return {
     version: APP_DATA_VERSION,
-    settings: { ...DEFAULT_SETTINGS },
+    settings: { ...DEFAULT_SETTINGS, games: [...DEFAULT_SETTINGS.games] },
     alarm: { time: { ...DEFAULT_ALARM_TIME }, enabled: false, triggerAt: null },
     history: { used: {}, favorites: [] },
     blubbelsHighScore: 0,
+    plopHighScore: 0,
   };
 }

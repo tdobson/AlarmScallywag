@@ -22,6 +22,8 @@ export interface AppActions {
   clearHistory(): void;
   /** Free-play result. Returns true when it is a new best. */
   recordBlubbelsScore(score: number): boolean;
+  /** Free-play Plop result. Returns true when it is a new best. */
+  recordPlopScore(score: number): boolean;
   /** The ringing alarm was dismissed: the one-shot alarm is now off. */
   alarmFinished(): void;
 }

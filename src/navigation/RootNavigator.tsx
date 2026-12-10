@@ -10,6 +10,7 @@ import AlarmTypeScreen from '@/screens/AlarmTypeScreen';
 import HistoryScreen from '@/screens/HistoryScreen';
 import HomeScreen from '@/screens/HomeScreen';
 import PlayScreen from '@/screens/PlayScreen';
+import PlopScreen from '@/screens/PlopScreen';
 import RingScreen from '@/screens/RingScreen';
 import SettingsScreen from '@/screens/SettingsScreen';
 import { useAlarmSession } from '@/state/AlarmSessionProvider';
@@ -51,6 +52,7 @@ function appScreens() {
       />
       <Stack.Screen name="About" component={AboutScreen} options={{ title: SCREEN_TITLES.About }} />
       <Stack.Screen name="Play" component={PlayScreen} options={{ title: SCREEN_TITLES.Play }} />
+      <Stack.Screen name="Plop" component={PlopScreen} options={{ title: SCREEN_TITLES.Plop }} />
     </>
   );
 }

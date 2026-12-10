@@ -16,7 +16,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import * as Haptics from 'expo-haptics';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import {
   advanceAnimations,
   isAnimating,
@@ -27,6 +27,9 @@ import {
 } from '@/core/blubbels/engine';
 import { createRng } from '@/core/blubbels/rng';
 import type { BlubbelsState, Cell, Rng } from '@/types/blubbels.types';
+import { useAnimationLoop } from './useAnimationLoop';
+
+export { frameDelta } from './useAnimationLoop';
 
 export interface UseBlubbelsOptions {
   /** Seed for the bubble colours. Defaults to Date.now(). Only read on the first render. */
@@ -73,11 +76,6 @@ interface GameView {
   over: GameOver | null;
 }
 
-/** Assumed length of the first frame of an animation, before there are two timestamps. */
-const FIRST_FRAME_MS = 16;
-/** Longest step one frame may take, so a stall (tab in the background) does not jump. */
-const MAX_FRAME_MS = 100;
-
 function containsCell(cells: readonly Cell[], cell: Cell): boolean {
   return cells.some((c) => c.x === cell.x && c.y === cell.y);
 }
@@ -86,18 +84,18 @@ function sameSelection(a: readonly Cell[], b: readonly Cell[]): boolean {
   return a.length === b.length && a.every((cell) => containsCell(b, cell));
 }
 
+/** One animation step for the whole view; the same object when nothing moved. */
+function advanceView(view: GameView, dtMs: number): GameView {
+  const state = advanceAnimations(view.state, dtMs);
+  return state === view.state ? view : { ...view, state };
+}
+
 function popHaptic(): void {
   try {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
   } catch {
     // No haptics on this device: the pop is still a pop.
   }
-}
-
-/** Frame step in ms from two requestAnimationFrame timestamps, capped to a sane range. */
-export function frameDelta(previous: number | null, now: number): number {
-  if (previous === null) return FIRST_FRAME_MS;
-  return Math.min(MAX_FRAME_MS, Math.max(0, now - previous));
 }
 
 export function useBlubbels(options: UseBlubbelsOptions = {}): BlubbelsController {
@@ -196,7 +194,7 @@ export function useBlubbels(options: UseBlubbelsOptions = {}): BlubbelsControlle
   }, [commit, engineOptions, rng]);
 
   const animating = isAnimating(view.state);
-  useAnimationLoop(animating, viewRef, commit);
+  useAnimationLoop(animating, viewRef, commit, advanceView);
 
   return {
     state: view.state,
@@ -211,34 +209,4 @@ export function useBlubbels(options: UseBlubbelsOptions = {}): BlubbelsControlle
     undo,
     restart,
   };
-}
-
-/**
- * Runs requestAnimationFrame while `animating` is true, advancing the state by the real time
- * between frames. The loop keeps asking for frames until a render reports that nothing moves,
- * so a pop that lands while the last frame is settling never leaves bubbles stuck mid-air.
- */
-function useAnimationLoop(
-  animating: boolean,
-  viewRef: { current: GameView },
-  commit: (next: GameView) => void,
-): void {
-  useEffect(() => {
-    if (!animating) return undefined;
-    let previous: number | null = null;
-    let frame = 0;
-    const step = (timestamp: number) => {
-      const now = typeof timestamp === 'number' ? timestamp : Date.now();
-      const dt = frameDelta(previous, now);
-      previous = now;
-      const current = viewRef.current;
-      const state = advanceAnimations(current.state, dt);
-      if (state !== current.state) {
-        commit({ ...current, state });
-      }
-      frame = requestAnimationFrame(step);
-    };
-    frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
-  }, [animating, viewRef, commit]);
 }

@@ -17,6 +17,7 @@ import {
   useState,
 } from 'react';
 import { useLatest } from '@/components/wakedo/useLatest';
+import { pickGame } from '@/core/alarm/games';
 import { giveUpAfterMs, startSession } from '@/core/alarm/session';
 import { useAlarmBackground } from '@/hooks/useAlarmBackground';
 import { useAlarmRingEvents } from '@/hooks/useAlarmRingEvents';
@@ -103,7 +104,10 @@ export function AlarmSessionProvider({
         timeoutMs: giveUpAfterMs(settings),
       })
       .catch((error: unknown) => console.warn('AlarmScallywag: could not start the test', error));
-    commit(startSession(settings.module, t, { test: true }), true);
+    commit(
+      startSession(settings.module, t, { test: true, game: pickGame(settings.games, t) }),
+      true,
+    );
   }, [sessionRef, settingsRef, now, platform, commit]);
 
   const close = useCallback(() => {

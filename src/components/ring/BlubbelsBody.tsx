@@ -1,7 +1,8 @@
 /**
- * @fileoverview The Blubbels alarm (AlarmBlubbels): the game in alarm mode. Every pop is activity,
- * which pauses the sound; the end of a game reports the score. The game stays playable while
- * snoozing and after the alarm gave up, as in the original, where the board never went away.
+ * @fileoverview The game alarm (AlarmBlubbels): the ring's game in alarm mode, Blubbels or (new)
+ * Plop, whichever the session picked. Every move is activity, which pauses the sound; the end of a
+ * game reports the score. The game stays playable while snoozing and after the alarm gave up, as
+ * in the original, where the board never went away.
  *
  * The game-over message hands control back: OK after a winning game leaves the Ring screen, OK
  * after a losing one acknowledges it and a new game starts.
@@ -13,6 +14,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { BlubbelsGame, type BlubbelsGameProps } from '@/components/blubbels/BlubbelsGame';
+import { PlopGame } from '@/components/plop/PlopGame';
 import { useLatest } from '@/components/wakedo/useLatest';
 import type { SessionState } from '@/types/alarm.types';
 import type { SessionInput } from '@/types/state.types';
@@ -38,18 +40,27 @@ export function BlubbelsBody({ session, threshold, send, close, gameOptions }: B
     }
   }, [staleGameOver, latestSend]);
 
+  const shared = {
+    mode: 'alarm',
+    threshold,
+    onActivity: () => send({ type: 'activity' }),
+    onGameOver: (score: number) => send({ type: 'gameOver', score }),
+    onGameOverContinue: () => (dismissed ? close() : send({ type: 'ackGameOver' })),
+    style: styles.game,
+  } as const;
+
   return (
     <View style={styles.body}>
-      <BlubbelsGame
-        mode="alarm"
-        threshold={threshold}
-        onActivity={() => send({ type: 'activity' })}
-        onGameOver={(score) => send({ type: 'gameOver', score })}
-        onGameOverContinue={() => (dismissed ? close() : send({ type: 'ackGameOver' }))}
-        style={styles.game}
-        testID="ring-blubbels"
-        {...gameOptions}
-      />
+      {session.game === 'plop' ? (
+        <PlopGame
+          {...shared}
+          testID="ring-plop"
+          seed={gameOptions?.seed}
+          animate={gameOptions?.animate}
+        />
+      ) : (
+        <BlubbelsGame {...shared} testID="ring-blubbels" {...gameOptions} />
+      )}
     </View>
   );
 }

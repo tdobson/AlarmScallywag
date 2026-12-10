@@ -207,6 +207,35 @@ describe('a Blubbels alarm', () => {
   });
 });
 
+describe('a Plop alarm', () => {
+  const settings = settingsWith({ module: 'blubbels', blubbelsThreshold: 10 });
+  const plopRing = () => ({ ...ring('blubbels'), game: 'plop' as const });
+
+  it('opens Plop instead of Blubbels when the ring picked it, with the same target', () => {
+    render(<Harness initial={plopRing()} settings={settings} />);
+
+    expect(screen.getByTestId('ring-plop')).toBeOnTheScreen();
+    expect(screen.queryByTestId('ring-blubbels')).toBeNull();
+    expect(screen.getByText('Need: 10')).toBeOnTheScreen();
+    expect(screen.queryByTestId('ring-stop')).toBeNull();
+  });
+
+  it('counts a drop as activity, which quietens the ring', () => {
+    const onSend = jest.fn();
+    render(<Harness initial={plopRing()} settings={settings} onSend={onSend} />);
+    fireEvent(screen.getByTestId('ring-plop'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 1000 } },
+    });
+    const surface = screen.getByTestId('plop-board-surface');
+    const touch = { nativeEvent: { locationX: 200, locationY: 100, pageX: 200, pageY: 100 } };
+
+    fireEvent(surface, 'responderGrant', touch);
+    fireEvent(surface, 'responderRelease', touch);
+
+    expect(onSend).toHaveBeenCalledWith({ type: 'activity' });
+  });
+});
+
 describe('a Movement alarm', () => {
   const settings = settingsWith({ module: 'movement', movementThreshold: 50 });
 

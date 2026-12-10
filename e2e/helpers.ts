@@ -49,7 +49,7 @@ export async function toggleAlarm(page: Page): Promise<void> {
 /** Opens the overflow menu on Home and picks an item by its test ID. */
 export async function chooseMenu(
   page: Page,
-  item: 'menu-play' | 'menu-test' | 'menu-settings' | 'menu-about',
+  item: 'menu-play' | 'menu-play-plop' | 'menu-test' | 'menu-settings' | 'menu-about',
 ): Promise<void> {
   await page.getByTestId('home-menu').click();
   await page.getByTestId(item).click();

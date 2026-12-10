@@ -312,6 +312,17 @@ describe('recordBlubbelsScore', () => {
   });
 });
 
+describe('recordPlopScore', () => {
+  it('keeps the best Plop score, apart from the Blubbels one', () => {
+    const start = appDataWith({}, { blubbelsHighScore: 900, plopHighScore: 300 });
+
+    const next = reduce(start, { type: 'recordPlopScore', score: 420 }).data;
+    expect(next.plopHighScore).toBe(420);
+    expect(next.blubbelsHighScore).toBe(900);
+    expect(reduceApp(start, { type: 'recordPlopScore', score: 299 }).data).toBe(start);
+  });
+});
+
 describe('reconcile actions', () => {
   it('rescheduleAlarm moves the trigger and schedules it', () => {
     const moved = AT_SEVEN + 3_600_000;

@@ -12,4 +12,6 @@ export interface AppData {
   history: AlarmHistory;
   /** Best free-play Blubbels score. */
   blubbelsHighScore: number;
+  /** Best free-play Plop score. */
+  plopHighScore: number;
 }

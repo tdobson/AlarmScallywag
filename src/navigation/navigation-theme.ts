@@ -19,7 +19,7 @@ export const navigationTheme: Theme = {
   },
 };
 
-/** '/', '/alarm-type', '/settings', '/history', '/about', '/play' on the web. */
+/** '/', '/alarm-type', '/settings', '/history', '/about', '/play', '/plop' on the web. */
 export const linking: LinkingOptions<RootStackParamList> = {
   prefixes: ['alarmscallywag://'],
   config: {
@@ -30,6 +30,7 @@ export const linking: LinkingOptions<RootStackParamList> = {
       History: 'history',
       About: 'about',
       Play: 'play',
+      Plop: 'plop',
       Ring: 'ring',
     },
   },
@@ -41,6 +42,7 @@ export const SCREEN_TITLES = {
   History: 'Previous alarms',
   About: 'About AlarmScallywag',
   Play: 'Blubbels',
+  Plop: 'Plop',
   /** Also the browser tab's title while it rings, so it stands out among other tabs. */
   Ring: 'Alarm! AlarmScallywag',
 } as const;

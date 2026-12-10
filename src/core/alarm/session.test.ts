@@ -18,6 +18,7 @@ describe('startSession', () => {
   it('starts ringing at full volume', () => {
     expect(startSession('normal', T0, { test: false })).toEqual({
       module: 'normal',
+      game: 'blubbels',
       test: false,
       phase: 'ringing',
       startedAt: T0,
@@ -31,6 +32,10 @@ describe('startSession', () => {
       gameOver: null,
       dismissReason: null,
     });
+  });
+
+  it('remembers the game the ring plays', () => {
+    expect(startSession('blubbels', T0, { test: false, game: 'plop' }).game).toBe('plop');
   });
 
   it('remembers a test alarm', () => {

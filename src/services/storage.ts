@@ -9,6 +9,7 @@ import { sanitizeAppData } from '@/core/alarm/settings';
 import type {
   AlarmModuleId,
   DismissReason,
+  GameId,
   GameOverInfo,
   SessionPhase,
   SessionState,
@@ -96,6 +97,7 @@ export async function clearSession(): Promise<void> {
 
 const PHASES: readonly SessionPhase[] = ['ringing', 'snoozing', 'gaveUp', 'dismissed'];
 const MODULES: readonly AlarmModuleId[] = ['normal', 'blubbels', 'movement'];
+const GAME_IDS: readonly GameId[] = ['blubbels', 'plop'];
 const DISMISS_REASONS: readonly DismissReason[] = [
   'stopped',
   'score',
@@ -181,6 +183,8 @@ export function sanitizeSession(value: unknown): SessionState | null {
   }
   return {
     module,
+    // Sessions saved before Plop existed have no game: they were Blubbels.
+    game: choice(value.game, GAME_IDS) ?? 'blubbels',
     test: core.test,
     phase,
     startedAt: core.startedAt,

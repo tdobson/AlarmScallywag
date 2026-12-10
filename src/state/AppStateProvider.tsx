@@ -58,6 +58,12 @@ function useActions(
         dispatch({ type: 'recordBlubbelsScore', score });
         return best;
       },
+      recordPlopScore: (score) => {
+        const data = dataRef.current;
+        const best = data !== null && isNewBestScore(data.plopHighScore, score);
+        dispatch({ type: 'recordPlopScore', score });
+        return best;
+      },
       alarmFinished: () => dispatch({ type: 'alarmFinished', now: now() }),
     }),
     [dispatch, dataRef, now],

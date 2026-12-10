@@ -23,7 +23,7 @@ function setup(overrides: Partial<AlarmSetupPanelProps> = {}) {
     minutes: 30,
     alarmOn: false,
     untilText: null,
-    alarmTypeName: 'Blubbels',
+    alarmTypeName: 'Bubble game',
     onChangeTime: jest.fn(),
     onToggleAlarm: jest.fn(),
     onPressHistory: jest.fn(),
