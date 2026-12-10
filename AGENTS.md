@@ -59,8 +59,9 @@ before trusting memory about an Expo API.
    `scripts/android-compile.sh` builds here at nice 19 with a 3 GB Gradle heap. There is not enough
    RAM for an emulator. Set `ANDROID_BUILD_HOST=buildhost` to build there instead (shared desktop,
    one build at a time).
-3. Never use raw `adb` or start an emulator (Tim's global rule: the phone is shared with another(
-   )tool). A hook blocks it.
+3. `adb` only for Tim's test phone, `192.0.2.60` (wireless debugging; find its port with
+   `adb mdns services`), always as `adb -s 192.0.2.60:<port>`. Never any other device: another(
+   )tool's phone is off limits (Tim's global rule). No emulator. A hook enforces both.
 4. EAS builds cost credits. Only when Tim asks, and batch changes into one build. A hook blocks
    `eas build|submit|update` unless the command carries `EVILALARM_EAS_OK=1`. EAS is logged in on
    buildhost (account `tdobson`), not on devbox.

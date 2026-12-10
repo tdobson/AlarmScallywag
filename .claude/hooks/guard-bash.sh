@@ -27,8 +27,18 @@ if word 'git([[:space:]]+-[^[:space:]]+)*[[:space:]]+push([[:space:]]|$)' && ! p
   block 'git push needs Tim. origin is the upstream cpulvermacher/EvilAlarm repo.'
 fi
 
-if word 'adb([[:space:]]|$)' || word 'emulator[[:space:]]+-avd'; then
-  block 'no raw adb or emulator (global rule; the phone is shared with another( )tool).'
+# Tim's test phone is 192.0.2.60 (wireless debugging). The another tool phone is a different
+# device and stays off limits. Every adb call must name .60 or be a harmless listing.
+ADB_OK='adb[[:space:]]+(-s[[:space:]]+192\.0\.2\.60:[0-9]+[[:space:]]|(pair|connect|disconnect)[[:space:]]+192\.0\.2\.60(:[0-9]+)?([[:space:]]|$)|devices([[:space:]]|$)|mdns[[:space:]]+services([[:space:]]|$))'
+if word 'emulator[[:space:]]+-avd'; then
+  block 'no emulator (not enough RAM on devbox).'
+fi
+if word 'adb([[:space:]]|$)'; then
+  ALL=$(printf '%s' "$CMD" | grep -oE 'adb([[:space:]]+[^[:space:];&|]+){0,3}' | wc -l)
+  GOOD=$(printf '%s' "$CMD" | grep -oE "$ADB_OK" | wc -l)
+  if [ "$ALL" -ne "$GOOD" ]; then
+    block 'adb only for the test phone: adb -s 192.0.2.60:<port> ..., adb pair|connect 192.0.2.60:<port>, adb devices, adb mdns services. Never another( )tool's phone.'
+  fi
 fi
 
 if word '(npx[[:space:]]+)?eas(-cli(@[^[:space:]]+)?)?[[:space:]]+(build|submit|update)([[:space:]]|$)' \
