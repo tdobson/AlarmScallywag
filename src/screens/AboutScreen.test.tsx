@@ -28,7 +28,8 @@ describe('AboutScreen', () => {
   it('credits the artwork with its licences', () => {
     renderScreen('About', AboutScreen);
     expect(screen.getByText(/Winter's Moon/)).toBeOnTheScreen();
-    expect(screen.getByText(/Douglas Sprott, CC BY-NC 2.0/)).toBeOnTheScreen();
+    expect(screen.getByText(/Drawn for AlarmScallywag/)).toBeOnTheScreen();
+    expect(screen.queryByText(/Sprott|BY-NC/)).toBeNull();
     expect(screen.getByText(/Benjamin Bois, public domain/)).toBeOnTheScreen();
     expect(screen.getByText(/Everaldo Coelho, LGPL/)).toBeOnTheScreen();
     expect(screen.getByText(/Nokia Corporation/)).toBeOnTheScreen();

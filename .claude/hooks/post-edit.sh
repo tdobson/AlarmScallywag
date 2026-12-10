@@ -1,6 +1,6 @@
 #!/bin/bash
 # PostToolUse(Edit|Write|MultiEdit): keep edited files clean as they are written.
-#   - Zero em/en dashes in any text file (Tim's hard rule for anything a person reads).
+#   - Zero em/en dashes in any text file (house rule for anything a person reads).
 #   - Biome format + safe lint fixes on JS/TS/JSON, and report what is left to fix.
 # Exit 2 sends the message back to Claude; the edit itself has already happened.
 set -uo pipefail

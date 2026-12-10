@@ -33,13 +33,12 @@ These are the images from EvilAlarm that are still in use, as listed in
 `legacy/maemo/debian/copyright`. Where each file in `assets/images/wakedo/` came from is in
 [its README](assets/images/wakedo/README.md).
 
-| Artwork                                            | By                                                                              | Licence                                              | Source                                                           | Used in                                                                                                    |
-| -------------------------------------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Alarm clock photo, "Vintage Oversized Alarm Clock" | Julia at Winter's Moon                                                          | Permission granted to place it under the GPL         | <http://www.wintersmoon.bigcartel.com/>                          | `clock-face.png`, cut out of Wakedo's `time-display-bg.png`                                                |
-| Bell photo                                         | Douglas Sprott                                                                  | CC BY-NC 2.0 (Attribution-NonCommercial 2.0 Generic) | <http://www.flickr.com/photos/dugspr/5207065253/>                | `bell.png`                                                                                                 |
-| Paper corner                                       | Benjamin Bois                                                                   | Public domain                                        | <http://www.openclipart.org/detail/7660/paper-corner-by-benbois> | `page-corner.png`                                                                                          |
-| Program icon                                       | Derived from the Crystal Project Icons, Copyright (c) 2006-2007 Everaldo Coelho | LGPL                                                 | <http://www.everaldo.com/crystal/>                               | The app icons in `assets/` (see below)                                                                     |
-| Clock hands, background, Wakedo icon               | Olli Savolainen (pilpi), for Wakedo                                             | GPL-2.0-or-later, as EvilAlarm                       | `legacy/maemo/qml/`                                              | `hour-hand.png`, `minute-hand.png`, `second-hand.png`, `alarm-hand.png`, `plain-bg.png`, `wakedo-icon.png` |
+| Artwork                                            | By                                                                              | Licence                                      | Source                                                           | Used in                                                                                                    |
+| -------------------------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Alarm clock photo, "Vintage Oversized Alarm Clock" | Julia at Winter's Moon                                                          | Permission granted to place it under the GPL | <http://www.wintersmoon.bigcartel.com/>                          | `clock-face.png`, cut out of Wakedo's `time-display-bg.png`                                                |
+| Paper corner                                       | Benjamin Bois                                                                   | Public domain                                | <http://www.openclipart.org/detail/7660/paper-corner-by-benbois> | `page-corner.png`                                                                                          |
+| Program icon                                       | Derived from the Crystal Project Icons, Copyright (c) 2006-2007 Everaldo Coelho | LGPL                                         | <http://www.everaldo.com/crystal/>                               | The app icons in `assets/` (see below)                                                                     |
+| Clock hands, background, Wakedo icon               | Olli Savolainen (pilpi), for Wakedo                                             | GPL-2.0-or-later, as EvilAlarm               | `legacy/maemo/qml/`                                              | `hour-hand.png`, `minute-hand.png`, `second-hand.png`, `alarm-hand.png`, `plain-bg.png`, `wakedo-icon.png` |
 
 ### The app icon
 
@@ -49,17 +48,19 @@ EvilAlarm's own icon, `legacy/maemo/icons/evilalarm.png` (the adaptive icon's ba
 just the app's background colour). That icon was derived from the Crystal Project Icons by
 Everaldo Coelho (Copyright (c) 2006-2007, LGPL), so ours are too.
 
-### The bell photo is non-commercial only
+### The bell
 
-The bell in the corner of the clock face is Douglas Sprott's photo under CC BY-NC 2.0, which
-does not allow commercial use. That is fine for a free app. Before AlarmScallywag is sold, or
-shipped with ads or anything else that makes money, the bell has to be replaced (or a separate
-licence obtained from the photographer). Nothing else in this list has that restriction.
+The bell in the corner of the clock face (`assets/images/wakedo/bell.svg`, rendered to
+`bell.png`) was drawn for AlarmScallywag and is dedicated to the public domain under CC0 1.0.
+It replaces the original's bell photo by Douglas Sprott (CC BY-NC 2.0), whose non-commercial
+clause would have tied the app's hands. Nothing in this list now restricts commercial use.
 
 ### No longer used
 
-The metal ball of the original alarm settings switch (Alexandre Duret-Lutz, CC BY-SA 2.0) is
-not in this port: the settings side of the card is a standard Material page instead.
+- Bell photo by Douglas Sprott, CC BY-NC 2.0
+  (<http://www.flickr.com/photos/dugspr/5207065253/>), replaced by the drawn bell above.
+- Metal ball of the original alarm settings switch, Alexandre Duret-Lutz, CC BY-SA 2.0: the
+  settings side of the card is a standard Material page in this port.
 
 ## Code from elsewhere
 

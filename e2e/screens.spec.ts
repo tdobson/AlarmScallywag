@@ -100,7 +100,7 @@ test('About shows the credits and the licence', async ({ page }) => {
   await expect(about).toContainText('based on EvilAlarm');
   await expect(about).toContainText('Christian Pulvermacher');
   await expect(about).toContainText('Olli Savolainen (pilpi)');
-  await expect(about).toContainText('Douglas Sprott, CC BY-NC 2.0');
+  await expect(about).toContainText('Drawn for AlarmScallywag');
   await expect(about).toContainText('GPL-2.0-or-later');
   await expect(about).toContainText('keep their own licences');
   await expect(page.getByTestId('about-gpl')).toBeVisible();

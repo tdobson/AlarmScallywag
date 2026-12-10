@@ -55,11 +55,10 @@ export const ARTWORK: readonly CreditEntry[] = [
     url: 'http://www.wintersmoon.bigcartel.com/',
   },
   {
-    id: 'bell-photo',
-    title: 'Bell photo',
-    description: 'Douglas Sprott, CC BY-NC 2.0 (non-commercial use only).',
+    id: 'bell',
+    title: 'Bell',
+    description: "Drawn for AlarmScallywag in place of the original's photo, CC0 (public domain).",
     icon: 'bell-outline',
-    url: 'http://www.flickr.com/photos/dugspr/5207065253/',
   },
   {
     id: 'paper-corner',

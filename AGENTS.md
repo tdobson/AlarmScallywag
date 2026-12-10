@@ -28,7 +28,7 @@ can stop it).
 | `assets/`                                                          | App icons, the Wakedo images (from `legacy/maemo/qml`), the alarm sound.                                                                                                           |
 | `e2e/`                                                             | Playwright smoke tests against the web export.                                                                                                                                     |
 | `scripts/low`                                                      | Runs a command at the lowest CPU and IO priority.                                                                                                                                  |
-| `scripts/android-compile.sh`                                       | Compiles the Android app, locally or on buildhost (see Machine rules).                                                                                                            |
+| `scripts/android-compile.sh`                                       | Compiles the Android app, locally or on a build host (see Machine rules).                                                                                                          |
 | `CREDITS.md`                                                       | Who made EvilAlarm and its artwork, with licences. Keep it in step with the About screen (`src/screens/about/credits.ts`).                                                         |
 
 ## Commands
@@ -55,32 +55,30 @@ before trusting memory about an Expo API.
 
 ## Machine rules
 
-1. Every build, test and export runs at the lowest priority, `nice -n 19 ionice -c 2 -n 7`, so ssh and
-   the desktop stay responsive: use `scripts/low <cmd>` (the npm scripts and `scripts/android-compile.sh`
-   already do, locally and on buildhost; child processes such as Gradle and Kotlin daemons inherit it).
-   Remote commands too: `ssh buildhost 'nice -n 19 ionice -c 2 -n 7 <cmd>'`.
-2. devbox (where sessions usually run) has 16 GB of RAM and 4 threads. It has an Android SDK for
-   compiling only (`~/Android/Sdk`: platform 36, build-tools 36, NDK 27.1, CMake; no system images)
-   and Temurin JDK 17 in `~/.local/share/jdk`. `scripts/android-compile.sh` builds here with a 4 GB
-   Gradle heap and one worker per thread. No emulator yet. Set `ANDROID_BUILD_HOST=buildhost` to
-   build there instead (shared desktop, one build at a time).
-3. `adb` only for Tim's test phone, `192.0.2.60` (wireless debugging; find its port with
-   `adb mdns services`), always as `adb -s 192.0.2.60:<port>`. Never any other device: another(
-   )tool's phone is off limits (Tim's global rule). No emulator. A hook enforces both.
-4. EAS builds cost credits. Only when Tim asks, and batch changes into one build. A hook blocks
-   `eas build|submit|update` unless the command carries `SCALLYWAG_EAS_OK=1`. EAS is logged in on
-   buildhost (account `tdobson`), not on devbox.
-5. `origin` is the upstream repo (cpulvermacher/EvilAlarm). Never push there. Pushing anywhere
-   needs Tim; a hook blocks `git push`.
+Machine-specific notes (hosts, the test phone, accounts) live in `CLAUDE.local.md`, which is not
+in git. The rules that apply everywhere:
+
+1. Every build, test and export runs at the lowest priority, `nice -n 19 ionice -c 2 -n 7`, so the
+   machine stays responsive: use `scripts/low <cmd>` (the npm scripts and
+   `scripts/android-compile.sh` already do; child processes such as Gradle and Kotlin daemons
+   inherit it). Commands run on another host over ssh too.
+2. `scripts/android-compile.sh` builds locally when an Android SDK with platform 36 and a full
+   JDK 17 are installed, otherwise on the host named in `ANDROID_BUILD_HOST`.
+3. `adb` only for the one test device named in `.claude/hooks/test-device.local` (not in git), always
+   with `-s <that device>`. No emulator. A hook enforces both.
+4. EAS builds cost credits: only when the maintainer asks, with changes batched into one build. A
+   hook blocks `eas build|submit|update` unless the command carries `SCALLYWAG_EAS_OK=1`.
+5. `origin` may point at the upstream repo (cpulvermacher/EvilAlarm). Never push there. Pushing
+   needs the maintainer's go-ahead; a hook blocks `git push` unless the command carries
+   `SCALLYWAG_PUSH_OK=1`.
 6. No em or en dashes anywhere a person reads: UI text, docs, comments, commit messages. A hook
    checks every edited file.
 7. Licence is GPL-2.0-or-later. Dependencies must be compatible (MIT, BSD, ISC, Apache-2.0, MPL,
-   LGPL, GPL are fine).
+   LGPL, GPL are fine). Artwork must allow commercial use (CC0, CC BY, public domain, or our own).
 
 ## Conventions
 
-From Tim's React Native and TypeScript guides (`reactNativeCodeConventions.md`,
-`typescriptConventions.md` on buildhost):
+The project's React Native and TypeScript conventions:
 
 - TypeScript strict, no `any`, no non-null assertions. Biome is the linter and formatter
   (2 spaces, single quotes, semicolons, trailing commas, 100 columns).
@@ -116,7 +114,7 @@ These are deliberate, so do not "fix" them back:
   `alarmTimeoutMin` the alarm gives up and shows Stop. Snooze count and length as configured.
 - Home card: the front is the Wakedo photo clock (TimeDisplay.qml) and its bell corner turns the
   card over, as in the original. The back is NOT the original AlarmSettings.qml (hour and minute
-  wheels, metal-ball switch, text links, "Ok!" corner): Tim found that too much like a Qt
+  wheels, metal-ball switch, text links, "Ok!" corner): the maintainer found that too much like a Qt
   selector and chose a standard Material 3 page instead (`components/alarm-setup`, React Native
   Paper): a top bar whose back arrow (and Android's back button) turns the card back, the alarm
   time in large type that opens the system time picker (Android's clock dialog through

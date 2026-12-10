@@ -1,10 +1,11 @@
 #!/bin/sh
 # Compile the Android app (expo prebuild + Gradle). Builds locally when the Android SDK is installed
-# here (~/Android/Sdk with platforms;android-36), otherwise on buildhost. Always at low priority.
+# here (~/Android/Sdk with platforms;android-36), otherwise on the ssh host in
+# ANDROID_BUILD_HOST (which needs an SDK, JDK 17 and Node). Always at low priority.
 #
 # Usage: scripts/android-compile.sh [gradle-task]     default: assembleRelease
-# Env:   ANDROID_BUILD_HOST  set (e.g. buildhost) to force a remote build
-#        ANDROID_ABIS        default arm64-v8a (Tim's phone); "arm64-v8a,x86_64" for emulators
+# Env:   ANDROID_BUILD_HOST  ssh host to build on instead of here
+#        ANDROID_ABIS        default arm64-v8a (64-bit ARM phones); "arm64-v8a,x86_64" for emulators
 #        GRADLE_XMX          default 4g; GRADLE_WORKERS default nproc locally
 # Output: dist-android/alarmscallywag-<variant>.apk, full log in dist-android/gradle.log
 set -eu
@@ -25,7 +26,7 @@ report_failure() {
 if [ -z "${ANDROID_BUILD_HOST:-}" ] && [ -d "$SDK/platforms/android-36" ]; then
   echo "== local build in $(pwd) (gradle $TASK, ABIs $ABIS)"
   export ANDROID_HOME="$SDK" ANDROID_SDK_ROOT="$SDK" NODE_ENV=production
-  # Needs a full JDK (javac), not a JRE. devbox has Temurin 17 in ~/.local/share/jdk.
+  # Needs a full JDK 17 (javac), not a JRE: JAVA_HOME, ~/.local/share/jdk/jdk-17 or the system one.
   for J in "${JAVA_HOME:-}" "$HOME/.local/share/jdk/jdk-17" /usr/lib/jvm/java-17-openjdk-amd64; do
     if [ -n "$J" ] && [ -x "$J/bin/javac" ]; then export JAVA_HOME="$J"; break; fi
   done
@@ -45,7 +46,11 @@ if [ -z "${ANDROID_BUILD_HOST:-}" ] && [ -d "$SDK/platforms/android-36" ]; then
   exit 0
 fi
 
-HOST=${ANDROID_BUILD_HOST:-buildhost}
+HOST=${ANDROID_BUILD_HOST:-}
+if [ -z "$HOST" ]; then
+  echo "== no Android SDK here (\$ANDROID_HOME/platforms/android-36) and no ANDROID_BUILD_HOST set" >&2
+  exit 1
+fi
 DEST=${ANDROID_BUILD_DIR:-.cache/alarmscallywag-android-build}
 echo "== remote build on $HOST:$DEST (no local SDK or ANDROID_BUILD_HOST set)"
 ssh "$HOST" "mkdir -p $DEST"

@@ -1,77 +1,105 @@
 # AlarmScallywag
 
-An alarm clock you can't turn off while you're still asleep.
+An alarm clock that won't let you switch it off until you're actually awake.
 
-AlarmScallywag is based on EvilAlarm, a Maemo app for the Nokia N900 that Christian Pulvermacher
-wrote in 2010, with the "Wakedo" clock design by Olli Savolainen (pilpi). It's a port of that app
-to Android and the web, built with Expo and TypeScript, under a new name. The original Qt source
-lives in [`legacy/maemo/`](legacy/maemo/) and is still the reference for how things should behave.
+When it goes off, you play a game. Every move you make quietens it, and if you stop for a few
+seconds it comes straight back at full volume. It only gives up when you finish a game with a
+decent score, and by then you're up.
 
-![Home screen, alarm settings and the Blubbels alarm on a phone](docs/screenshots/phone.png)
+![The clock, the alarm settings and a ringing alarm on a phone](docs/screenshots/phone.png)
 
-## How it gets you up
+AlarmScallywag runs on Android and in the browser. It's a new version of
+[EvilAlarm](https://github.com/cpulvermacher/EvilAlarm), a 2010 app for the Nokia N900 by
+Christian Pulvermacher, whose clock face Olli Savolainen (pilpi) designed. The game, the alarm
+types and the clock come from there. More on that under [History](#history).
 
-You pick one of three alarm types:
+## The alarm types
 
-- **Blubbels** (the default). The alarm makes you play a small bubble game. Tap a group of two or
-  more touching bubbles of the same colour to select it, tap again to pop it. A group of n bubbles
-  is worth n x n points. Each move quiets the alarm, but stop playing for a few seconds and it
-  comes back at full volume. It only switches off when a game ends with enough points (500 unless
-  you change it). If you're too sleepy to play well, you'll be playing for a while.
-- **Normal**. A Stop button. For people who trust themselves.
-- **Movement**. The phone has to keep moving. Put it in your pocket and go and make breakfast.
-  Optionally, plugging in the charger turns it off.
+- **Blubbels** (the default). A bubble game. Tap a group of two or more touching bubbles of the
+  same colour to select it, tap it again to pop it. A group of n bubbles scores n x n, so it pays
+  to let groups grow. The alarm stops once a game ends with 500 points or more (you can change
+  that). Half asleep, you will not make it in one go.
+- **Movement**. Keep the phone moving: put it in your pocket and go and put the kettle on. Stop
+  moving and the volume climbs again. Optionally, plugging in the charger switches it off.
+- **Normal**. A Stop button, for people who trust themselves.
 
-Snooze is there too, limited to however many times you allow yourself (once by default). If you
-really can't wake up, the alarm gives up after five minutes and shows a Stop button, as the
-original did.
+You can snooze, but only as often as you allow yourself in the settings (once, out of the box).
+If nobody reacts at all, the alarm gives up after five minutes, as the original did.
 
-You can also play Blubbels any time from the menu, without an alarm attached. It's a good little
-game.
+Blubbels is also playable on its own from the menu, alarm or no alarm.
 
 ## Android and the web
 
-On **Android** the alarm is scheduled with `AlarmManager.setAlarmClock`, so it goes off on time
-even in Doze, rings through a foreground service on the alarm audio stream, and opens over the lock
-screen. It is re-armed after a reboot. You'll be asked for notification and exact-alarm permission,
-and on Android 14+ for full-screen alerts; the home screen tells you if any of them is missing.
+On **Android** the alarm uses `AlarmManager.setAlarmClock`, so it fires on time even when the
+phone is dozing. It rings through a foreground service on the alarm stream, opens over the lock
+screen, survives the app being swiped away, and is set again after a reboot. The app asks for
+notifications, exact alarms and (on Android 14 and later) full-screen alerts, and tells you on
+the home screen if one of them is off.
 
-The **web** version is the same app in a browser tab. A web page can't wake a sleeping computer
-or ring from a closed tab, so the tab has to stay open (the app reminds you). It's good for
-trying the game, and fine on a laptop left awake by the bed.
+The **web** version is the same app in a tab. A web page can't wake a sleeping computer or ring
+from a closed tab, so the tab has to stay open. Fine for playing the game, and workable on a
+laptop left awake by the bed.
 
-## Running it
+There is no iOS version. Apple only opened up proper alarms to other apps with AlarmKit in
+iOS 26, and even then the system's own Stop button can't be taken away, which rather defeats the
+point.
 
-You need Node 22 or newer.
+## Status
+
+Young. The Android app has been tested on one Samsung phone, the web version in Chromium, and
+there's a decent set of automated tests (around 700 unit tests and a Playwright suite for the
+web build). There are no release builds to download yet, so for now you build it yourself.
+
+## Building it
+
+You need Node 22 or newer. For Android you also need the Android SDK (platform 36) and JDK 17.
 
 ```sh
 npm install
-npm run web             # dev server in the browser
-npm run android         # dev build on a connected phone (needs the Android SDK)
-npm run check           # lint, typecheck and unit tests
-npm run e2e             # web export plus Playwright smoke tests
+npm run web                  # run it in the browser
+npm run android              # development build on a connected phone
+npm run check                # lint, typecheck and unit tests
+npm run e2e                  # web build plus the Playwright tests
 scripts/android-compile.sh   # release APK into dist-android/
 ```
 
-The alarm relies on a small native module (`modules/alarm-scallywag-native`), so it doesn't work in
-Expo Go; use a development build or the APK. Without the module the app still runs, but alarms
+The alarm needs a small native module (`modules/alarm-scallywag-native`, Kotlin), so Expo Go
+won't do: use a development build or the APK. Without the module the app still runs, but alarms
 only ring while it's open.
 
-If you deploy the web build somewhere other than the root of a site, or on a host without a
-fallback to `index.html`, deep links like `/settings` will 404 on reload. The app itself only
-needs `/`.
+If you host the web build, make the server fall back to `index.html`, otherwise reloading a page
+like `/settings` gives a 404.
 
-[AGENTS.md](AGENTS.md) has the repo map, conventions, and the list of places where the port
-deliberately differs from the original.
+[AGENTS.md](AGENTS.md) is the guide for working on the code: the layout of the repo, the
+conventions, and the places where this version deliberately differs from EvilAlarm.
+
+## History
+
+EvilAlarm came out in 2010 for Maemo on the Nokia N900. Christian Pulvermacher wrote it, Blubbels
+included, and kept it going until 2016. In 2011 Olli Savolainen redesigned it as "Wakedo": the
+photo of an old alarm clock with hands that swing into place, and a page corner you flip to set
+the alarm.
+
+AlarmScallywag is a port of that app to React Native and TypeScript, done with Expo. The rules of
+Blubbels are the same, down to how fast the bubbles fall, and the alarms behave as they did on
+the N900. The clock face is still Wakedo's. The settings side of it is now a standard Android
+page with the system time picker, and the bell on the page corner has been redrawn so that
+everything in the app can be used commercially.
+
+The original Qt source is kept in [`legacy/maemo/`](legacy/maemo/), and the full EvilAlarm
+history is in this repository's git log.
 
 ## Credits
 
-The game, the alarm types and the clock face are EvilAlarm's, and the people who made them are
-named in the app's About screen too. [CREDITS.md](CREDITS.md) has the full list: Christian
-Pulvermacher for the original app and Blubbels, Olli Savolainen for Wakedo, and the photographers
-and artists whose work is in the clock face, each with their licence. One of those photos is
-licensed for non-commercial use only, which matters if this ever goes on sale.
+- Christian Pulvermacher: EvilAlarm, its alarm types and Blubbels.
+- Olli Savolainen (pilpi): the Wakedo design.
+- The clock photo is used with permission from Julia at Winter's Moon. The page corner is public
+  domain (Benjamin Bois), the icon comes from Everaldo Coelho's Crystal Project icons (LGPL), and
+  the clock animation builds on Nokia's Qt clocks example (BSD).
+
+[CREDITS.md](CREDITS.md) has the details and the licence of every piece, and the app's About
+screen shows the same.
 
 ## Licence
 
-GPL-2.0-or-later, as the original. See [LICENSE](LICENSE).
+GPL-2.0-or-later, like EvilAlarm. See [LICENSE](LICENSE).
