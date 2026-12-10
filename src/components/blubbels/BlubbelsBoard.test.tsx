@@ -8,8 +8,8 @@ import { newGame, selectionAt } from '@/core/blubbels/engine';
 import { createRng } from '@/core/blubbels/rng';
 import type { Cell } from '@/types/blubbels.types';
 import { BlubbelsBoard } from './BlubbelsBoard';
-import { boardGeometry, bubbleCenter } from './board-geometry';
-import { LAST_PAIR, nearlyFinishedGame } from './test-boards';
+import { boardGeometry, bubbleCenter, selectionBadge } from './board-geometry';
+import { L_OUTSIDE, L_SHAPE, LAST_PAIR, lShapedGame, nearlyFinishedGame } from './test-boards';
 
 const SIZE = 400;
 const geometry = boardGeometry(SIZE);
@@ -80,22 +80,29 @@ describe('BlubbelsBoard drawing', () => {
     expect(screen.UNSAFE_getByType(SvgText).props.children).toBe('Score: 123');
   });
 
-  it('draws a pop effect for every popped bubble', () => {
-    const state = {
+  it('draws a pop effect for every popped bubble: a quick bright swell, then only the ring', () => {
+    const popped = (progress: number) => ({
       ...nearlyFinishedGame(),
-      popped: [{ id: 999, color: 3 as const, x: 1, y: 1, progress: 0.5 }],
-    };
-    render(<BlubbelsBoard state={state} selection={[]} size={SIZE} />);
+      popped: [{ id: 999, color: 3 as const, x: 1, y: 1, progress }],
+    });
+    const { rerender } = render(<BlubbelsBoard state={popped(0.1)} selection={[]} size={SIZE} />);
 
     // 121 bubbles, then the swelling bubble and its ring.
-    const circles = screen.UNSAFE_getAllByType(Circle);
+    let circles = screen.UNSAFE_getAllByType(Circle);
     expect(circles).toHaveLength(123);
+    const swell = circles.find(
+      (circle) => circle.props.r > geometry.bubble / 2 && !circle.props.stroke,
+    );
+    expect(swell?.props.opacity).toBeGreaterThan(0.9);
+    expect(swell?.props.r).toBeLessThan(geometry.bubble * 0.7);
+
+    rerender(<BlubbelsBoard state={popped(0.5)} selection={[]} size={SIZE} />);
+
+    circles = screen.UNSAFE_getAllByType(Circle);
+    expect(circles).toHaveLength(122);
     const ring = circles.find((circle) => circle.props.stroke === '#ff0000');
     expect(ring?.props.opacity).toBe(0.5);
     expect(ring?.props.r).toBeGreaterThan(geometry.bubble / 2);
-    const swell = circles.find((circle) => circle.props.opacity === 0.25);
-    expect(swell?.props.r).toBeGreaterThan(geometry.bubble / 2);
-    expect(swell?.props.r).toBeLessThan(geometry.bubble * 0.7);
   });
 });
 
@@ -162,6 +169,35 @@ describe('BlubbelsBoard input', () => {
     expect(onCellHover).toHaveBeenCalledWith({ x: 2, y: 3 });
     expect(onCellClick).toHaveBeenCalledWith({ x: 2, y: 3 });
     expect(onCellPress).not.toHaveBeenCalled();
+  });
+
+  it('counts a tap on the points badge as a tap on the selection, even over another bubble', () => {
+    const state = lShapedGame();
+    const selection = selectionAt(state.grid, L_SHAPE[0]);
+    const badge = selectionBadge(geometry, state.grid, selection);
+    if (badge === null) throw new Error('no badge');
+    const onBadge = {
+      nativeEvent: { locationX: badge.x + badge.width / 2, locationY: badge.y + badge.height / 2 },
+    };
+    const onCellPress = jest.fn();
+    const onCellClick = jest.fn();
+    render(
+      <BlubbelsBoard
+        state={state}
+        selection={selection}
+        size={SIZE}
+        onCellPress={onCellPress}
+        onCellClick={onCellClick}
+      />,
+    );
+
+    fireEvent(surface(), 'responderRelease', onBadge);
+    // A mouse click stays strict: it goes to the bubble under the pointer, as hover would.
+    fireEvent(surface(), 'pointerDown', { nativeEvent: { pointerType: 'mouse', buttons: 1 } });
+    fireEvent(surface(), 'responderRelease', onBadge);
+
+    expect(onCellPress).toHaveBeenCalledWith(selection[0]);
+    expect(onCellClick).toHaveBeenCalledWith(L_OUTSIDE);
   });
 
   it('ignores input while disabled', () => {

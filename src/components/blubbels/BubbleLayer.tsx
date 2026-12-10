@@ -75,6 +75,8 @@ interface PopLayerProps {
 
 /** The thin ring that flies out of a popped bubble goes this far past the bubble's edge. */
 const RING_GROWTH = 0.7;
+/** Share of the pop the bubble itself lasts (about 90 of 220 ms); the ring carries the rest. */
+const FILL_SHARE = 0.4;
 
 interface PopEffectProps {
   effect: PoppedBubble;
@@ -83,23 +85,27 @@ interface PopEffectProps {
 }
 
 /**
- * One pop: the bubble swells to about 1.35 times its size while it fades, and a ring in its
- * colour flies out and thins away, so it reads as a burst rather than a dimmer.
+ * One pop: the bubble swells to about 1.35 times its size and is gone within the first 40% of the
+ * pop, staying bright at first, while a ring in its colour flies out and thins away. So it reads
+ * as a burst rather than a dimmer.
  */
 function PopEffect({ effect, geometry, gradientPrefix }: PopEffectProps) {
   const radius = geometry.bubble / 2;
   const center = bubbleCenter(geometry, effect.x, effect.y);
   const eased = easeOut(effect.progress);
   const left = Math.max(0, 1 - effect.progress);
+  const fill = Math.min(1, effect.progress / FILL_SHARE);
   return (
     <G>
-      <BubbleCircle
-        fill={bubbleFill(gradientPrefix, effect.color)}
-        cx={center.x}
-        cy={center.y}
-        r={radius * (1 + POP_GROWTH * eased)}
-        opacity={left * left}
-      />
+      {fill < 1 && (
+        <BubbleCircle
+          fill={bubbleFill(gradientPrefix, effect.color)}
+          cx={center.x}
+          cy={center.y}
+          r={radius * (1 + POP_GROWTH * easeOut(fill))}
+          opacity={1 - fill * fill}
+        />
+      )}
       <Circle
         cx={center.x}
         cy={center.y}

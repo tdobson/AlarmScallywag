@@ -6,7 +6,7 @@
  * (int maths), so sizes are floored the same way here and the grid lands where it used to.
  */
 import { GRID_SIZE } from '@/constants/blubbels';
-import type { EdgeSegment } from '@/core/blubbels/engine';
+import { type EdgeSegment, selectionOutline } from '@/core/blubbels/engine';
 import type { Cell, Grid } from '@/types/blubbels.types';
 
 export interface BoardGeometry {
@@ -243,6 +243,27 @@ export function pointsBadge(geometry: BoardGeometry, bounds: Bounds, text: strin
     textX: centerX,
     textY: centerY + fontSize * BASELINE_DROP,
   };
+}
+
+/** The points badge of a selection (what SelectionMarks draws), or null when nothing is selected. */
+export function selectionBadge(
+  geometry: BoardGeometry,
+  grid: Grid,
+  selection: readonly Cell[],
+): BadgeLayout | null {
+  const bounds = outlineBounds(geometry, selectionOutline(grid, [...selection]));
+  if (bounds === null) return null;
+  return pointsBadge(geometry, bounds, String(selection.length * selection.length));
+}
+
+/** True when the point (board pixels) is on the badge, border included. */
+export function badgeContains(layout: BadgeLayout, px: number, py: number): boolean {
+  return (
+    px >= layout.x &&
+    px <= layout.x + layout.width &&
+    py >= layout.y &&
+    py <= layout.y + layout.height
+  );
 }
 
 /**

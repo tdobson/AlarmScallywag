@@ -39,6 +39,27 @@ export function nearlyFinishedGame(options?: { animate?: boolean }): BlubbelsSta
   return newGame(colorScript(colors), { animate: options?.animate ?? false });
 }
 
+/**
+ * The L-shaped red cluster on lShapedGame(): three bubbles whose outline's centre, where the points
+ * badge goes, lies over L_OUTSIDE, a green bubble that is not part of it.
+ */
+export const L_SHAPE: readonly Cell[] = [
+  { x: 0, y: 0 },
+  { x: 1, y: 0 },
+  { x: 0, y: 1 },
+];
+export const L_OUTSIDE: Cell = { x: 1, y: 1 };
+
+/** nearlyFinishedGame() with a red L_SHAPE in the top left corner as well. */
+export function lShapedGame(): BlubbelsState {
+  const colors = allCells().map(({ x, y }) => {
+    if (L_SHAPE.some((cell) => cell.x === x && cell.y === y)) return 3;
+    if (y === LAST_PAIR.y && x >= LAST_PAIR.x) return 3;
+    return (x + y) % 2 === 0 ? 1 : 2;
+  });
+  return newGame(colorScript(colors), { animate: false });
+}
+
 /** The cell's colour, for readable assertions. */
 export function colorAt(grid: Grid, cell: Cell): number {
   return grid[cell.x][cell.y].color;

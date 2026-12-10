@@ -8,6 +8,10 @@
  *   pointer events by default, so there every press counts as a touch, which is what it is.
  *
  * Like mouseMoveEvent(), moves with a button held do not change the selection.
+ *
+ * New in this port: a touch on the points badge counts as a touch on the selection, even where
+ * the badge covers a bubble outside it (L shapes), because the badge is what people tap to confirm.
+ * A mouse cannot reach it that way (hovering there selects the bubble under it), so clicks stay strict.
  */
 import { useLayoutEffect, useRef } from 'react';
 import {
@@ -19,11 +23,13 @@ import {
   type ViewStyle,
 } from 'react-native';
 import type { Cell, Grid } from '@/types/blubbels.types';
-import { type BoardGeometry, cellAtPoint } from './board-geometry';
+import { type BadgeLayout, type BoardGeometry, badgeContains, cellAtPoint } from './board-geometry';
 
 export interface BoardSurfaceProps {
   geometry: BoardGeometry;
   grid: Grid;
+  /** The selection's points badge and a cell of the selection: a touch on the badge presses it. */
+  badge?: { layout: BadgeLayout; cell: Cell } | null;
   /** Ignore all input (game over). */
   disabled?: boolean;
   /** Show the hand cursor (web) because a click would pop something. */
@@ -71,12 +77,14 @@ export function BoardSurface(props: BoardSurfaceProps) {
   const onResponderRelease = (event: GestureResponderEvent) => {
     const current = latest.current;
     if (current.disabled) return;
-    const cell = locate(event.nativeEvent.locationX, event.nativeEvent.locationY);
+    const { locationX, locationY } = event.nativeEvent;
     if (pointerType.current === 'mouse') {
-      current.onCellClick?.(cell);
-    } else {
-      current.onCellPress?.(cell);
+      current.onCellClick?.(locate(locationX, locationY));
+      return;
     }
+    const badge = current.badge;
+    const onBadge = badge != null && badgeContains(badge.layout, locationX, locationY);
+    current.onCellPress?.(onBadge ? badge.cell : locate(locationX, locationY));
   };
 
   const cursorStyle: ViewStyle = { cursor: props.clickable ? 'pointer' : 'auto' };

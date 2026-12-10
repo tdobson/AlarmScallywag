@@ -5,6 +5,7 @@ import { GRID_SIZE } from '@/constants/blubbels';
 import type { EdgeSegment } from '@/core/blubbels/engine';
 import { selectionOutline } from '@/core/blubbels/engine';
 import {
+  badgeContains,
   boardGeometry,
   bubbleCenter,
   cellAtPoint,
@@ -14,8 +15,16 @@ import {
   outlineBounds,
   outlinePath,
   pointsBadge,
+  selectionBadge,
 } from './board-geometry';
-import { allCells, LAST_PAIR, nearlyFinishedGame } from './test-boards';
+import {
+  allCells,
+  L_OUTSIDE,
+  L_SHAPE,
+  LAST_PAIR,
+  lShapedGame,
+  nearlyFinishedGame,
+} from './test-boards';
 
 describe('boardGeometry', () => {
   it('matches resizeEvent for the N900 board size', () => {
@@ -150,5 +159,19 @@ describe('selection outline', () => {
     expect(badge.x + badge.width / 2).toBe(45);
     expect(badge.y + badge.height / 2).toBe(30);
     expect(badge.fontSize).toBe(20);
+  });
+
+  it('finds the badge of a selection and tells which points it covers', () => {
+    const grid = lShapedGame().grid;
+    const badge = selectionBadge(geometry, grid, L_SHAPE);
+    if (badge === null) throw new Error('no badge');
+    const middle = { x: badge.x + badge.width / 2, y: badge.y + badge.height / 2 };
+
+    // The badge sits over a green bubble that is not in the red L.
+    expect(cellAtPoint(geometry, middle.x, middle.y, grid)).toEqual(L_OUTSIDE);
+    expect(badgeContains(badge, middle.x, middle.y)).toBe(true);
+    expect(badgeContains(badge, badge.x - 1, middle.y)).toBe(false);
+    expect(badgeContains(badge, middle.x, badge.y + badge.height + 1)).toBe(false);
+    expect(selectionBadge(geometry, grid, [])).toBeNull();
   });
 });

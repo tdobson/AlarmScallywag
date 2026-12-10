@@ -2,7 +2,7 @@
  * @fileoverview The playable game: score bar, buttons by mode, popping through the board,
  * undo, and the game-over message for play and alarm mode.
  */
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { selectionAt } from '@/core/blubbels/engine';
 import type { Cell } from '@/types/blubbels.types';
 import { BlubbelsGame, BUTTON_ROW_HEIGHT, boardSide } from './BlubbelsGame';
@@ -120,6 +120,33 @@ describe('BlubbelsGame in play mode', () => {
     expect(screen.getByTestId('blubbels-game-over')).toBeOnTheScreen();
     expect(screen.getByText('New best score!')).toBeOnTheScreen();
     expect(screen.getByTestId('blubbels-game-over-continue')).toHaveTextContent('New game');
+  });
+});
+
+describe('BlubbelsGame game over with animations', () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('reports the end at once but shows the message only after the last move has landed', () => {
+    jest.useFakeTimers();
+    const onGameOver = jest.fn();
+    render(
+      <BlubbelsGame mode="alarm" initialState={nearlyFinishedGame()} onGameOver={onGameOver} />,
+    );
+    layOut();
+
+    tap(LAST_PAIR);
+    tap(LAST_PAIR);
+
+    expect(onGameOver).toHaveBeenCalledWith(4);
+    expect(screen.queryByTestId('blubbels-game-over')).toBeNull();
+
+    act(() => {
+      jest.advanceTimersByTime(2000);
+    });
+
+    expect(screen.getByTestId('blubbels-game-over')).toBeOnTheScreen();
   });
 });
 

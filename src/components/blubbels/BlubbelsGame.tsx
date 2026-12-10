@@ -145,6 +145,8 @@ export function BlubbelsGame({
   const columnStyle = side > 0 ? { width: side } : styles.columnUnmeasured;
   const squareStyle = { width: side, height: side };
   const over = game.over;
+  // onGameOver has already fired; the message waits until the last pop and fall have landed.
+  const showOver = over !== null && !game.animating;
   const onContinue = () => {
     if (over !== null) {
       onGameOverContinue?.(over.score);
@@ -172,7 +174,7 @@ export function BlubbelsGame({
               onCellHover={game.hoverCell}
             />
           )}
-          {over !== null && (
+          {showOver && (
             <GameOverOverlay
               mode={mode}
               score={over.score}

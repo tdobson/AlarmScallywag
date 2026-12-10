@@ -18,7 +18,7 @@ import type { BlubbelsState, Cell } from '@/types/blubbels.types';
 import { BoardSurface } from './BoardSurface';
 import { BubbleGradients } from './BubbleGradients';
 import { BubbleLayer, PopLayer } from './BubbleLayer';
-import { boardGeometry } from './board-geometry';
+import { boardGeometry, selectionBadge } from './board-geometry';
 import { ScoreBadge, SelectionMarks } from './SelectionMarks';
 
 export interface BlubbelsBoardProps {
@@ -76,6 +76,8 @@ export function BlubbelsBoard({
   const gradientPrefix = useGradientPrefix();
   const sizeStyle = size === undefined ? styles.fill : { width: size, height: size };
   const squareStyle = { width: geometry.size, height: geometry.size };
+  const badgeLayout = selectionBadge(geometry, state.grid, selection);
+  const badge = badgeLayout === null ? null : { layout: badgeLayout, cell: selection[0] };
 
   return (
     <View
@@ -98,6 +100,7 @@ export function BlubbelsBoard({
           <BoardSurface
             geometry={geometry}
             grid={state.grid}
+            badge={badge}
             disabled={disabled}
             clickable={!disabled && selection.length >= 2}
             onCellPress={onCellPress}
