@@ -4,23 +4,16 @@
  * (dev previews, see src/dev).
  */
 import { StatusBar } from 'expo-status-bar';
-import { Platform } from 'react-native';
 import { PaperProvider } from 'react-native-paper';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { paperTheme } from './src/constants/theme';
 import BlubbelsPreview from './src/dev/BlubbelsPreview';
+import { previewName } from './src/dev/preview-name';
 import RingPreview from './src/dev/RingPreview';
 import WakedoPreview from './src/dev/WakedoPreview';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { AlarmSessionProvider } from './src/state/AlarmSessionProvider';
 import { AppStateProvider } from './src/state/AppStateProvider';
-
-function previewName(): string | null {
-  if (Platform.OS !== 'web' || typeof window === 'undefined') {
-    return null;
-  }
-  return new URLSearchParams(window.location.search).get('preview');
-}
 
 export default function App() {
   const preview = previewName();

@@ -17,18 +17,35 @@
       "!package-lock.json"
     ]
   },
-  "assist": { "actions": { "source": { "organizeImports": "on" } } },
+  "assist": {
+    "actions": {
+      "source": {
+        "organizeImports": "on"
+      }
+    }
+  },
   "linter": {
     "enabled": true,
     "rules": {
       "preset": "recommended",
-      "suspicious": { "noExplicitAny": "error", "noDoubleEquals": "error" },
-      "style": { "noNonNullAssertion": "error", "useTemplate": "error" },
-      "correctness": { "noUnusedVariables": "error", "useExhaustiveDependencies": "error" },
+      "suspicious": {
+        "noExplicitAny": "error",
+        "noDoubleEquals": "error"
+      },
+      "style": {
+        "noNonNullAssertion": "error",
+        "useTemplate": "error"
+      },
+      "correctness": {
+        "noUnusedVariables": "error",
+        "useExhaustiveDependencies": "error"
+      },
       "complexity": {
         "noExcessiveCognitiveComplexity": {
           "level": "warn",
-          "options": { "maxAllowedComplexity": 15 }
+          "options": {
+            "maxAllowedComplexity": 15
+          }
         }
       }
     }
@@ -40,6 +57,43 @@
     "lineWidth": 100
   },
   "javascript": {
-    "formatter": { "quoteStyle": "single", "semicolons": "always", "trailingCommas": "all" }
-  }
+    "formatter": {
+      "quoteStyle": "single",
+      "semicolons": "always",
+      "trailingCommas": "all"
+    }
+  },
+  "overrides": [
+    {
+      "includes": [
+        "src/**",
+        "App.tsx",
+        "!**/*.web.ts",
+        "!**/*.web.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/dev/**",
+        "!src/services/alarm-platform-web-*.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "document": "Browser global in a file that also runs on Android. Move it to a .web.ts(x) file (React Native 0.86 has no document/window).",
+                  "window": "Browser global in a file that also runs on Android. Move it to a .web.ts(x) file (React Native 0.86 has no document/window).",
+                  "navigator": "Browser global in a file that also runs on Android. Move it to a .web.ts(x) file (React Native 0.86 has no document/window).",
+                  "localStorage": "Browser global in a file that also runs on Android. Move it to a .web.ts(x) file (React Native 0.86 has no document/window).",
+                  "HTMLElement": "Browser global in a file that also runs on Android. Move it to a .web.ts(x) file (React Native 0.86 has no document/window).",
+                  "Element": "Browser global in a file that also runs on Android. Move it to a .web.ts(x) file (React Native 0.86 has no document/window)."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }
