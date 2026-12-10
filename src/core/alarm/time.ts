@@ -1,41 +1,103 @@
 /**
  * @fileoverview Alarm time maths and the text the UI shows about time.
  * Ported from legacy/maemo/src/daemon.cpp and qml/AlarmSettings.qml (updateUntilAlarm).
- * STUB: signatures are the contract.
+ * All local-time maths goes through the JS Date constructor, so daylight saving changes
+ * behave as they do on the phone: a time skipped in spring moves forward, and a time that
+ * happens twice in autumn means the second one (as daemon.cpp decided).
  */
 import type { AlarmTime } from '@/types/alarm.types';
 
+const MS_PER_MINUTE = 60_000;
+const MS_PER_HOUR = 60 * MS_PER_MINUTE;
+const TIME_KEY_PATTERN = /^(\d{2}):(\d{2})$/;
+
+function minutesOfDay(hours: number, minutes: number): number {
+  return hours * 60 + minutes;
+}
+
+function pad2(value: number): string {
+  return String(value).padStart(2, '0');
+}
+
+function plural(count: number, word: string): string {
+  return `${count} ${word}${count === 1 ? '' : 's'}`;
+}
+
+/** Local wall time `time` on the day `dayOffset` days after `day`, as epoch ms. */
+function localTimeOn(day: Date, dayOffset: number, time: AlarmTime): number {
+  return new Date(
+    day.getFullYear(),
+    day.getMonth(),
+    day.getDate() + dayOffset,
+    time.hours,
+    time.minutes,
+    0,
+    0,
+  ).getTime();
+}
+
 /** Epoch ms of the next occurrence: today if now (to the minute) is before it, else tomorrow. */
-export function nextTriggerAt(_time: AlarmTime, _now: Date): number {
-  throw new Error('not implemented');
+export function nextTriggerAt(time: AlarmTime, now: Date): number {
+  const alarmMinutes = minutesOfDay(time.hours, time.minutes);
+  const dayOffset = minutesOfDay(now.getHours(), now.getMinutes()) >= alarmMinutes ? 1 : 0;
+  const first = localTimeOn(now, dayOffset, time);
+  // JS Date picks the first of two equal wall times. daemon.cpp: if the wall time one hour
+  // later is two real hours away, the clocks go back in between, so take the second one.
+  const hourLater = localTimeOn(now, dayOffset, { hours: time.hours + 1, minutes: time.minutes });
+  return hourLater - first === 2 * MS_PER_HOUR ? first + MS_PER_HOUR : first;
 }
 
 /** The time that will actually ring (a time skipped by a DST change moves forward, as in the QML). */
-export function effectiveAlarmTime(_time: AlarmTime, _now: Date): AlarmTime {
-  throw new Error('not implemented');
+export function effectiveAlarmTime(time: AlarmTime, now: Date): AlarmTime {
+  const trigger = new Date(nextTriggerAt(time, now));
+  return { hours: trigger.getHours(), minutes: trigger.getMinutes() };
 }
 
 /** "9 hours 36 minutes", "1 hour 1 minute", "36 minutes" (hours omitted when 0). */
-export function untilAlarmText(_triggerAt: number, _now: number): string {
-  throw new Error('not implemented');
+export function untilAlarmText(triggerAt: number, now: number): string {
+  const ms = Math.max(0, triggerAt - now);
+  const hours = Math.floor(ms / MS_PER_HOUR);
+  const minutes = Math.floor(ms / MS_PER_MINUTE) % 60;
+  const minuteText = plural(minutes, 'minute');
+  return hours === 0 ? minuteText : `${plural(hours, 'hour')} ${minuteText}`;
 }
 
 /** "4 min, 59 s remaining", "Snooze: 9 min, 2 s remaining", "59 s remaining". */
-export function remainingText(_seconds: number, _snoozing: boolean): string {
-  throw new Error('not implemented');
+export function remainingText(seconds: number, snoozing: boolean): string {
+  const total = Math.max(0, Math.floor(seconds));
+  const parts: string[] = [];
+  if (snoozing) {
+    parts.push('Snooze: ');
+  }
+  if (total >= 60) {
+    parts.push(`${Math.floor(total / 60)} min, `);
+  }
+  if (total > 0) {
+    parts.push(`${total % 60} s remaining`);
+  }
+  return parts.join('');
 }
 
 /** "07:05" */
-export function timeKey(_time: AlarmTime): string {
-  throw new Error('not implemented');
+export function timeKey(time: AlarmTime): string {
+  return `${pad2(time.hours)}:${pad2(time.minutes)}`;
 }
 
 /** Inverse of timeKey; null when malformed. */
-export function parseTimeKey(_key: string): AlarmTime | null {
-  throw new Error('not implemented');
+export function parseTimeKey(key: string): AlarmTime | null {
+  const match = TIME_KEY_PATTERN.exec(key);
+  if (match === null) {
+    return null;
+  }
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (hours > 23 || minutes > 59) {
+    return null;
+  }
+  return { hours, minutes };
 }
 
 /** Wall clock as on the N900: 24 hour "18:07". */
-export function formatClock(_date: Date): string {
-  throw new Error('not implemented');
+export function formatClock(date: Date): string {
+  return `${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
 }

@@ -1,0 +1,288 @@
+/**
+ * @fileoverview Tests for the module list, the settings sanitiser and the persisted data
+ * sanitiser. Stored data can be anything (old versions, hand edits, corrupt JSON), so every
+ * field is checked and nothing may throw.
+ */
+import { DEFAULT_SETTINGS, SETTING_RANGES } from '@/constants/defaults';
+import { APP_DATA_VERSION } from '@/types/app.types';
+import { EMPTY_HISTORY } from './history';
+import { defaultAppData, MODULES, sanitizeAppData, sanitizeSettings } from './settings';
+
+const GARBAGE: unknown[] = [undefined, null, 0, 42, 'settings', true, [], [1, 2], () => 1];
+
+describe('MODULES', () => {
+  it('lists the three alarm types in the order of the original', () => {
+    expect(MODULES.map((m) => m.id)).toEqual(['normal', 'blubbels', 'movement']);
+    expect(MODULES.map((m) => m.name)).toEqual(['Normal', 'Blubbels', 'Movement']);
+  });
+
+  it('describes each one in a single plain sentence', () => {
+    for (const module of MODULES) {
+      expect(module.description).toMatch(/^[A-Z][^.]*\.$/);
+    }
+  });
+});
+
+describe('sanitizeSettings', () => {
+  it('returns the defaults for anything that is not an object', () => {
+    for (const input of GARBAGE) {
+      expect(sanitizeSettings(input)).toEqual(DEFAULT_SETTINGS);
+    }
+  });
+
+  it('keeps valid settings as they are', () => {
+    const valid = {
+      module: 'movement',
+      snoozeTimeMin: 15,
+      numSnoozeMax: 0,
+      maxVolumePct: 35,
+      useVibration: true,
+      alarmTimeoutMin: 600,
+      inactivityTimeoutSec: 0,
+      blubbelsThreshold: 9999,
+      movementThreshold: 1,
+      turnOffViaCharger: true,
+      sound: 'system',
+    };
+
+    expect(sanitizeSettings(valid)).toEqual(valid);
+  });
+
+  it('fills in missing fields', () => {
+    expect(sanitizeSettings({ snoozeTimeMin: 5 })).toEqual({
+      ...DEFAULT_SETTINGS,
+      snoozeTimeMin: 5,
+    });
+  });
+
+  it('clamps every number into its range', () => {
+    const keys = Object.keys(SETTING_RANGES) as (keyof typeof SETTING_RANGES)[];
+    for (const key of keys) {
+      const range = SETTING_RANGES[key];
+
+      expect(sanitizeSettings({ [key]: range.min - 1000 })[key]).toBe(range.min);
+      expect(sanitizeSettings({ [key]: range.max + 1000 })[key]).toBe(range.max);
+    }
+  });
+
+  it('rounds numbers to whole values', () => {
+    expect(sanitizeSettings({ snoozeTimeMin: 7.6, maxVolumePct: 33.2 })).toMatchObject({
+      snoozeTimeMin: 8,
+      maxVolumePct: 33,
+    });
+  });
+
+  it('replaces values of the wrong type with the defaults', () => {
+    const broken = {
+      module: 'telepathy',
+      snoozeTimeMin: '10',
+      numSnoozeMax: Number.NaN,
+      maxVolumePct: Number.POSITIVE_INFINITY,
+      useVibration: 'yes',
+      alarmTimeoutMin: null,
+      inactivityTimeoutSec: {},
+      blubbelsThreshold: [500],
+      movementThreshold: true,
+      turnOffViaCharger: 1,
+      sound: 42,
+    };
+
+    expect(sanitizeSettings(broken)).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('drops fields it does not know', () => {
+    expect(sanitizeSettings({ fullscreen: true, preventDeviceLock: true })).toEqual(
+      DEFAULT_SETTINGS,
+    );
+  });
+
+  it('returns a fresh object every time', () => {
+    const settings = sanitizeSettings(null);
+
+    expect(settings).not.toBe(DEFAULT_SETTINGS);
+    expect(sanitizeSettings(settings)).not.toBe(settings);
+  });
+});
+
+describe('defaultAppData', () => {
+  it('starts with the defaults, a 07:00 alarm switched off and no history', () => {
+    expect(defaultAppData()).toEqual({
+      version: APP_DATA_VERSION,
+      settings: DEFAULT_SETTINGS,
+      alarm: { time: { hours: 7, minutes: 0 }, enabled: false, triggerAt: null },
+      history: EMPTY_HISTORY,
+      blubbelsHighScore: 0,
+    });
+  });
+
+  it('hands out fresh objects that share nothing with the constants', () => {
+    const a = defaultAppData();
+    const b = defaultAppData();
+
+    expect(a).not.toBe(b);
+    expect(a.settings).not.toBe(DEFAULT_SETTINGS);
+    expect(a.history).not.toBe(EMPTY_HISTORY);
+    expect(a.history.used).not.toBe(b.history.used);
+    expect(a.alarm.time).not.toBe(b.alarm.time);
+  });
+});
+
+describe('sanitizeAppData', () => {
+  const stored = {
+    version: APP_DATA_VERSION,
+    settings: { ...DEFAULT_SETTINGS, module: 'normal', snoozeTimeMin: 5 },
+    alarm: { time: { hours: 6, minutes: 45 }, enabled: true, triggerAt: 1_800_000_000_000 },
+    history: { used: { '06:45': 3, '07:00': 1 }, favorites: ['06:45'] },
+    blubbelsHighScore: 1234,
+  };
+
+  it('returns the defaults for anything that is not an object', () => {
+    for (const input of GARBAGE) {
+      expect(sanitizeAppData(input)).toEqual(defaultAppData());
+    }
+  });
+
+  it('keeps valid data as it is', () => {
+    expect(sanitizeAppData(stored)).toEqual(stored);
+  });
+
+  it('survives a JSON round trip', () => {
+    expect(sanitizeAppData(JSON.parse(JSON.stringify(stored)))).toEqual(stored);
+  });
+
+  it('sanitises the settings', () => {
+    const data = sanitizeAppData({ ...stored, settings: { snoozeTimeMin: 999 } });
+
+    expect(data.settings).toEqual({ ...DEFAULT_SETTINGS, snoozeTimeMin: 60 });
+  });
+
+  it('accepts any version and writes the current one', () => {
+    expect(sanitizeAppData({ ...stored, version: 0 }).version).toBe(APP_DATA_VERSION);
+    expect(sanitizeAppData({ ...stored, version: 'two' }).version).toBe(APP_DATA_VERSION);
+  });
+
+  describe('alarm', () => {
+    function alarmOf(alarm: unknown) {
+      return sanitizeAppData({ ...stored, alarm }).alarm;
+    }
+
+    it('falls back to 07:00 switched off', () => {
+      for (const alarm of GARBAGE) {
+        expect(alarmOf(alarm)).toEqual({
+          time: { hours: 7, minutes: 0 },
+          enabled: false,
+          triggerAt: null,
+        });
+      }
+    });
+
+    it('clamps and rounds the time', () => {
+      expect(alarmOf({ time: { hours: 25, minutes: -3 }, enabled: false }).time).toEqual({
+        hours: 23,
+        minutes: 0,
+      });
+      expect(alarmOf({ time: { hours: 6.4, minutes: 59.9 }, enabled: false }).time).toEqual({
+        hours: 6,
+        minutes: 59,
+      });
+    });
+
+    it('fills in a missing or broken part of the time', () => {
+      expect(alarmOf({ time: { hours: 6 } }).time).toEqual({ hours: 6, minutes: 0 });
+      expect(alarmOf({ time: { hours: 'six', minutes: 15 } }).time).toEqual({
+        hours: 7,
+        minutes: 15,
+      });
+    });
+
+    it('only keeps a trigger time while the alarm is on', () => {
+      expect(alarmOf({ ...stored.alarm, enabled: false }).triggerAt).toBeNull();
+      expect(alarmOf({ ...stored.alarm, enabled: 'true' })).toMatchObject({
+        enabled: false,
+        triggerAt: null,
+      });
+    });
+
+    it('drops a broken trigger time but keeps the alarm on', () => {
+      for (const triggerAt of [undefined, 'soon', Number.NaN, -5, {}]) {
+        expect(alarmOf({ ...stored.alarm, triggerAt })).toMatchObject({
+          enabled: true,
+          triggerAt: null,
+        });
+      }
+    });
+
+    it('rounds the trigger time to whole milliseconds', () => {
+      expect(alarmOf({ ...stored.alarm, triggerAt: 1000.4 }).triggerAt).toBe(1000);
+    });
+  });
+
+  describe('history', () => {
+    function historyOf(history: unknown) {
+      return sanitizeAppData({ ...stored, history }).history;
+    }
+
+    it('falls back to an empty history', () => {
+      for (const history of GARBAGE) {
+        expect(historyOf(history)).toEqual(EMPTY_HISTORY);
+      }
+    });
+
+    it('keeps only well formed times with positive counts', () => {
+      const used = {
+        '07:00': 2,
+        '06:30': 1.6,
+        '7:15': 4,
+        '24:00': 1,
+        '08:00': 0,
+        '09:00': -2,
+        '10:00': 'many',
+        '11:00': Number.NaN,
+        toString: 3,
+      };
+
+      expect(historyOf({ used, favorites: [] }).used).toEqual({ '07:00': 2, '06:30': 2 });
+    });
+
+    it('keeps only well formed favourites, once each', () => {
+      const favorites = ['07:00', '07:00', 'late', 7, null, '06:30', '23:60'];
+
+      expect(historyOf({ used: {}, favorites }).favorites).toEqual(['07:00', '06:30']);
+    });
+
+    it('copes with lists of the wrong type', () => {
+      expect(historyOf({ used: ['07:00'], favorites: { '07:00': 1 } })).toEqual(EMPTY_HISTORY);
+    });
+  });
+
+  describe('blubbelsHighScore', () => {
+    function scoreOf(blubbelsHighScore: unknown) {
+      return sanitizeAppData({ ...stored, blubbelsHighScore }).blubbelsHighScore;
+    }
+
+    it('keeps a whole, non-negative score', () => {
+      expect(scoreOf(880)).toBe(880);
+      expect(scoreOf(880.7)).toBe(881);
+    });
+
+    it('falls back to zero', () => {
+      for (const score of [-10, 'lots', Number.NaN, null, undefined]) {
+        expect(scoreOf(score)).toBe(0);
+      }
+    });
+  });
+
+  it('never throws, even on objects that throw when read', () => {
+    const hostile = new Proxy(
+      {},
+      {
+        get() {
+          throw new Error('boom');
+        },
+      },
+    );
+
+    expect(sanitizeAppData(hostile)).toEqual(defaultAppData());
+    expect(sanitizeSettings(hostile)).toEqual(DEFAULT_SETTINGS);
+  });
+});
