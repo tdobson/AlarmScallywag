@@ -14,12 +14,16 @@ interface SettingsLinkProps {
   testID?: string;
 }
 
+/** The arrow drawn after a link, left out of its spoken name ("greater than"). */
+const ARROW = /\s*>$/;
+
 /** "Previous alarms >" and "<Type> alarm >": raised grey text, vertically centred. */
 export function SettingsLink({ label, onPress, scale, style, testID }: SettingsLinkProps) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
+      accessibilityLabel={label.replace(ARROW, '')}
       testID={testID}
       style={[styles.link, style]}
     >

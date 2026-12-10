@@ -1,29 +1,46 @@
 /**
- * @fileoverview MotionSource on the web. expo-sensors' Accelerometer on the web reports device
- * orientation angles rather than acceleration, so this uses DeviceMotion's
- * accelerationIncludingGravity (m/s^2) and converts it to milli-g, matching the native readings.
- * Browsers send motion events at their own rate (often 60 a second), so samples are thinned to
- * one per intervalMs: the Movement alarm compares consecutive samples, and closer samples would
- * make it less sensitive. Desktop browsers have no motion sensor: isAvailable() resolves false.
+ * @fileoverview MotionSource on the web: the browser's 'devicemotion' event, read directly.
+ * expo-sensors is not used here: its web Accelerometer reports orientation angles, and its web
+ * DeviceMotion has no addListener, so subscribing through it throws. accelerationIncludingGravity
+ * (m/s^2) is converted to milli-g, matching the native readings. Browsers send motion events at
+ * their own rate (often 60 a second), so samples are thinned to one per intervalMs: the Movement
+ * alarm compares consecutive samples, and closer samples would make it less sensitive.
+ * Desktop browsers have no motion sensor (some send events with null axes), and iOS Safari sends
+ * nothing until the user grants motion access: in both cases no reading arrives within
+ * AVAILABILITY_TIMEOUT_MS and isAvailable() resolves false, so the Ring screen offers Stop.
  */
-import { DeviceMotion, type DeviceMotionMeasurement } from 'expo-sensors';
-
 import type { MotionSource } from '@/types/platform.types';
 
 /** Standard gravity in m/s^2. */
 const STANDARD_GRAVITY = 9.80665;
+const EVENT = 'devicemotion';
+/** How long to wait for a first reading with data before calling the sensor missing. */
+const AVAILABILITY_TIMEOUT_MS = 1000;
 
 export function metresPerSecondSquaredToMilliG(value: number): number {
   return Math.round((value / STANDARD_GRAVITY) * 1000);
 }
 
+/** The part of `window` this needs; null where there is no window. */
+export type MotionEventTarget = Pick<Window, 'addEventListener' | 'removeEventListener'> | null;
+
 type Listener = (x: number, y: number, z: number) => void;
+type Axes = { x: number; y: number; z: number };
+
+function readAxes(event: Event): Axes | null {
+  const a = (event as Partial<DeviceMotionEvent>).accelerationIncludingGravity;
+  // Browsers without a sensor send null axes.
+  if (!a || typeof a.x !== 'number' || typeof a.y !== 'number' || typeof a.z !== 'number') {
+    return null;
+  }
+  return { x: a.x, y: a.y, z: a.z };
+}
 
 function forwardEvery(intervalMs: number, now: () => number, listener: Listener) {
   let last = Number.NEGATIVE_INFINITY;
-  return ({ accelerationIncludingGravity: a }: DeviceMotionMeasurement) => {
-    // Browsers may send null axes (no sensor), despite the type.
-    if (!a || typeof a.x !== 'number' || typeof a.y !== 'number' || typeof a.z !== 'number') {
+  return (event: Event) => {
+    const a = readAxes(event);
+    if (a === null) {
       return;
     }
     const time = now();
@@ -39,26 +56,52 @@ function forwardEvery(intervalMs: number, now: () => number, listener: Listener)
   };
 }
 
+function waitForReading(target: NonNullable<MotionEventTarget>): Promise<boolean> {
+  return new Promise((resolve) => {
+    const finish = (available: boolean) => {
+      clearTimeout(timer);
+      target.removeEventListener(EVENT, onMotion);
+      resolve(available);
+    };
+    const onMotion = (event: Event) => {
+      if (readAxes(event) !== null) {
+        finish(true);
+      }
+    };
+    const timer = setTimeout(() => finish(false), AVAILABILITY_TIMEOUT_MS);
+    target.addEventListener(EVENT, onMotion);
+  });
+}
+
+function defaultTarget(): MotionEventTarget {
+  if (typeof window === 'undefined' || typeof DeviceMotionEvent === 'undefined') {
+    return null;
+  }
+  return window;
+}
+
 export function createDeviceMotionSource(
-  sensor: Pick<typeof DeviceMotion, 'isAvailableAsync' | 'addListener'> = DeviceMotion,
+  target: MotionEventTarget = defaultTarget(),
   now: () => number = () => Date.now(),
 ): MotionSource {
   return {
     async isAvailable() {
+      if (target === null) {
+        return false;
+      }
       try {
-        return await sensor.isAvailableAsync();
+        return await waitForReading(target);
       } catch {
         return false;
       }
     },
     subscribe(intervalMs, listener) {
-      try {
-        const subscription = sensor.addListener(forwardEvery(intervalMs, now, listener));
-        return () => subscription.remove();
-      } catch (error) {
-        console.warn('EvilAlarm: no motion sensor', error);
+      if (target === null) {
         return () => {};
       }
+      const onMotion = forwardEvery(intervalMs, now, listener);
+      target.addEventListener(EVENT, onMotion);
+      return () => target.removeEventListener(EVENT, onMotion);
     },
   };
 }

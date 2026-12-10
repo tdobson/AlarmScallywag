@@ -29,6 +29,8 @@ describe('WakedoBack', () => {
     expect(screen.getByText('Until alarm:\n9 hours 36 minutes')).toBeTruthy();
     expect(screen.getByText('Previous alarms >')).toBeTruthy();
     expect(screen.getByText('Blubbels alarm >')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Previous alarms' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Blubbels alarm' })).toBeTruthy();
   });
 
   it('hides the time left while the alarm is off', () => {

@@ -1,8 +1,8 @@
 /**
  * @fileoverview Which sound the alarm plays: EvilAlarm's own, or the phone's alarm tone (Android).
  */
-import { StyleSheet } from 'react-native';
 import { RadioButton } from 'react-native-paper';
+import { RadioRow } from '@/components/ui/RadioRow';
 import type { AlarmSoundId } from '@/types/alarm.types';
 
 export interface SoundChoiceProps {
@@ -31,14 +31,13 @@ export function SoundChoice({ value, systemAvailable, onChange }: SoundChoicePro
       {SOUNDS.map((sound) => {
         const disabled = sound.id === 'system' && !systemAvailable;
         return (
-          <RadioButton.Item
+          <RadioRow
             key={sound.id}
             value={sound.id}
-            label={disabled ? `${sound.label} (Android only)` : sound.label}
+            title={disabled ? `${sound.label} (Android only)` : sound.label}
+            checked={sound.id === value}
+            onPress={() => onChange(sound.id)}
             disabled={disabled}
-            mode="android"
-            position="leading"
-            labelStyle={styles.label}
             testID={`sound-${sound.id}`}
           />
         );
@@ -46,7 +45,3 @@ export function SoundChoice({ value, systemAvailable, onChange }: SoundChoicePro
     </RadioButton.Group>
   );
 }
-
-const styles = StyleSheet.create({
-  label: { textAlign: 'left' },
-});

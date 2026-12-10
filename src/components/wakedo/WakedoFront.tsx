@@ -93,6 +93,8 @@ export function WakedoFront({ now, alarm, onFlip, testID }: WakedoFrontProps) {
       onLayout={onLayout}
       onPress={onFlip}
       accessible={false}
+      // Not a Tab stop of its own: the bell button flips the card for keyboards.
+      tabIndex={-1}
       testID={testID}
     >
       <Face now={now} alarm={alarm} onFlip={onFlip} size={size} />

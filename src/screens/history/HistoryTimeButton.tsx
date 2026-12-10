@@ -19,29 +19,36 @@ const ACTIONS = [{ name: 'longpress', label: 'Remove' }];
 
 export function HistoryTimeButton({ item, list, onSelect, onRemove }: HistoryTimeButtonProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  // As in HomeMenu: a Paper Menu that mounts closed runs a hide animation that steals focus and
+  // can swallow an opening, so there is none until the first opening and a fresh one after that.
+  const [opening, setOpening] = useState(0);
+  const openMenu = () => {
+    setOpening((count) => count + 1);
+    setMenuOpen(true);
+  };
   const testID = `history-${list}-${item.key}`;
-  return (
-    <Menu
-      visible={menuOpen}
-      onDismiss={() => setMenuOpen(false)}
-      anchor={
-        <Button
-          mode="contained-tonal"
-          onPress={() => onSelect(item)}
-          onLongPress={() => setMenuOpen(true)}
-          delayLongPress={500}
-          style={styles.button}
-          contentStyle={styles.content}
-          labelStyle={styles.label}
-          accessibilityHint="Sets the alarm to this time. Long press to remove it."
-          accessibilityActions={ACTIONS}
-          onAccessibilityAction={() => setMenuOpen(true)}
-          testID={testID}
-        >
-          {item.key}
-        </Button>
-      }
+  const button = (
+    <Button
+      mode="contained-tonal"
+      onPress={() => onSelect(item)}
+      onLongPress={openMenu}
+      delayLongPress={500}
+      style={styles.button}
+      contentStyle={styles.content}
+      labelStyle={styles.label}
+      accessibilityHint="Sets the alarm to this time. Long press to remove it."
+      accessibilityActions={ACTIONS}
+      onAccessibilityAction={openMenu}
+      testID={testID}
     >
+      {item.key}
+    </Button>
+  );
+  if (opening === 0) {
+    return button;
+  }
+  return (
+    <Menu key={opening} visible={menuOpen} onDismiss={() => setMenuOpen(false)} anchor={button}>
       <Menu.Item
         leadingIcon="delete-outline"
         title="Remove"

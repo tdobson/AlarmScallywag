@@ -42,6 +42,7 @@ export function BlubbelsBody({ session, threshold, send, close, gameOptions }: B
         onActivity={() => send({ type: 'activity' })}
         onGameOver={(score) => send({ type: 'gameOver', score })}
         onGameOverContinue={() => (dismissed ? close() : send({ type: 'ackGameOver' }))}
+        style={styles.game}
         testID="ring-blubbels"
         {...gameOptions}
       />
@@ -51,4 +52,6 @@ export function BlubbelsBody({ session, threshold, send, close, gameOptions }: B
 
 const styles = StyleSheet.create({
   body: { flex: 1, alignSelf: 'stretch', padding: 8 },
+  // Score bar straight under the header: centred, a tall phone left a wide gap above the board.
+  game: { justifyContent: 'flex-start' },
 });

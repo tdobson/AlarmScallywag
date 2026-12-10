@@ -105,3 +105,11 @@ These are deliberate, so do not "fix" them back:
 - Known differences: the default alarm type is Blubbels (the original defaulted to Normal). The
   alarm is one-shot as before, but Normal also gives up after the timeout. Popped bubbles get a short pop effect (new). Bubbles that fall through two gaps in one
   move animate the full distance (the original snapped part of the way).
+- Blubbels screen: the score is a bar above the board ("Score: N" with Best or Need), not the
+  on-board badge (BlubbelsBoard still draws that with `showScore`). A touch on the points badge
+  confirms the selection even where the badge covers another bubble; mouse clicks stay strict.
+  The game-over message waits until the last move has landed (onGameOver still fires at once).
+  Growing bubbles are small glossy copies; the original kept the gradient on the full cell.
+- Leaving the app while it rings (Home, the power button) counts as inactivity at once: a paused
+  or quietened ring comes straight back at full volume, because Android stops the JS tick and the
+  sensors in the background (the original's timer kept running).

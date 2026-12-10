@@ -17,9 +17,10 @@ export interface HomeMenuProps {
 export function HomeMenu({ onPlay, onTestAlarm, onSettings, onAbout }: HomeMenuProps) {
   const [open, setOpen] = useState(false);
   // Paper's Menu runs a hide animation when it mounts closed, and when that ends it unmounts the
-  // menu even if it was opened in the meantime. A tap in the first ~200 ms after Home appears then
-  // leaves the menu "open" but invisible, and every later tap does nothing. A fresh Menu for each
-  // opening (mounted already visible) avoids that.
+  // menu even if it was opened in the meantime, and moves focus to the anchor (on the web, focus
+  // jumps to this button as soon as Home loads). So there is no Menu until the first opening, and
+  // a fresh one (mounted already visible) for each opening after that. A Menu that has been open
+  // stays mounted once closed, so its hide animation can hand focus back to the button.
   const [opening, setOpening] = useState(0);
   const openMenu = () => {
     setOpening((count) => count + 1);
@@ -29,23 +30,27 @@ export function HomeMenu({ onPlay, onTestAlarm, onSettings, onAbout }: HomeMenuP
     setOpen(false);
     action();
   };
+  const button = (
+    <IconButton
+      icon="dots-vertical"
+      iconColor={WAKEDO_COLORS.label}
+      size={22}
+      style={styles.button}
+      onPress={openMenu}
+      accessibilityLabel="More options"
+      testID="home-menu"
+    />
+  );
+  if (opening === 0) {
+    return button;
+  }
   return (
     <Menu
       key={opening}
       visible={open}
       onDismiss={() => setOpen(false)}
       anchorPosition="bottom"
-      anchor={
-        <IconButton
-          icon="dots-vertical"
-          iconColor={WAKEDO_COLORS.label}
-          size={22}
-          style={styles.button}
-          onPress={openMenu}
-          accessibilityLabel="More options"
-          testID="home-menu"
-        />
-      }
+      anchor={button}
     >
       <Menu.Item
         leadingIcon="gamepad-variant-outline"

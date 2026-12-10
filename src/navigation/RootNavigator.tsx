@@ -18,7 +18,12 @@ import { linking, navigationTheme, SCREEN_TITLES } from './navigation-theme';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
-const RING_OPTIONS = { headerShown: false, gestureEnabled: false, animation: 'fade' } as const;
+const RING_OPTIONS = {
+  headerShown: false,
+  gestureEnabled: false,
+  animation: 'fade',
+  title: SCREEN_TITLES.Ring,
+} as const;
 
 function appScreens() {
   return (

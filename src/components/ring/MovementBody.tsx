@@ -91,7 +91,7 @@ export function MovementBody(props: MovementBodyProps) {
         Keep moving!
       </Text>
       <Text variant="bodyLarge" style={styles.text}>
-        Moving the phone turns the alarm down. Keep still and it gets loud again.
+        Moving the phone quietens the alarm. Keep still and it gets loud again.
         {chargerStops ? ' Plugging in the charger turns it off.' : ''}
       </Text>
       <MovementMeter level={motion.level} threshold={threshold} />

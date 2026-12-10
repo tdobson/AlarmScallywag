@@ -1,7 +1,9 @@
 /**
- * @fileoverview A setting that is on or off. Tapping anywhere on the row toggles it.
+ * @fileoverview A setting that is on or off. Tapping anywhere on the row toggles it. The row is
+ * the switch for screen readers and the keyboard; the Switch drawn in it only shows the state.
  */
 import { Switch } from 'react-native-paper';
+import { A11yHidden } from './A11yHidden';
 import { SettingRow } from './SettingRow';
 
 export interface SwitchRowProps {
@@ -18,14 +20,16 @@ export function SwitchRow({ title, description, value, onValueChange, testID }: 
       title={title}
       description={description}
       onPress={() => onValueChange(!value)}
+      checked={value}
       testID={testID}
     >
-      <Switch
-        value={value}
-        onValueChange={onValueChange}
-        accessibilityLabel={title}
-        testID={testID === undefined ? undefined : `${testID}-switch`}
-      />
+      <A11yHidden>
+        <Switch
+          value={value}
+          onValueChange={onValueChange}
+          testID={testID === undefined ? undefined : `${testID}-switch`}
+        />
+      </A11yHidden>
     </SettingRow>
   );
 }

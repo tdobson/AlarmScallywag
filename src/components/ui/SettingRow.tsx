@@ -1,6 +1,7 @@
 /**
  * @fileoverview One setting: a title, an optional line of explanation, and its control. Narrow
- * screens put the control under the text so long labels keep their room.
+ * screens put the control under the text so long labels keep their room (a switch is narrow and
+ * stays beside it). A row with `checked` is a switch: the row carries the role and the state.
  */
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -14,6 +15,8 @@ export interface SettingRowProps {
   /** Makes the whole row pressable (a switch row toggles, a link row opens). */
   onPress?: () => void;
   disabled?: boolean;
+  /** Makes the row a switch in this state (SwitchRow). */
+  checked?: boolean;
   testID?: string;
 }
 
@@ -26,11 +29,13 @@ export function SettingRow({
   children,
   onPress,
   disabled = false,
+  checked,
   testID,
 }: SettingRowProps) {
   const theme = useTheme();
   const { width } = useWindowDimensions();
-  const stacked = width < STACK_BELOW;
+  const isSwitch = checked !== undefined;
+  const stacked = width < STACK_BELOW && !isSwitch;
   const content = (
     <>
       <View style={styles.text}>
@@ -64,8 +69,9 @@ export function SettingRow({
       ]}
       onPress={onPress}
       disabled={disabled}
-      accessibilityRole="button"
-      accessibilityState={{ disabled }}
+      accessibilityRole={isSwitch ? 'switch' : 'button'}
+      accessibilityState={{ disabled, checked }}
+      aria-checked={checked}
       testID={testID}
     >
       {content}

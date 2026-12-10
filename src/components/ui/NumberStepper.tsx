@@ -1,10 +1,19 @@
 /**
  * @fileoverview A whole-number field with minus and plus buttons, like the original's QSpinBox.
  * The number can also be typed: it is clamped into the range when editing ends, and anything that
- * is not a number puts the old value back. Screen readers get an adjustable control.
+ * is not a number puts the old value back. Screen readers get an adjustable control; on the web,
+ * where that maps to an empty ARIA slider that hides its children, a labelled group of the two
+ * buttons and the field instead.
  */
 import { useEffect, useState } from 'react';
-import { type AccessibilityActionEvent, StyleSheet, TextInput, View } from 'react-native';
+import {
+  type AccessibilityActionEvent,
+  Platform,
+  StyleSheet,
+  TextInput,
+  View,
+  type ViewProps,
+} from 'react-native';
 import { IconButton, Text, useTheme } from 'react-native-paper';
 import { parseNumberInput, type StepperRange, stepValue } from './number-input';
 
@@ -25,7 +34,9 @@ function inputWidth(range: StepperRange): number {
   return 20 + digits * 11;
 }
 
-const ACTIONS = [{ name: 'increment' }, { name: 'decrement' }] as const;
+const ACTIONS = [{ name: 'increment' }, { name: 'decrement' }];
+/** Gives 40 px buttons (the icon plus Paper's padding), a comfortable touch target. */
+const ICON_SIZE = 24;
 
 export function NumberStepper({
   value,
@@ -54,26 +65,28 @@ export function NumberStepper({
   const onAction = (event: AccessibilityActionEvent) => {
     change(stepValue(value, event.nativeEvent.actionName === 'increment' ? 1 : -1, range));
   };
+  const a11y: ViewProps =
+    Platform.OS === 'web'
+      ? { role: 'group', 'aria-label': accessibilityLabel }
+      : {
+          accessible: true,
+          accessibilityRole: 'adjustable',
+          accessibilityLabel,
+          accessibilityValue: {
+            min: range.min,
+            max: range.max,
+            now: value,
+            text: unit ? `${value} ${unit}` : undefined,
+          },
+          accessibilityActions: ACTIONS,
+          onAccessibilityAction: onAction,
+        };
 
   return (
-    <View
-      style={styles.row}
-      accessible
-      accessibilityRole="adjustable"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityValue={{
-        min: range.min,
-        max: range.max,
-        now: value,
-        text: unit ? `${value} ${unit}` : undefined,
-      }}
-      accessibilityActions={ACTIONS}
-      onAccessibilityAction={onAction}
-      testID={testID}
-    >
+    <View style={styles.row} {...a11y} testID={testID}>
       <IconButton
         icon="minus"
-        size={18}
+        size={ICON_SIZE}
         mode="contained-tonal"
         disabled={value <= range.min}
         onPress={() => change(stepValue(value, -1, range))}
@@ -107,7 +120,7 @@ export function NumberStepper({
       ) : null}
       <IconButton
         icon="plus"
-        size={18}
+        size={ICON_SIZE}
         mode="contained-tonal"
         disabled={value >= range.max}
         onPress={() => change(stepValue(value, 1, range))}

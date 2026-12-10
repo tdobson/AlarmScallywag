@@ -59,7 +59,7 @@ function MovementSettings({ settings, update }: SectionProps) {
       <MotionReadout reading={reading} threshold={settings.movementThreshold} />
       <StepperRow
         title="Restart alarm if the phone is still for"
-        description="Moving the phone pauses the alarm. Keep it still this long and it is back."
+        description="Moving the phone quietens the alarm. Keep it still this long and it is back."
         value={settings.inactivityTimeoutSec}
         range={SETTING_RANGES.inactivityTimeoutSec}
         onChange={(inactivityTimeoutSec) => update({ inactivityTimeoutSec })}
@@ -103,7 +103,7 @@ export default function AlarmTypeScreen() {
   const update = actions.updateSettings;
   return (
     <ScreenScroll testID="alarm-type-screen">
-      <List.Section title="Alarm type">
+      <List.Section>
         <ModuleChoice value={settings.module} onChange={(module) => update({ module })} />
       </List.Section>
       <Divider />
@@ -112,7 +112,11 @@ export default function AlarmTypeScreen() {
       <List.Section title="Every alarm type">
         <StepperRow
           title="Completely shut down alarm after"
-          description="If it is still ringing by then, the alarm gives up and shows a Stop button."
+          description={
+            settings.module === 'normal'
+              ? 'If it is still ringing by then, the alarm goes quiet.'
+              : 'If it is still ringing by then, the alarm goes quiet and shows a Stop button.'
+          }
           value={settings.alarmTimeoutMin}
           range={SETTING_RANGES.alarmTimeoutMin}
           onChange={(alarmTimeoutMin) => update({ alarmTimeoutMin })}

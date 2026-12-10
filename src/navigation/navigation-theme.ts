@@ -41,4 +41,6 @@ export const SCREEN_TITLES = {
   History: 'Previous alarms',
   About: 'About EvilAlarm',
   Play: 'Blubbels',
+  /** Also the browser tab's title while it rings, so it stands out among other tabs. */
+  Ring: 'Alarm! EvilAlarm',
 } as const;

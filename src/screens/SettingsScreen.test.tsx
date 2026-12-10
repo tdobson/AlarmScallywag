@@ -80,6 +80,11 @@ describe('SettingsScreen', () => {
     fireEvent.press(screen.getByTestId('permission-notifications'));
     expect(state.requestPermissions).toHaveBeenCalledTimes(1);
     expect(screen.getByText('Alarms with the tab closed')).toBeOnTheScreen();
+    expect(screen.getByTestId('permission-notifications-status')).toHaveTextContent('Off');
+    // Nothing the user can do about it, so it is not shown as a red "Off".
+    expect(screen.getByTestId('permission-backgroundAlarms-status')).toHaveTextContent(
+      'Not in browsers',
+    );
   });
 
   it('has no permissions section where none are needed', () => {

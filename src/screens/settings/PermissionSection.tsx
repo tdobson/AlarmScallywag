@@ -12,16 +12,26 @@ export interface PermissionSectionProps {
   onFix: (fix: PermissionFix) => void;
 }
 
+/** Off with no way to turn it on: only the web's "Alarms with the tab closed". */
+function unfixable(row: PermissionRow): boolean {
+  return row.granted === false && row.fix === null;
+}
+
 function statusText(row: PermissionRow): string {
   if (row.granted === null) {
     return 'Open';
+  }
+  if (unfixable(row)) {
+    return 'Not in browsers';
   }
   return row.granted ? 'Allowed' : 'Off';
 }
 
 function Status({ row }: { row: PermissionRow }) {
   const theme = useTheme();
-  const color = row.granted === false ? WAKEDO_COLORS.alarmRed : theme.colors.onSurfaceVariant;
+  // Red only for what the user can fix.
+  const warn = row.granted === false && !unfixable(row);
+  const color = warn ? WAKEDO_COLORS.alarmRed : theme.colors.onSurfaceVariant;
   return (
     <Text variant="labelLarge" style={{ color }} testID={`permission-${row.id}-status`}>
       {statusText(row)}
