@@ -1,0 +1,59 @@
+package net.tdobson.evilalarm.alarm
+
+import android.content.Context
+
+/**
+ * Sound, vibration and volume of a ring, following backend.cpp: play() starts the sound and the
+ * vibrator, pause() stops both, and the volume is the ring's volume on a maxed-out alarm stream.
+ * If no sound can be played at all, it vibrates instead (backend.cpp did the same on audio
+ * errors). Main thread only.
+ */
+internal class RingOutput(context: Context) {
+  private val player = AlarmPlayer(context)
+  private val vibrator = AlarmVibrator(context)
+  private val booster = AlarmVolumeBooster(context)
+  private val focus = AlarmAudioFocus(context)
+  private var soundWorks = true
+  private var playing = false
+  private var wantsVibration = false
+
+  /** Starts (or restarts) ringing at the requested volume. */
+  fun start(request: RingRequest) {
+    booster.start()
+    focus.acquire()
+    soundWorks = player.start(request.sound, request.volume)
+    playing = true
+    wantsVibration = request.vibrate || !soundWorks
+    vibrator.stop()
+    applyVibration()
+  }
+
+  /** Pause or resume, change the volume, switch vibration on or off. */
+  fun update(playing: Boolean, volume: Double, vibrate: Boolean) {
+    player.setVolume(volume)
+    if (playing != this.playing) {
+      if (playing) player.resume() else player.pause()
+      this.playing = playing
+    }
+    wantsVibration = vibrate || !soundWorks
+    applyVibration()
+  }
+
+  fun release() {
+    player.release()
+    vibrator.stop()
+    focus.release()
+    booster.stop()
+    playing = false
+  }
+
+  /** Starts the pattern from the top when it should be on and is not (JS relies on that). */
+  private fun applyVibration() {
+    val shouldVibrate = playing && wantsVibration
+    if (shouldVibrate && !vibrator.active) {
+      vibrator.start()
+    } else if (!shouldVibrate) {
+      vibrator.stop()
+    }
+  }
+}

@@ -4,15 +4,15 @@ plugins {
 }
 
 group = 'net.tdobson.evilalarm.alarm'
-version = '0.1.0'
+version = '1.0.0'
 
 android {
   namespace "net.tdobson.evilalarm.alarm"
   defaultConfig {
     versionCode 1
-    versionName "0.1.0"
+    versionName "1.0.0"
   }
-  lintOptions {
+  lint {
     abortOnError false
   }
 }
