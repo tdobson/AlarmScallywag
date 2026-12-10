@@ -27,7 +27,7 @@ can stop it).
 | `assets/`                                                          | App icons, the Wakedo images (from `legacy/maemo/qml`), the alarm sound.                                                                                                           |
 | `e2e/`                                                             | Playwright smoke tests against the web export.                                                                                                                                     |
 | `scripts/low`                                                      | Runs a command at the lowest CPU and IO priority.                                                                                                                                  |
-| `scripts/android-compile.sh`                                       | Compiles the Android app on buildhost (see Machine rules).                                                                                                                        |
+| `scripts/android-compile.sh`                                       | Compiles the Android app, locally or on buildhost (see Machine rules).                                                                                                                       |
 
 ## Commands
 
@@ -44,7 +44,7 @@ npm run export:web          # static web build into dist/
 npm run export:android      # JS bundle for Android (proves Metro can bundle it, no SDK needed)
 npm run e2e                 # export web, then Playwright smoke tests
 npx expo-doctor             # dependency and config sanity
-scripts/android-compile.sh  # prebuild + Gradle assembleRelease on buildhost, APK into dist-android/
+scripts/android-compile.sh  # prebuild + Gradle assembleRelease (local), APK into dist-android/
 ```
 
 Add dependencies with `npx expo install <pkg>` so versions match the SDK. Expo SDK 57.
@@ -54,9 +54,11 @@ before trusting memory about an Expo API.
 ## Machine rules
 
 1. Run build tools through `scripts/low` (the npm scripts do). Jest and Playwright use 2 workers.
-2. devbox (where sessions usually run) has 8 GB of RAM and no Android SDK: no emulator and no
-   local Gradle here. Android native code is compiled on buildhost with
-   `scripts/android-compile.sh`, at nice 19. buildhost is a shared desktop: one build at a time.
+2. devbox (where sessions usually run) has 8 GB of RAM and a 2-core CPU. It has an Android SDK for
+   compiling only (`~/Android/Sdk`: platform 36, build-tools 36, NDK 27.1, CMake; no system images):
+   `scripts/android-compile.sh` builds here at nice 19 with a 3 GB Gradle heap. There is not enough
+   RAM for an emulator. Set `ANDROID_BUILD_HOST=buildhost` to build there instead (shared desktop,
+   one build at a time).
 3. Never use raw `adb` or start an emulator (Tim's global rule: the phone is shared with another(
    )tool). A hook blocks it.
 4. EAS builds cost credits. Only when Tim asks, and batch changes into one build. A hook blocks

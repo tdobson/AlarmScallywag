@@ -1,29 +1,56 @@
 #!/bin/sh
-# Compile the Android app on buildhost: devbox has too little RAM for Gradle and no SDK.
-# Everything on the remote side runs at the lowest CPU and IO priority (buildhost is a shared desktop).
+# Compile the Android app (expo prebuild + Gradle). Builds locally when the Android SDK is installed
+# here (~/Android/Sdk with platforms;android-36), otherwise on buildhost. Always at low priority.
 #
 # Usage: scripts/android-compile.sh [gradle-task]     default: assembleRelease
-# Env:   ANDROID_BUILD_HOST (default buildhost), ANDROID_BUILD_DIR (default .cache/evilalarm-android-build)
-#        ANDROID_ABIS (default arm64-v8a; use "arm64-v8a,x86_64" for emulators)
-# Output: dist-android/evilalarm-<task>.apk and the Gradle log in dist-android/gradle.log
+# Env:   ANDROID_BUILD_HOST  set (e.g. buildhost) to force a remote build
+#        ANDROID_ABIS        default arm64-v8a (Tim's phone); "arm64-v8a,x86_64" for emulators
+#        GRADLE_XMX          default 3g locally, 4g remote
+# Output: dist-android/evilalarm-<variant>.apk, full log in dist-android/gradle.log
 set -eu
-HOST=${ANDROID_BUILD_HOST:-buildhost}
-DEST=${ANDROID_BUILD_DIR:-.cache/evilalarm-android-build}
 TASK=${1:-assembleRelease}
 ABIS=${ANDROID_ABIS:-arm64-v8a}
 LOW="nice -n 19 ionice -c 2 -n 7"
+SDK=${ANDROID_HOME:-$HOME/Android/Sdk}
 cd "$(dirname "$0")/.."
 mkdir -p dist-android
+VARIANT=$(echo "$TASK" | sed 's/^assemble//' | tr 'A-Z' 'a-z')
 
-echo "== syncing to $HOST:$DEST"
+report_failure() {
+  echo "== FAILED (exit $1). Errors:"
+  grep -E "^e: |error:|FAILURE|What went wrong" -A3 dist-android/gradle.log | head -60
+  exit "$1"
+}
+
+if [ -z "${ANDROID_BUILD_HOST:-}" ] && [ -d "$SDK/platforms/android-36" ]; then
+  echo "== local build in $(pwd) (gradle $TASK, ABIs $ABIS)"
+  export ANDROID_HOME="$SDK" ANDROID_SDK_ROOT="$SDK" NODE_ENV=production
+  [ -d /usr/lib/jvm/java-17-openjdk-amd64 ] && export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+  set +e
+  {
+    $LOW npx expo prebuild --platform android --clean --no-install &&
+    cd android &&
+    $LOW ./gradlew "$TASK" --no-daemon --max-workers=2 -PreactNativeArchitectures="$ABIS" \
+      -Dorg.gradle.jvmargs="-Xmx${GRADLE_XMX:-3g} -XX:MaxMetaspaceSize=768m" --console=plain
+  } > dist-android/gradle.log 2>&1
+  STATUS=$?
+  set -e
+  tail -n 30 dist-android/gradle.log
+  [ $STATUS -ne 0 ] && report_failure $STATUS
+  APK="android/app/build/outputs/apk/$VARIANT/app-$VARIANT.apk"
+  [ -f "$APK" ] && cp "$APK" "dist-android/evilalarm-$VARIANT.apk" && echo "== APK: dist-android/evilalarm-$VARIANT.apk"
+  exit 0
+fi
+
+HOST=${ANDROID_BUILD_HOST:-buildhost}
+DEST=${ANDROID_BUILD_DIR:-.cache/evilalarm-android-build}
+echo "== remote build on $HOST:$DEST (no local SDK or ANDROID_BUILD_HOST set)"
 ssh "$HOST" "mkdir -p $DEST"
 rsync -a --delete \
   --exclude node_modules --exclude /android --exclude /ios --exclude /dist --exclude '/dist-*' \
   --exclude .expo --exclude /legacy --exclude .git --exclude test-results --exclude playwright-report \
   --exclude coverage \
   ./ "$HOST:$DEST/"
-
-echo "== installing, prebuilding and running gradle $TASK on $HOST (low priority)"
 set +e
 ssh "$HOST" "set -e; cd $DEST
   export ANDROID_HOME=\$HOME/Android/Sdk ANDROID_SDK_ROOT=\$HOME/Android/Sdk
@@ -32,18 +59,10 @@ ssh "$HOST" "set -e; cd $DEST
   $LOW npx expo prebuild --platform android --clean --no-install
   cd android
   $LOW ./gradlew $TASK --no-daemon --max-workers=4 -PreactNativeArchitectures=$ABIS \
-    -Dorg.gradle.jvmargs='-Xmx4g -XX:MaxMetaspaceSize=1g' --console=plain" > dist-android/gradle.log 2>&1
+    -Dorg.gradle.jvmargs='-Xmx${GRADLE_XMX:-4g} -XX:MaxMetaspaceSize=1g' --console=plain" > dist-android/gradle.log 2>&1
 STATUS=$?
 set -e
-tail -n 40 dist-android/gradle.log
-if [ $STATUS -ne 0 ]; then
-  echo "== FAILED (exit $STATUS). Errors:"
-  grep -E "^e: |error:|FAILURE|What went wrong" -A3 dist-android/gradle.log | head -60
-  exit $STATUS
-fi
-
-VARIANT=$(echo "$TASK" | sed 's/^assemble//' | tr 'A-Z' 'a-z')
-if [ -n "$VARIANT" ] && [ "$VARIANT" != "$TASK" ]; then
-  scp -q "$HOST:$DEST/android/app/build/outputs/apk/$VARIANT/app-$VARIANT.apk" "dist-android/evilalarm-$VARIANT.apk" \
-    && echo "== APK: dist-android/evilalarm-$VARIANT.apk"
-fi
+tail -n 30 dist-android/gradle.log
+[ $STATUS -ne 0 ] && report_failure $STATUS
+scp -q "$HOST:$DEST/android/app/build/outputs/apk/$VARIANT/app-$VARIANT.apk" "dist-android/evilalarm-$VARIANT.apk" \
+  && echo "== APK: dist-android/evilalarm-$VARIANT.apk"
