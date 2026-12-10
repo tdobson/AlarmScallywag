@@ -11,6 +11,7 @@ import {
   canStopWithoutMotion,
   RING_MATCH_SLACK_MS,
   restoredSession,
+  saveNeeded,
   sessionForRing,
   stampEvent,
 } from './useAlarmSessionStore';
@@ -47,11 +48,41 @@ describe('sessionForRing', () => {
     });
   });
 
-  it('keeps a real ring that is still going on, snoozing or given up', () => {
+  it('keeps a real ring that is still going on or given up, so its output is sent again', () => {
+    const event = { kind: 'alarm' as const, startedAt: T0 + MINUTE };
+    const paused: SessionState = { ...ring('blubbels'), playing: false, playingSince: null };
+    expect(sessionForRing(paused, event, settings)).toBe(paused);
+    const gaveUp: SessionState = { ...paused, phase: 'gaveUp' };
+    expect(sessionForRing(gaveUp, event, settings)).toBe(gaveUp);
+  });
+
+  it('follows the vibrator pattern the platform restarted under a sounding ring', () => {
     const event = { kind: 'snooze' as const, startedAt: T0 + MINUTE };
-    expect(sessionForRing(ring('blubbels'), event, settings)).toBeNull();
-    expect(sessionForRing(snoozing(ring('blubbels'), T0 + MINUTE), event, settings)).toBeNull();
-    expect(sessionForRing({ ...ring('blubbels'), phase: 'gaveUp' }, event, settings)).toBeNull();
+    expect(sessionForRing(ring('movement'), event, settings)).toMatchObject({
+      phase: 'ringing',
+      startedAt: T0,
+      playing: true,
+      playingSince: T0 + MINUTE,
+    });
+  });
+
+  it('restarts a snooze when the platform rings it, on the platform clock', () => {
+    const until = T0 + 10 * MINUTE;
+    const event = { kind: 'snooze' as const, startedAt: until + 300 };
+    expect(sessionForRing(snoozing(ring('blubbels'), until), event, settings)).toMatchObject({
+      phase: 'ringing',
+      numSnooze: 1,
+      startedAt: until + 300,
+      playing: true,
+      playingSince: until + 300,
+      snoozeUntil: null,
+    });
+  });
+
+  it('keeps a snooze that the platform rings before it is due', () => {
+    const stored = snoozing(ring('blubbels'), T0 + 10 * MINUTE);
+    const event = { kind: 'alarm' as const, startedAt: T0 + MINUTE };
+    expect(sessionForRing(stored, event, settings)).toBe(stored);
   });
 
   it('replaces a test or a finished session', () => {
@@ -69,9 +100,21 @@ describe('restoredSession', () => {
     expect(restoredSession(stored, ringingAt(T0 + 2 * SECOND), settings, T0)).toBe(stored);
   });
 
-  it('keeps a stored snooze when the snooze has gone off', () => {
+  it('restarts a stored snooze that has gone off, from when the platform rang it', () => {
     const stored = snoozing(ring('blubbels'), T0 + MINUTE);
-    expect(restoredSession(stored, ringingAt(T0 + MINUTE, 'snooze'), settings, T0)).toBe(stored);
+    const ringing = ringingAt(T0 + MINUTE + SECOND, 'snooze');
+    expect(restoredSession(stored, ringing, settings, T0 + 2 * MINUTE)).toMatchObject({
+      module: 'blubbels',
+      phase: 'ringing',
+      numSnooze: 1,
+      startedAt: T0 + MINUTE + SECOND,
+      playingSince: T0 + MINUTE + SECOND,
+    });
+  });
+
+  it('keeps a stored snooze while the original ring is still held (snooze not due)', () => {
+    const stored = snoozing(ring('blubbels'), T0 + 10 * MINUTE);
+    expect(restoredSession(stored, ringingAt(T0), settings, T0 + MINUTE)).toBe(stored);
   });
 
   it('starts afresh when the stored session is older than the ring, finished, or a test', () => {
@@ -122,5 +165,28 @@ describe('Stop without a motion sensor', () => {
   it('leaves everything else to the session rules', () => {
     expect(applyEvent(ring('movement', true), stop, movement, false).dismissReason).toBe('test');
     expect(applyEvent(ring('normal'), stop, settings, null).dismissReason).toBe('stopped');
+  });
+});
+
+describe('saveNeeded', () => {
+  const ringing = ring('movement');
+
+  it('skips the bookkeeping of every accelerometer sample and every tick', () => {
+    const sample: SessionState = {
+      ...ringing,
+      lastMotion: { x: 1, y: 2, z: 3 },
+      lastActiveAt: T0 + 1,
+    };
+    expect(saveNeeded(ringing, sample)).toBe(false);
+    expect(saveNeeded(ringing, { ...ringing, playingSince: T0 + SECOND })).toBe(false);
+  });
+
+  it('saves what a restored session needs', () => {
+    expect(saveNeeded(null, ringing)).toBe(true);
+    expect(saveNeeded(ringing, { ...ringing, volume: 0.9 })).toBe(true);
+    expect(saveNeeded(ringing, { ...ringing, playing: false })).toBe(true);
+    expect(saveNeeded(ringing, snoozing(ringing, T0 + MINUTE))).toBe(true);
+    const over = { ...ringing, gameOver: { score: 1, needed: 2, passed: false } };
+    expect(saveNeeded(ringing, over)).toBe(true);
   });
 });

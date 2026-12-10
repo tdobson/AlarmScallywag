@@ -5,6 +5,7 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, render } from '@testing-library/react-native';
+import { AppState, type AppStateStatus } from 'react-native';
 import { DEFAULT_SETTINGS } from '@/constants/defaults';
 import { startSession } from '@/core/alarm/session';
 import { defaultAppData } from '@/core/alarm/settings';
@@ -101,6 +102,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   jest.useRealTimers();
+  jest.restoreAllMocks();
 });
 
 describe('a Blubbels alarm', () => {
@@ -161,6 +163,25 @@ describe('a Blubbels alarm', () => {
     expect(alarmFinished).toHaveBeenCalledTimes(1);
   });
 
+  it('rings again at once when the app goes to the background after a move', async () => {
+    const listeners: ((state: AppStateStatus) => void)[] = [];
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
+      listeners.push(listener as (state: AppStateStatus) => void);
+      return { remove: jest.fn() };
+    });
+    await mount();
+    act(() => platform.fire({ kind: 'alarm', startedAt: T0 }));
+    act(() => value.send({ type: 'activity' }));
+    expect(lastOutput()?.playing).toBe(false);
+
+    act(() => {
+      for (const listener of listeners) {
+        listener('background');
+      }
+    });
+    expect(lastOutput()).toEqual({ playing: true, volume: 0.8, vibrate: false });
+  });
+
   it('ignores a second report of the same ring, and a new ring while one is going on', async () => {
     await mount();
     act(() => platform.fire({ kind: 'alarm', startedAt: T0 }));
@@ -173,7 +194,7 @@ describe('a Blubbels alarm', () => {
 });
 
 describe('snoozing', () => {
-  it('schedules the snooze, keeps the session when it fires, and rings again at the end', async () => {
+  it('schedules the snooze, keeps the session, and rings again when the snooze fires', async () => {
     await mount();
     act(() => platform.fire({ kind: 'alarm', startedAt: T0 }));
     act(() => value.send({ type: 'snooze' }));
@@ -183,17 +204,32 @@ describe('snoozing', () => {
     expect(platform.scheduleAlarm).toHaveBeenCalledWith(until, 'snooze');
     expect(lastOutput()?.playing).toBe(false);
 
-    await advance(10 * MINUTE - SECOND);
+    await advance(10 * MINUTE - 2 * SECOND);
     expect(session().phase).toBe('snoozing');
     act(() => platform.fire({ kind: 'snooze', startedAt: until }));
-    expect(session().phase).toBe('snoozing');
-
-    await advance(SECOND);
     expect(session()).toMatchObject({ phase: 'ringing', numSnooze: 1, startedAt: until });
+    expect(session().playingSince).toBe(until);
     expect(lastOutput()).toEqual({ playing: true, volume: 0.8, vibrate: false });
-    await flush();
-    expect(platform.getRingingState).toHaveBeenCalled();
+
+    await advance(2 * SECOND);
+    expect(session()).toMatchObject({ phase: 'ringing', startedAt: until, playingSince: until });
     expect(platform.startRinging).not.toHaveBeenCalled();
+  });
+
+  it('rings again on the tick when that comes first, and sends the sound again on the ring', async () => {
+    await mount();
+    act(() => platform.fire({ kind: 'alarm', startedAt: T0 }));
+    act(() => value.send({ type: 'snooze' }));
+    await advance(10 * MINUTE);
+    expect(session()).toMatchObject({ phase: 'ringing', startedAt: T0 + 10 * MINUTE });
+    await flush();
+    expect(platform.startRinging).not.toHaveBeenCalled();
+
+    act(() => value.send({ type: 'activity' }));
+    const calls = platform.updateRinging.mock.calls.length;
+    act(() => platform.fire({ kind: 'snooze', startedAt: T0 + 10 * MINUTE + 300 }));
+    expect(platform.updateRinging.mock.calls.length).toBe(calls + 1);
+    expect(lastOutput()).toEqual({ playing: false, volume: 0.8, vibrate: false });
   });
 
   it('starts the ring itself when the platform is not ringing after a snooze', async () => {

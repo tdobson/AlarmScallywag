@@ -67,6 +67,20 @@ describe('reconcileAlarm', () => {
     });
   });
 
+  it('keeps tonight in the repeated autumn hour (clocks go back 25 October 2026)', () => {
+    // Set at 00:30 BST for 01:30: the second 01:30 (GMT) rings, as daemon.cpp chose.
+    const half = { hours: 1, minutes: 30 };
+    const secondHalfPastOne = Date.UTC(2026, 9, 25, 1, 30);
+    const firstPass = Date.UTC(2026, 9, 25, 0, 35); // 01:35 BST, before the clocks go back
+    const data = appDataWith({ time: half, enabled: true, triggerAt: secondHalfPastOne });
+
+    expect(reconcileAlarm(data, input({ now: firstPass }))).toBeNull();
+    expect(reconcileAlarm(data, input({ now: firstPass, launch: true }))).toEqual({
+      type: 'rescheduleAlarm',
+      triggerAt: secondHalfPastOne,
+    });
+  });
+
   it('gives an alarm that is on without a trigger time one', () => {
     expect(reconcileAlarm(on(null), input())).toEqual({
       type: 'rescheduleAlarm',

@@ -52,20 +52,44 @@ export function applyEvent(
 }
 
 /**
- * The session for a ring the platform reports (onRing), or null to ignore it. A real ring that is
- * still going on (ringing, snoozing or given up) keeps its session: a snooze going off is picked
- * up by the 1 s tick at snoozeUntil. Anything else (no session, a test, a finished one) is
- * replaced by a new session for the current alarm type.
+ * A snooze the platform has started ringing again at `startedAt`: the session restarts from that
+ * moment, so its timeout and the vibrator pattern it expects match the platform's. null when the
+ * session is not snoozing or the snooze is not due yet.
+ */
+function snoozeRung(
+  state: SessionState,
+  startedAt: number | null,
+  settings: AlarmSettings,
+): SessionState | null {
+  const due = state.snoozeUntil !== null && startedAt !== null && startedAt >= state.snoozeUntil;
+  if (state.phase !== 'snoozing' || !due || startedAt === null) {
+    return null;
+  }
+  return reduceSession(state, { type: 'tick', now: startedAt }, settings);
+}
+
+/**
+ * The session for a ring the platform reports (onRing). The caller commits it as fresh, so its
+ * output is pushed again. A real ring that is still going on (ringing,
+ * snoozing or given up) keeps its session, but the platform has just restarted its sound and
+ * vibrator: a due snooze restarts from the ring's startedAt, and a sounding ring follows the
+ * restarted vibrator pattern. Anything else (no session, a test, a finished one) is replaced by
+ * a new session for the current alarm type.
  */
 export function sessionForRing(
   current: SessionState | null,
   event: RingEvent,
   settings: AlarmSettings,
-): SessionState | null {
-  if (current !== null && !current.test && current.phase !== 'dismissed') {
-    return null;
+): SessionState {
+  if (current === null || current.test || current.phase === 'dismissed') {
+    return startSession(settings.module, event.startedAt, { test: false });
   }
-  return startSession(settings.module, event.startedAt, { test: false });
+  const restarted = snoozeRung(current, event.startedAt, settings);
+  if (restarted !== null) {
+    return restarted;
+  }
+  const sounding = current.phase === 'ringing' && current.playing;
+  return sounding ? { ...current, playingSince: event.startedAt } : current;
 }
 
 function belongsToRing(stored: SessionState, ringing: RingingState): boolean {
@@ -80,7 +104,8 @@ function belongsToRing(stored: SessionState, ringing: RingingState): boolean {
 
 /**
  * What to show on launch, from the stored session and what the platform is doing:
- * - ringing: the stored session if it is this ring (it keeps its snoozes and game), else a new one;
+ * - ringing: the stored session if it is this ring (it keeps its snoozes and game; a snooze the
+ *   platform has rung again restarts), else a new one;
  * - not ringing: only a snooze in progress survives (the platform rings again when it ends);
  *   a finished, stale or orphaned session is dropped.
  */
@@ -92,12 +117,26 @@ export function restoredSession(
 ): SessionState | null {
   if (ringing.ringing) {
     if (stored !== null && belongsToRing(stored, ringing)) {
-      return stored;
+      return snoozeRung(stored, ringing.startedAt, settings) ?? stored;
     }
     return startSession(settings.module, ringing.startedAt ?? now, { test: ringing.test });
   }
   const snoozing = stored !== null && stored.phase === 'snoozing' && !stored.test;
   return snoozing && now - stored.startedAt <= MAX_RESUME_AGE_MS ? stored : null;
+}
+
+/**
+ * Whether a change is worth writing to storage. The last accelerometer sample, the time of the
+ * last move and the vibrator start change up to five times a second and are not needed to pick
+ * the ring up again, so they alone do not cause a save.
+ */
+export function saveNeeded(previous: SessionState | null, next: SessionState): boolean {
+  if (previous === null) {
+    return true;
+  }
+  const { lastMotion: _m, lastActiveAt: _a, playingSince: _p, ...rest } = next;
+  const { lastMotion: _pm, lastActiveAt: _pa, playingSince: _pp, ...before } = previous;
+  return (Object.keys(rest) as (keyof typeof rest)[]).some((key) => rest[key] !== before[key]);
 }
 
 function sameOutput(a: AudioOutput | null, b: AudioOutput): boolean {
@@ -221,7 +260,9 @@ export function useAlarmSessionStore(deps: SessionStoreDeps): SessionStore {
         enterPhase(depsRef.current, before, next);
       }
       pushOutput(next);
-      persist(() => saveSession(next));
+      if (saveNeeded(before, next)) {
+        persist(() => saveSession(next));
+      }
     },
     [pushOutput, persist],
   );

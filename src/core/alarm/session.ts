@@ -224,6 +224,17 @@ function onCharger(state: SessionState, settings: AlarmSettings, connected: bool
   return applies && state.phase !== 'dismissed' ? dismiss(state, 'charger') : state;
 }
 
+/**
+ * Leaving the app stops the 1 s tick and the sensors (Android pauses JS timers), so nothing could
+ * bring a paused or quietened ring back: it counts as inactivity at once, at full volume.
+ */
+function onBackground(state: SessionState, now: number): SessionState {
+  if (state.phase !== 'ringing' || (state.playing && state.volume === 1)) {
+    return state;
+  }
+  return { ...play(state, now), volume: 1, lastMotion: null };
+}
+
 export function reduceSession(
   state: SessionState,
   event: SessionEvent,
@@ -246,6 +257,8 @@ export function reduceSession(
       return onMotion(state, settings, event);
     case 'charger':
       return onCharger(state, settings, event.connected);
+    case 'background':
+      return onBackground(state, event.now);
   }
 }
 

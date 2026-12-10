@@ -113,7 +113,9 @@ export type SessionEvent =
   | { type: 'gameOver'; now: number; score: number }
   | { type: 'ackGameOver'; now: number }
   | { type: 'motion'; now: number; x: number; y: number; z: number }
-  | { type: 'charger'; now: number; connected: boolean };
+  | { type: 'charger'; now: number; connected: boolean }
+  /** The app went to the background (Home, power button): its tick and sensors stop. */
+  | { type: 'background'; now: number };
 
 /** What the sound/vibration backend should be doing right now. */
 export interface AudioOutput {

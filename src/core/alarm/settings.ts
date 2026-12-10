@@ -40,7 +40,7 @@ export const MODULES: readonly ModuleInfo[] = [
     id: 'movement',
     name: 'Movement',
     description:
-      'Moving the phone silences the alarm for a short while, and it stops by itself after a ' +
+      'Moving the phone quietens the alarm for a short while, and it stops by itself after a ' +
       'set time or, if you allow it, when you plug in the charger.',
   },
 ];

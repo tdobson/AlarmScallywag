@@ -9,7 +9,7 @@
 
 import { nextTriggerAt } from '@/core/alarm/time';
 import { MAX_RESUME_AGE_MS, MISSED_GRACE_MS } from '@/services/alarm-platform-shared';
-import type { AlarmSettings, SessionState } from '@/types/alarm.types';
+import type { AlarmSettings, AlarmTime, SessionState } from '@/types/alarm.types';
 import type { AppData } from '@/types/app.types';
 import type { AlarmPlatform, RingOptions } from '@/types/platform.types';
 
@@ -63,6 +63,20 @@ export interface ReconcileInput {
   launch: boolean;
 }
 
+/** Longest wait for a one-shot alarm: a day, plus the hour the clocks go back in autumn. */
+const MAX_LEAD_MS = 25 * 60 * 60 * 1000;
+
+/**
+ * Whether a future trigger still reads `time` on the wall clock and is no more than a day away.
+ * The second pass of the repeated autumn hour is such a trigger even when nextTriggerAt, asked
+ * during the first pass, would pick tomorrow.
+ */
+function isOccurrenceOf(time: AlarmTime, triggerAt: number, now: number): boolean {
+  const wall = new Date(triggerAt);
+  const sameTime = wall.getHours() === time.hours && wall.getMinutes() === time.minutes;
+  return sameTime && triggerAt - now <= MAX_LEAD_MS;
+}
+
 export type ReconcileAction =
   | { type: 'rescheduleAlarm'; triggerAt: number }
   | { type: 'alarmExpired' };
@@ -70,7 +84,7 @@ export type ReconcileAction =
 /**
  * What to do with the alarm on launch or on returning to the foreground:
  * - a future alarm whose trigger no longer matches the wall-clock time (time zone or daylight
- *   saving change) is rescheduled; on launch it is rescheduled anyway;
+ *   saving change) is rescheduled; on launch it is handed to the platform again anyway;
  * - an alarm well in the past with nothing ringing has been used or missed, so it goes off;
  * - an alarm that is on without a trigger time (a damaged save) gets one.
  * Returns null when nothing needs doing.
@@ -85,8 +99,10 @@ export function reconcileAlarm(data: AppData, input: ReconcileInput): ReconcileA
     return { type: 'rescheduleAlarm', triggerAt: expected };
   }
   if (alarm.triggerAt > input.now) {
-    const moved = alarm.triggerAt !== expected;
-    return moved || input.launch ? { type: 'rescheduleAlarm', triggerAt: expected } : null;
+    const kept =
+      alarm.triggerAt === expected || isOccurrenceOf(alarm.time, alarm.triggerAt, input.now);
+    const triggerAt = kept ? alarm.triggerAt : expected;
+    return !kept || input.launch ? { type: 'rescheduleAlarm', triggerAt } : null;
   }
   const stale = input.now - alarm.triggerAt > STALE_ALARM_MS;
   if (stale && !input.ringing && !input.sessionActive) {

@@ -30,10 +30,7 @@ export function useAlarmRingEvents(deps: RingEventsDeps): void {
       }
       seen.current.add(event.startedAt);
       const { sessionRef, settingsRef, commit } = latest.current;
-      const next = sessionForRing(sessionRef.current, event, settingsRef.current);
-      if (next !== null) {
-        commit(next, true);
-      }
+      commit(sessionForRing(sessionRef.current, event, settingsRef.current), true);
     };
     return platform.onRing(onRing);
   }, [platform, latest]);

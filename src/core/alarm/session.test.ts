@@ -205,6 +205,55 @@ describe('tick: Blubbels inactivity', () => {
   });
 });
 
+describe('background: the app leaves the screen', () => {
+  // The 1 s tick and the sensors stop with the app, so leaving counts as inactivity at once.
+  it('brings a paused Blubbels alarm back at full volume', () => {
+    const moved = run(start(), [{ type: 'activity', now: T0 + 10 * SECOND }]);
+    const now = T0 + 11 * SECOND;
+
+    expect(run(moved, [{ type: 'background', now }])).toMatchObject({
+      playing: true,
+      playingSince: now,
+      volume: 1,
+    });
+  });
+
+  it('turns a quietened Movement alarm all the way up and forgets the last sample', () => {
+    const quiet = deepFreeze({
+      ...start('movement'),
+      volume: 0.3,
+      lastMotion: { x: 0, y: 0, z: -1000 },
+    });
+
+    expect(run(quiet, [{ type: 'background', now: T0 + SECOND }])).toMatchObject({
+      playing: true,
+      playingSince: T0,
+      volume: 1,
+      lastMotion: null,
+    });
+  });
+
+  it('changes nothing while it already rings at full volume', () => {
+    const ringing = start('normal');
+
+    expect(reduceSession(ringing, { type: 'background', now: T0 + SECOND }, DEFAULTS)).toBe(
+      ringing,
+    );
+  });
+
+  it('leaves a snooze, a given-up alarm and a dismissed one alone', () => {
+    const snoozing = run(start(), [{ type: 'snooze', now: T0 }]);
+    const gaveUp = run(start(), [{ type: 'tick', now: T0 + 6 * MINUTE }]);
+    const dismissed = run(start('normal'), [{ type: 'stop', now: T0 }]);
+
+    for (const state of [snoozing, gaveUp, dismissed]) {
+      expect(reduceSession(state, { type: 'background', now: T0 + 7 * MINUTE }, DEFAULTS)).toBe(
+        state,
+      );
+    }
+  });
+});
+
 describe('activity', () => {
   it('is remembered while snoozing', () => {
     const after = run(start(), [

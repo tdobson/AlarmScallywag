@@ -18,6 +18,7 @@ import {
 } from 'react';
 import { useLatest } from '@/components/wakedo/useLatest';
 import { startSession } from '@/core/alarm/session';
+import { useAlarmBackground } from '@/hooks/useAlarmBackground';
 import { useAlarmRingEvents } from '@/hooks/useAlarmRingEvents';
 import { type AlarmMotion, useAlarmSensors } from '@/hooks/useAlarmSensors';
 import { applyEvent, stampEvent, useAlarmSessionStore } from '@/hooks/useAlarmSessionStore';
@@ -74,6 +75,7 @@ export function AlarmSessionProvider({
     setClock(t);
     send({ type: 'tick' });
   });
+  useAlarmBackground(ringing, () => send({ type: 'background' }));
   useAlarmRingEvents({ platform, settingsRef, sessionRef, commit, now });
   const motion = useAlarmSensors({
     session,
