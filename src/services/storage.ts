@@ -1,11 +1,17 @@
 /**
  * @fileoverview Persistence: one JSON blob for the app data and one for a ringing session,
  * in AsyncStorage (localStorage on web). Everything read back goes through the sanitisers,
- * so a corrupt or old blob can never crash the app.
+ * so a corrupt or old blob can never crash the app (sanitizeAppData, sanitizeSession).
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { sanitizeAppData } from '@/core/alarm/settings';
-import type { SessionState } from '@/types/alarm.types';
+import type {
+  AlarmModuleId,
+  DismissReason,
+  GameOverInfo,
+  SessionPhase,
+  SessionState,
+} from '@/types/alarm.types';
 import type { AppData } from '@/types/app.types';
 
 const DATA_KEY = 'evilalarm:data:v1';
@@ -38,7 +44,7 @@ export async function loadSession(): Promise<SessionState | null> {
       return null;
     }
     const parsed: unknown = JSON.parse(raw);
-    return isSessionState(parsed) ? parsed : null;
+    return sanitizeSession(parsed);
   } catch {
     return null;
   }
@@ -60,24 +66,104 @@ export async function clearSession(): Promise<void> {
   }
 }
 
-const PHASES = new Set(['ringing', 'snoozing', 'gaveUp', 'dismissed']);
-const MODULES = new Set(['normal', 'blubbels', 'movement']);
+const PHASES: readonly SessionPhase[] = ['ringing', 'snoozing', 'gaveUp', 'dismissed'];
+const MODULES: readonly AlarmModuleId[] = ['normal', 'blubbels', 'movement'];
+const DISMISS_REASONS: readonly DismissReason[] = [
+  'stopped',
+  'score',
+  'timeout',
+  'charger',
+  'test',
+];
 
-function isSessionState(value: unknown): value is SessionState {
-  if (typeof value !== 'object' || value === null) {
-    return false;
+type Fields = Record<string, unknown>;
+
+function isFields(value: unknown): value is Fields {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+function choice<T extends string>(value: unknown, choices: readonly T[]): T | null {
+  return choices.find((c) => c === value) ?? null;
+}
+
+function numberOrNull(value: unknown): number | null {
+  return isFiniteNumber(value) ? value : null;
+}
+
+function readMotion(value: unknown): SessionState['lastMotion'] {
+  if (!isFields(value)) {
+    return null;
   }
-  const v = value as Record<string, unknown>;
-  return (
-    typeof v.phase === 'string' &&
-    PHASES.has(v.phase) &&
-    typeof v.module === 'string' &&
-    MODULES.has(v.module) &&
-    typeof v.startedAt === 'number' &&
-    typeof v.numSnooze === 'number' &&
-    typeof v.volume === 'number' &&
-    typeof v.playing === 'boolean' &&
-    typeof v.lastActiveAt === 'number' &&
-    typeof v.test === 'boolean'
-  );
+  const { x, y, z } = value;
+  return isFiniteNumber(x) && isFiniteNumber(y) && isFiniteNumber(z) ? { x, y, z } : null;
+}
+
+function readGameOver(value: unknown): GameOverInfo | null {
+  if (!isFields(value)) {
+    return null;
+  }
+  const { score, needed, passed } = value;
+  return isFiniteNumber(score) && isFiniteNumber(needed) && typeof passed === 'boolean'
+    ? { score, needed, passed }
+    : null;
+}
+
+interface SessionCore {
+  startedAt: number;
+  numSnooze: number;
+  volume: number;
+  playing: boolean;
+  lastActiveAt: number;
+  test: boolean;
+}
+
+/** The fields a session cannot do without, or null when one is missing or wrong. */
+function readCore(v: Fields): SessionCore | null {
+  const { startedAt, numSnooze, volume, playing, lastActiveAt, test } = v;
+  const numbersOk =
+    isFiniteNumber(startedAt) &&
+    isFiniteNumber(numSnooze) &&
+    isFiniteNumber(volume) &&
+    isFiniteNumber(lastActiveAt);
+  if (!numbersOk || typeof playing !== 'boolean' || typeof test !== 'boolean') {
+    return null;
+  }
+  return { startedAt, numSnooze, volume, playing, lastActiveAt, test };
+}
+
+/**
+ * A stored session, checked field by field: null when a field the session cannot do without is
+ * missing or wrong (a snooze needs its end time); the optional fields fall back to null and the
+ * volume is clamped to 0..1.
+ */
+export function sanitizeSession(value: unknown): SessionState | null {
+  const core = isFields(value) ? readCore(value) : null;
+  if (!isFields(value) || core === null) {
+    return null;
+  }
+  const phase = choice(value.phase, PHASES);
+  const module = choice(value.module, MODULES);
+  const snoozeUntil = numberOrNull(value.snoozeUntil);
+  if (phase === null || module === null || (phase === 'snoozing' && snoozeUntil === null)) {
+    return null;
+  }
+  return {
+    module,
+    test: core.test,
+    phase,
+    startedAt: core.startedAt,
+    snoozeUntil,
+    numSnooze: Math.max(0, Math.round(core.numSnooze)),
+    volume: Math.min(1, Math.max(0, core.volume)),
+    playing: core.playing,
+    playingSince: core.playing ? (numberOrNull(value.playingSince) ?? core.startedAt) : null,
+    lastActiveAt: core.lastActiveAt,
+    lastMotion: readMotion(value.lastMotion),
+    gameOver: readGameOver(value.gameOver),
+    dismissReason: choice(value.dismissReason, DISMISS_REASONS),
+  };
 }
