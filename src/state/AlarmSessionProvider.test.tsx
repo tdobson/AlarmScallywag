@@ -1,0 +1,348 @@
+/**
+ * @fileoverview The alarm session provider with a fake platform, fake sensors, in-memory storage
+ * and fake timers: rings, ticks, sound updates, snoozes, test alarms, restoring on launch, and
+ * the Movement sensors.
+ */
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { act, render } from '@testing-library/react-native';
+import { DEFAULT_SETTINGS } from '@/constants/defaults';
+import { startSession } from '@/core/alarm/session';
+import { defaultAppData } from '@/core/alarm/settings';
+import { loadSession, saveSession } from '@/services/storage';
+import type { AlarmSettings, SessionState } from '@/types/alarm.types';
+import type { AlarmSessionValue, AppStateValue } from '@/types/state.types';
+import {
+  type AlarmMotion,
+  AlarmSessionProvider,
+  useAlarmMotion,
+  useAlarmSession,
+} from './AlarmSessionProvider';
+import { useAppState } from './AppStateProvider';
+import {
+  type FakeMotion,
+  type FakePower,
+  fakeMotion,
+  fakePower,
+  type RingPlatform,
+  ringPlatform,
+} from './alarm-session-test-utils';
+
+jest.mock('./AppStateProvider', () => ({ useAppState: jest.fn() }));
+
+const T0 = Date.UTC(2026, 11, 10, 6, 30);
+const SECOND = 1000;
+const MINUTE = 60 * SECOND;
+
+let platform: RingPlatform;
+let motionSource: FakeMotion;
+let powerSource: FakePower;
+let alarmFinished: jest.Mock;
+let value: AlarmSessionValue;
+let motion: AlarmMotion;
+
+function Probe() {
+  value = useAlarmSession();
+  motion = useAlarmMotion();
+  return null;
+}
+
+function provideSettings(patch: Partial<AlarmSettings> = {}) {
+  const data = { ...defaultAppData(), settings: { ...DEFAULT_SETTINGS, ...patch } };
+  const state: Partial<AppStateValue> = {
+    data,
+    platform,
+    actions: { ...({} as AppStateValue['actions']), alarmFinished },
+  };
+  jest.mocked(useAppState).mockReturnValue(state as AppStateValue);
+}
+
+/** Lets the pending promises (storage, platform calls) settle. */
+async function flush() {
+  await act(async () => {
+    await Promise.resolve();
+  });
+}
+
+async function mount(patch: Partial<AlarmSettings> = {}) {
+  provideSettings(patch);
+  render(
+    <AlarmSessionProvider motionSource={motionSource} powerSource={powerSource}>
+      <Probe />
+    </AlarmSessionProvider>,
+  );
+  await flush();
+}
+
+async function advance(ms: number) {
+  await act(async () => {
+    jest.advanceTimersByTime(ms);
+  });
+}
+
+function session(): SessionState {
+  if (value.session === null) {
+    throw new Error('no session');
+  }
+  return value.session;
+}
+
+function lastOutput() {
+  return platform.updateRinging.mock.calls.at(-1)?.[0];
+}
+
+beforeEach(async () => {
+  jest.useFakeTimers({ now: T0 });
+  await AsyncStorage.clear();
+  platform = ringPlatform();
+  motionSource = fakeMotion();
+  powerSource = fakePower();
+  alarmFinished = jest.fn();
+});
+
+afterEach(() => {
+  jest.useRealTimers();
+});
+
+describe('a Blubbels alarm', () => {
+  it('rings, pauses on activity, gets loud when idle, and ends on a winning score', async () => {
+    await mount();
+    expect(value.session).toBeNull();
+
+    act(() => platform.fire({ kind: 'alarm', startedAt: T0 }));
+    expect(session()).toMatchObject({ module: 'blubbels', phase: 'ringing', test: false });
+    expect(lastOutput()).toEqual({ playing: true, volume: 0.8, vibrate: false });
+
+    act(() => value.send({ type: 'activity' }));
+    expect(lastOutput()).toEqual({ playing: false, volume: 0.8, vibrate: false });
+
+    await advance(4 * SECOND);
+    expect(session().playing).toBe(false);
+    await advance(1 * SECOND);
+    expect(session().playing).toBe(true);
+    expect(lastOutput()).toEqual({ playing: true, volume: 0.8, vibrate: false });
+    expect(value.now).toBe(T0 + 5 * SECOND);
+
+    act(() => value.send({ type: 'gameOver', score: 300 }));
+    expect(session().phase).toBe('ringing');
+    expect(session().gameOver).toEqual({ score: 300, needed: 500, passed: false });
+    act(() => value.send({ type: 'ackGameOver' }));
+    expect(session().gameOver).toBeNull();
+
+    act(() => value.send({ type: 'gameOver', score: 520 }));
+    expect(session()).toMatchObject({ phase: 'dismissed', dismissReason: 'score' });
+    expect(platform.stopRinging).toHaveBeenCalledTimes(1);
+    expect(platform.cancelAlarm).toHaveBeenCalledTimes(1);
+    expect(alarmFinished).toHaveBeenCalledTimes(1);
+    await flush();
+    expect((await loadSession())?.phase).toBe('dismissed');
+
+    act(() => value.close());
+    expect(value.session).toBeNull();
+    await flush();
+    expect(await loadSession()).toBeNull();
+  });
+
+  it('does not close while it still rings', async () => {
+    await mount();
+    act(() => platform.fire({ kind: 'alarm', startedAt: T0 }));
+    act(() => value.close());
+    expect(session().phase).toBe('ringing');
+  });
+
+  it('gives up after the timeout and then allows Stop', async () => {
+    await mount({ alarmTimeoutMin: 1 });
+    act(() => platform.fire({ kind: 'alarm', startedAt: T0 }));
+    await advance(61 * SECOND);
+    expect(session().phase).toBe('gaveUp');
+    expect(lastOutput()?.playing).toBe(false);
+
+    act(() => value.send({ type: 'stop' }));
+    expect(session()).toMatchObject({ phase: 'dismissed', dismissReason: 'stopped' });
+    expect(alarmFinished).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores a second report of the same ring, and a new ring while one is going on', async () => {
+    await mount();
+    act(() => platform.fire({ kind: 'alarm', startedAt: T0 }));
+    act(() => value.send({ type: 'activity' }));
+    const first = session();
+    act(() => platform.fire({ kind: 'alarm', startedAt: T0 }));
+    act(() => platform.fire({ kind: 'alarm', startedAt: T0 + 5 }));
+    expect(value.session).toBe(first);
+  });
+});
+
+describe('snoozing', () => {
+  it('schedules the snooze, keeps the session when it fires, and rings again at the end', async () => {
+    await mount();
+    act(() => platform.fire({ kind: 'alarm', startedAt: T0 }));
+    act(() => value.send({ type: 'snooze' }));
+
+    const until = T0 + 10 * MINUTE;
+    expect(session()).toMatchObject({ phase: 'snoozing', numSnooze: 1, snoozeUntil: until });
+    expect(platform.scheduleAlarm).toHaveBeenCalledWith(until, 'snooze');
+    expect(lastOutput()?.playing).toBe(false);
+
+    await advance(10 * MINUTE - SECOND);
+    expect(session().phase).toBe('snoozing');
+    act(() => platform.fire({ kind: 'snooze', startedAt: until }));
+    expect(session().phase).toBe('snoozing');
+
+    await advance(SECOND);
+    expect(session()).toMatchObject({ phase: 'ringing', numSnooze: 1, startedAt: until });
+    expect(lastOutput()).toEqual({ playing: true, volume: 0.8, vibrate: false });
+    await flush();
+    expect(platform.getRingingState).toHaveBeenCalled();
+    expect(platform.startRinging).not.toHaveBeenCalled();
+  });
+
+  it('starts the ring itself when the platform is not ringing after a snooze', async () => {
+    await mount();
+    act(() => platform.fire({ kind: 'alarm', startedAt: T0 }));
+    act(() => value.send({ type: 'snooze' }));
+    platform.ringing = { ringing: false, startedAt: null, kind: null, test: false };
+    await advance(10 * MINUTE);
+    await flush();
+    expect(platform.startRinging).toHaveBeenCalledWith({
+      volume: 0.8,
+      vibrate: false,
+      sound: 'evil',
+      test: false,
+    });
+  });
+});
+
+describe('a test alarm', () => {
+  it('rings the current alarm type, can always be stopped, and leaves the real alarm alone', async () => {
+    await mount({ module: 'movement', useVibration: true, maxVolumePct: 50 });
+    act(() => value.startTest());
+
+    expect(platform.startRinging).toHaveBeenCalledWith({
+      volume: 0.5,
+      vibrate: true,
+      sound: 'evil',
+      test: true,
+    });
+    expect(session()).toMatchObject({ module: 'movement', test: true, phase: 'ringing' });
+
+    act(() => value.send({ type: 'snooze' }));
+    expect(platform.scheduleAlarm).not.toHaveBeenCalled();
+    act(() => value.send({ type: 'stop' }));
+    expect(session()).toMatchObject({ phase: 'dismissed', dismissReason: 'test' });
+    expect(platform.stopRinging).toHaveBeenCalledTimes(1);
+    expect(platform.cancelAlarm).not.toHaveBeenCalled();
+    expect(alarmFinished).not.toHaveBeenCalled();
+  });
+
+  it('does not start over a ringing alarm, and gives way to a real one', async () => {
+    await mount();
+    act(() => value.startTest());
+    const test = session();
+    act(() => value.startTest());
+    expect(value.session).toBe(test);
+    expect(platform.startRinging).toHaveBeenCalledTimes(1);
+
+    act(() => platform.fire({ kind: 'alarm', startedAt: T0 + 50 }));
+    expect(session()).toMatchObject({ test: false, startedAt: T0 + 50 });
+  });
+});
+
+describe('on launch', () => {
+  it('picks up a stored session for the ring in progress, once', async () => {
+    const stored = {
+      ...startSession('blubbels', T0 - MINUTE, { test: false }),
+      volume: 0.5,
+      lastActiveAt: T0,
+    };
+    await saveSession(stored);
+    platform.ringing = { ringing: true, startedAt: T0 - MINUTE, kind: 'alarm', test: false };
+
+    await mount();
+    expect(value.session).toEqual(stored);
+    act(() => platform.fire({ kind: 'alarm', startedAt: T0 - MINUTE }));
+    expect(value.session).toEqual(stored);
+  });
+
+  it('starts a session for a ring it has no record of', async () => {
+    platform.ringing = { ringing: true, startedAt: T0 - SECOND, kind: 'alarm', test: false };
+    await mount({ module: 'normal' });
+    expect(session()).toMatchObject({ module: 'normal', startedAt: T0 - SECOND, test: false });
+  });
+
+  it('keeps a snooze in progress and schedules it again', async () => {
+    const ringing = startSession('normal', T0 - MINUTE, { test: false });
+    const snoozing: SessionState = {
+      ...ringing,
+      phase: 'snoozing',
+      numSnooze: 1,
+      playing: false,
+      playingSince: null,
+      snoozeUntil: T0 + 5 * MINUTE,
+    };
+    await saveSession(snoozing);
+
+    await mount();
+    expect(value.session).toEqual(snoozing);
+    expect(platform.scheduleAlarm).toHaveBeenCalledWith(T0 + 5 * MINUTE, 'snooze');
+  });
+
+  it('drops a finished session', async () => {
+    const done: SessionState = {
+      ...startSession('normal', T0 - MINUTE, { test: false }),
+      phase: 'dismissed',
+      dismissReason: 'stopped',
+    };
+    await saveSession(done);
+    await mount();
+    expect(value.session).toBeNull();
+    await flush();
+    expect(await loadSession()).toBeNull();
+  });
+});
+
+describe('a Movement alarm', () => {
+  it('feeds the accelerometer in while it rings and shows how much the phone moves', async () => {
+    await mount({ module: 'movement' });
+    act(() => platform.fire({ kind: 'alarm', startedAt: T0 }));
+    await flush();
+    expect(motion.available).toBe(true);
+    expect(motionSource.subscribers).toBe(1);
+
+    act(() => motionSource.emit(0, 0, 1000));
+    act(() => motionSource.emit(80, 0, 1000));
+    expect(motion.level).toBe(80);
+    expect(session().volume).toBeCloseTo(0.9);
+
+    act(() => value.send({ type: 'snooze' }));
+    expect(motionSource.subscribers).toBe(0);
+  });
+
+  it('stops when the charger is plugged in, if the setting says so', async () => {
+    await mount({ module: 'movement', turnOffViaCharger: true });
+    act(() => platform.fire({ kind: 'alarm', startedAt: T0 }));
+    await flush();
+    act(() => powerSource.emit(true));
+    expect(session()).toMatchObject({ phase: 'dismissed', dismissReason: 'charger' });
+    expect(alarmFinished).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores the charger when the setting is off', async () => {
+    await mount({ module: 'movement' });
+    act(() => platform.fire({ kind: 'alarm', startedAt: T0 }));
+    await flush();
+    act(() => powerSource.emit(true));
+    expect(session().phase).toBe('ringing');
+  });
+
+  it('can be stopped when there is no motion sensor', async () => {
+    motionSource.available = false;
+    await mount({ module: 'movement' });
+    act(() => platform.fire({ kind: 'alarm', startedAt: T0 }));
+    await flush();
+    expect(motion.available).toBe(false);
+
+    act(() => value.send({ type: 'stop' }));
+    expect(session()).toMatchObject({ phase: 'dismissed', dismissReason: 'stopped' });
+    expect(alarmFinished).toHaveBeenCalledTimes(1);
+  });
+});

@@ -1,0 +1,230 @@
+/**
+ * @fileoverview The live alarm session behind AlarmSessionProvider: the current SessionState, and
+ * everything that has to happen when it changes (save it, push the sound to the platform, schedule
+ * a snooze, finish the alarm). Changes are applied synchronously through a ref, so several events
+ * in one tick compose, and every side effect runs exactly once per transition.
+ *
+ * The pure rules (which ring starts a session, what a restored session becomes, the Stop of a
+ * Movement alarm on a phone without a motion sensor) are exported for the tests.
+ */
+import { type RefObject, useCallback, useMemo, useRef, useState } from 'react';
+import { audioOutput, reduceSession, startSession } from '@/core/alarm/session';
+import { MAX_RESUME_AGE_MS } from '@/services/alarm-platform-shared';
+import { clearSession, saveSession } from '@/services/storage';
+import type { AlarmSettings, AudioOutput, SessionEvent, SessionState } from '@/types/alarm.types';
+import type { AlarmPlatform, RingEvent, RingingState } from '@/types/platform.types';
+import type { SessionInput } from '@/types/state.types';
+
+/** A stored session counts as this ring when it started no more than this before the ring. */
+export const RING_MATCH_SLACK_MS = 60_000;
+
+/** Adds the time to an event from the UI. */
+export function stampEvent(event: SessionInput, now: number): SessionEvent {
+  return { ...event, now } as SessionEvent;
+}
+
+/** Movement alarm, no motion sensor: the user could never quieten it, so Stop is allowed. */
+export function canStopWithoutMotion(
+  state: SessionState,
+  motionAvailable: boolean | null,
+): boolean {
+  return state.module === 'movement' && motionAvailable === false && state.phase !== 'dismissed';
+}
+
+/** reduceSession, plus the Stop of a Movement alarm that has no motion sensor to work with. */
+export function applyEvent(
+  state: SessionState,
+  event: SessionEvent,
+  settings: AlarmSettings,
+  motionAvailable: boolean | null,
+): SessionState {
+  if (event.type === 'stop' && !state.test && canStopWithoutMotion(state, motionAvailable)) {
+    return {
+      ...state,
+      phase: 'dismissed',
+      dismissReason: 'stopped',
+      playing: false,
+      playingSince: null,
+      snoozeUntil: null,
+    };
+  }
+  return reduceSession(state, event, settings);
+}
+
+/**
+ * The session for a ring the platform reports (onRing), or null to ignore it. A real ring that is
+ * still going on (ringing, snoozing or given up) keeps its session: a snooze going off is picked
+ * up by the 1 s tick at snoozeUntil. Anything else (no session, a test, a finished one) is
+ * replaced by a new session for the current alarm type.
+ */
+export function sessionForRing(
+  current: SessionState | null,
+  event: RingEvent,
+  settings: AlarmSettings,
+): SessionState | null {
+  if (current !== null && !current.test && current.phase !== 'dismissed') {
+    return null;
+  }
+  return startSession(settings.module, event.startedAt, { test: false });
+}
+
+function belongsToRing(stored: SessionState, ringing: RingingState): boolean {
+  if (stored.phase === 'dismissed' || stored.test !== ringing.test) {
+    return false;
+  }
+  if (ringing.kind === 'snooze' || ringing.startedAt === null) {
+    return true;
+  }
+  return stored.startedAt >= ringing.startedAt - RING_MATCH_SLACK_MS;
+}
+
+/**
+ * What to show on launch, from the stored session and what the platform is doing:
+ * - ringing: the stored session if it is this ring (it keeps its snoozes and game), else a new one;
+ * - not ringing: only a snooze in progress survives (the platform rings again when it ends);
+ *   a finished, stale or orphaned session is dropped.
+ */
+export function restoredSession(
+  stored: SessionState | null,
+  ringing: RingingState,
+  settings: AlarmSettings,
+  now: number,
+): SessionState | null {
+  if (ringing.ringing) {
+    if (stored !== null && belongsToRing(stored, ringing)) {
+      return stored;
+    }
+    return startSession(settings.module, ringing.startedAt ?? now, { test: ringing.test });
+  }
+  const snoozing = stored !== null && stored.phase === 'snoozing' && !stored.test;
+  return snoozing && now - stored.startedAt <= MAX_RESUME_AGE_MS ? stored : null;
+}
+
+function sameOutput(a: AudioOutput | null, b: AudioOutput): boolean {
+  return a !== null && a.playing === b.playing && a.volume === b.volume && a.vibrate === b.vibrate;
+}
+
+/** Calls a platform method without letting a failure escape (the ring must go on). */
+function attempt(what: string, call: () => Promise<void>): void {
+  call().catch((error: unknown) => {
+    console.warn(`EvilAlarm: ${what} failed`, error);
+  });
+}
+
+export interface SessionStoreDeps {
+  platform: AlarmPlatform;
+  settingsRef: RefObject<AlarmSettings>;
+  /** actions.alarmFinished() of the app state. */
+  onFinished: RefObject<() => void>;
+  now: () => number;
+}
+
+export interface SessionStore {
+  session: SessionState | null;
+  /** The latest session, also between a change and the next render. */
+  sessionRef: RefObject<SessionState | null>;
+  /**
+   * Replace the session. `fresh`: it is a new (or restored) session, so its phase counts as just
+   * entered and the platform output is pushed again. null forgets the stored session too.
+   */
+  commit(next: SessionState | null, fresh?: boolean): void;
+}
+
+/** Restarted after a snooze: make sure the platform rings (a missed snooze, an app restart). */
+function ensureRinging(platform: AlarmPlatform, settings: AlarmSettings, state: SessionState) {
+  attempt('checking the ring', async () => {
+    const ringing = await platform.getRingingState();
+    if (!ringing.ringing) {
+      const output = audioOutput(state, settings, 0);
+      await platform.startRinging({
+        volume: output.volume,
+        vibrate: output.vibrate,
+        sound: settings.sound,
+        test: state.test,
+      });
+    }
+  });
+}
+
+/** The platform side of entering a phase. */
+function enterPhase(deps: SessionStoreDeps, previous: SessionState | null, next: SessionState) {
+  const { platform } = deps;
+  const settings = deps.settingsRef.current;
+  switch (next.phase) {
+    case 'snoozing':
+      // A test must not replace the real alarm (the platform holds one): the tick restarts it.
+      if (!next.test && next.snoozeUntil !== null) {
+        const until = next.snoozeUntil;
+        attempt('scheduling the snooze', () => platform.scheduleAlarm(until, 'snooze'));
+      }
+      return;
+    case 'ringing':
+      if (previous?.phase === 'snoozing') {
+        ensureRinging(platform, settings, next);
+      }
+      return;
+    case 'dismissed':
+      attempt('stopping the ring', () => platform.stopRinging());
+      if (!next.test) {
+        attempt('cancelling the snooze', () => platform.cancelAlarm());
+        deps.onFinished.current();
+      }
+      return;
+    case 'gaveUp':
+      return;
+  }
+}
+
+export function useAlarmSessionStore(deps: SessionStoreDeps): SessionStore {
+  const [session, setSession] = useState<SessionState | null>(null);
+  const sessionRef = useRef<SessionState | null>(null);
+  const lastOutput = useRef<AudioOutput | null>(null);
+  const depsRef = useRef(deps);
+  depsRef.current = deps;
+  // Saves and clears run one after the other, so a late save can never bring a closed one back.
+  const storage = useRef<Promise<void>>(Promise.resolve());
+  const persist = useCallback((write: () => Promise<void>) => {
+    storage.current = storage.current.then(write, write);
+  }, []);
+
+  const pushOutput = useCallback((next: SessionState) => {
+    const { platform, settingsRef, now } = depsRef.current;
+    if (next.phase === 'dismissed') {
+      return;
+    }
+    const output = audioOutput(next, settingsRef.current, now());
+    if (sameOutput(lastOutput.current, output)) {
+      return;
+    }
+    lastOutput.current = output;
+    attempt('updating the ring', () => platform.updateRinging(output));
+  }, []);
+
+  const commit = useCallback(
+    (next: SessionState | null, fresh = false) => {
+      const previous = sessionRef.current;
+      if (next === previous && !fresh) {
+        return;
+      }
+      sessionRef.current = next;
+      setSession(next);
+      if (next === null) {
+        lastOutput.current = null;
+        persist(clearSession);
+        return;
+      }
+      if (fresh) {
+        lastOutput.current = null;
+      }
+      const before = fresh ? null : previous;
+      if (before === null || before.phase !== next.phase) {
+        enterPhase(depsRef.current, before, next);
+      }
+      pushOutput(next);
+      persist(() => saveSession(next));
+    },
+    [pushOutput, persist],
+  );
+
+  return useMemo(() => ({ session, sessionRef, commit }), [session, commit]);
+}

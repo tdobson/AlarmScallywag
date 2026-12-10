@@ -34,6 +34,11 @@ export interface BlubbelsGameProps {
   onActivity?: () => void;
   /** Called when a game ends, with its score. The board waits under the message until it is dismissed. */
   onGameOver?: (score: number) => void;
+  /**
+   * Called when the game-over message is dismissed (its button), with the final score, before a
+   * new game starts. The alarm uses it to close a passed alarm or acknowledge a failed game.
+   */
+  onGameOverContinue?: (score: number) => void;
   /** Seed for the bubble colours (tests, previews). Defaults to the clock. */
   seed?: number;
   /** Set false to switch every animation off. Default true. */
@@ -114,6 +119,7 @@ export function BlubbelsGame({
   highScore,
   onActivity,
   onGameOver,
+  onGameOverContinue,
   seed,
   animate,
   initialState,
@@ -138,6 +144,13 @@ export function BlubbelsGame({
   const side = boardSide(area, !isAlarm);
   const columnStyle = side > 0 ? { width: side } : styles.columnUnmeasured;
   const squareStyle = { width: side, height: side };
+  const over = game.over;
+  const onContinue = () => {
+    if (over !== null) {
+      onGameOverContinue?.(over.score);
+    }
+    game.restart();
+  };
 
   return (
     <View style={[styles.root, style]} onLayout={onLayout} testID={testID}>
@@ -159,13 +172,13 @@ export function BlubbelsGame({
               onCellHover={game.hoverCell}
             />
           )}
-          {game.over !== null && (
+          {over !== null && (
             <GameOverOverlay
               mode={mode}
-              score={game.over.score}
+              score={over.score}
               threshold={threshold}
               highScore={bestBefore}
-              onContinue={game.restart}
+              onContinue={onContinue}
             />
           )}
         </View>

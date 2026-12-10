@@ -1,0 +1,54 @@
+/**
+ * @fileoverview The Blubbels alarm (AlarmBlubbels): the game in alarm mode. Every pop is activity,
+ * which pauses the sound; the end of a game reports the score. The game stays playable while
+ * snoozing and after the alarm gave up, as in the original, where the board never went away.
+ *
+ * The game-over message hands control back: OK after a winning game leaves the Ring screen, OK
+ * after a losing one acknowledges it and a new game starts.
+ */
+import { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { BlubbelsGame, type BlubbelsGameProps } from '@/components/blubbels/BlubbelsGame';
+import { useLatest } from '@/components/wakedo/useLatest';
+import type { SessionState } from '@/types/alarm.types';
+import type { SessionInput } from '@/types/state.types';
+
+export type GameOptions = Pick<BlubbelsGameProps, 'seed' | 'animate' | 'initialState'>;
+
+export interface BlubbelsBodyProps {
+  session: SessionState;
+  threshold: number;
+  send: (event: SessionInput) => void;
+  close: () => void;
+  gameOptions?: GameOptions;
+}
+
+export function BlubbelsBody({ session, threshold, send, close, gameOptions }: BlubbelsBodyProps) {
+  const dismissed = session.phase === 'dismissed';
+  // A restored session may still hold the result of a game this board never showed.
+  const [staleGameOver] = useState(session.gameOver !== null && !session.gameOver.passed);
+  const latestSend = useLatest(send);
+  useEffect(() => {
+    if (staleGameOver) {
+      latestSend.current({ type: 'ackGameOver' });
+    }
+  }, [staleGameOver, latestSend]);
+
+  return (
+    <View style={styles.body}>
+      <BlubbelsGame
+        mode="alarm"
+        threshold={threshold}
+        onActivity={() => send({ type: 'activity' })}
+        onGameOver={(score) => send({ type: 'gameOver', score })}
+        onGameOverContinue={() => (dismissed ? close() : send({ type: 'ackGameOver' }))}
+        testID="ring-blubbels"
+        {...gameOptions}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  body: { flex: 1, alignSelf: 'stretch', padding: 8 },
+});
