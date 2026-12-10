@@ -1,13 +1,15 @@
 /**
  * @fileoverview Home: the Wakedo card filling the screen. The front is the clock; the bell corner
  * turns it over to the alarm settings (time wheels, switch, links to the history and the alarm
- * type). An overflow menu holds Play Blubbels, Test alarm, Settings and About, and a strip on top
- * says when something stops the alarm from ringing properly.
+ * type). An overflow menu in the top right corner of the art holds Play Blubbels, Test alarm,
+ * Settings and About, and a slim strip on top says when something stops the alarm from ringing
+ * properly.
  */
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FlipCard, useWallClock, WakedoBack, WakedoFront } from '@/components/wakedo';
+import { useContainerSize } from '@/components/wakedo/useContainerSize';
 import { WAKEDO_COLORS } from '@/constants/theme';
 import { useRootNavigation } from '@/navigation/use-root-navigation';
 import { useAlarmSession } from '@/state/AlarmSessionProvider';
@@ -15,6 +17,7 @@ import { useAppState } from '@/state/AppStateProvider';
 import { AlarmBlockerBanner } from './home/AlarmBlockerBanner';
 import { HomeMenu } from './home/HomeMenu';
 import { alarmTypeName, untilTextFor } from './home/home-text';
+import { menuAnchor } from './home/menu-anchor';
 import { alarmBlockers } from './permissions';
 import { useCapabilitiesRefresh } from './use-capabilities-refresh';
 import { usePermissionFix } from './use-permission-fix';
@@ -27,6 +30,7 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const fix = usePermissionFix();
   const [flipped, setFlipped] = useState(false);
+  const card = useContainerSize();
   useCapabilitiesRefresh();
 
   const { alarm } = data;
@@ -46,8 +50,8 @@ export default function HomeScreen() {
       ]}
       testID="home-screen"
     >
-      <AlarmBlockerBanner blockers={blockers} onFix={fix} />
-      <View style={styles.card}>
+      <AlarmBlockerBanner blockers={blockers} kind={platform.kind} onFix={fix} />
+      <View style={styles.card} onLayout={card.onLayout}>
         <FlipCard
           flipped={flipped}
           testID="home-card"
@@ -73,7 +77,7 @@ export default function HomeScreen() {
             />
           }
         />
-        <View style={styles.menu}>
+        <View style={[styles.menu, menuAnchor(card.size)]}>
           <HomeMenu
             onPlay={() => navigation.navigate('Play')}
             onTestAlarm={startTest}
@@ -89,5 +93,5 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: WAKEDO_COLORS.background },
   card: { flex: 1 },
-  menu: { position: 'absolute', top: 6, right: 6 },
+  menu: { position: 'absolute' },
 });

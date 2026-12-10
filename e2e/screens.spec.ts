@@ -61,6 +61,32 @@ test('tapping an older time in History switches the alarm on at that time', asyn
   await expect(page.getByTestId('clock-alarm-at')).toHaveText('Alarm at 06:45');
 });
 
+test('a right click on a time in History offers Remove', async ({ page }) => {
+  await seedAppData(page, { history: { used: { '06:45': 3, '08:15': 1 }, favorites: [] } });
+  await openHome(page);
+  await flipToBack(page);
+  await page.getByTestId('link-history').click();
+
+  await page.getByTestId('history-used-08:15').click({ button: 'right' });
+  await page.getByTestId('history-used-08:15-remove').click();
+
+  await expect(page.getByTestId('history-used-08:15')).toHaveCount(0);
+  await expect(page.getByTestId('history-used-06:45')).toBeVisible();
+  await waitForSave(page, (data) => data.history?.used?.['08:15'] === undefined);
+  await expect(page.getByTestId('history-screen')).toBeVisible();
+});
+
+test('the header back button is a full touch target', async ({ page }) => {
+  await openHome(page);
+  await chooseMenu(page, 'menu-about');
+  const back = page.getByRole('button', { name: 'Go back' });
+  const box = await back.boundingBox();
+  expect(box?.width).toBeGreaterThanOrEqual(44);
+  expect(box?.height).toBeGreaterThanOrEqual(44);
+  await back.click();
+  await expect(page.getByTestId('home-screen')).toBeVisible();
+});
+
 test('About shows the credits and the licence', async ({ page }) => {
   await openHome(page);
   await chooseMenu(page, 'menu-about');

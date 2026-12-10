@@ -6,6 +6,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { useAlarmSession } from '@/state/AlarmSessionProvider';
 import { useAppState } from '@/state/AppStateProvider';
 import HomeScreen from './HomeScreen';
+import { resetDismissedHints } from './home/use-dismissed-hints';
 import {
   ALL_GRANTED,
   type FakeAppStateOptions,
@@ -37,6 +38,8 @@ function flip() {
 }
 
 describe('HomeScreen', () => {
+  beforeEach(() => resetDismissedHints());
+
   it('shows the clock with "No alarm" while the alarm is off', () => {
     setup();
     expect(screen.getByText('No alarm')).toBeOnTheScreen();
@@ -122,5 +125,28 @@ describe('HomeScreen', () => {
     });
     expect(screen.getByText(/Keep this tab open/)).toBeOnTheScreen();
     expect(screen.queryByTestId('blocker-keepOpen-fix')).toBeNull();
+  });
+
+  it('puts the keep-open hint away for the session, but keeps a permission to fix', () => {
+    const options: FakeAppStateOptions = {
+      kind: 'web',
+      data: alarmOn(),
+      capabilities: { ...ALL_GRANTED, backgroundAlarms: false, notifications: false },
+    };
+    setup(options);
+    fireEvent.press(screen.getByTestId('blocker-keepOpen-dismiss'));
+    expect(screen.queryByTestId('blocker-keepOpen')).toBeNull();
+    expect(screen.getByTestId('blocker-notifications-fix')).toBeOnTheScreen();
+    expect(screen.queryByTestId('blocker-notifications-dismiss')).toBeNull();
+
+    screen.unmount();
+    setup(options);
+    expect(screen.queryByTestId('blocker-keepOpen')).toBeNull();
+  });
+
+  it('reads out the whole reason while showing the short one', () => {
+    setup({ capabilities: { ...ALL_GRANTED, exactAlarms: false } });
+    expect(screen.getByText('Exact alarms are off, it may ring late')).toBeOnTheScreen();
+    expect(screen.getByLabelText(/may ring late or not at all/)).toBeOnTheScreen();
   });
 });

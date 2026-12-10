@@ -81,5 +81,12 @@ export function HomeMenu({ onPlay, onTestAlarm, onSettings, onAbout }: HomeMenuP
 }
 
 const styles = StyleSheet.create({
-  button: { margin: 0, backgroundColor: 'rgba(20, 21, 24, 0.55)' },
+  // A full 44 x 44 touch target (Paper's default for a 22 px icon is 38 x 38).
+  button: {
+    margin: 0,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(20, 21, 24, 0.55)',
+  },
 });

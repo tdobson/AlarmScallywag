@@ -34,6 +34,8 @@
       "favicon": "./assets/favicon.png",
       "name": "EvilAlarm",
       "shortName": "EvilAlarm",
+      "lang": "en-GB",
+      "description": "An alarm clock you cannot turn off while you are still asleep.",
       "themeColor": "#141518",
       "backgroundColor": "#141518",
       "output": "single",

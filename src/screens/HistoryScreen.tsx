@@ -1,9 +1,10 @@
 /**
  * @fileoverview "Previous alarms" (legacy/maemo/src/alarmhistory.cpp): favourites and the most
  * used times. Tapping a time sets the alarm to it, switches it on and goes back to Home; a long
- * press offers Remove. The current alarm time can be added to the favourites.
+ * press (or a right click in a browser) offers Remove. The current alarm time can be added to the
+ * favourites.
  */
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { Button, Divider, Text, useTheme } from 'react-native-paper';
 import { ScreenScroll } from '@/components/ui';
 import { favoriteItems, frequentItems, isFavorite } from '@/core/alarm/history';
@@ -12,6 +13,11 @@ import { useRootNavigation } from '@/navigation/use-root-navigation';
 import { useAppState } from '@/state/AppStateProvider';
 import type { HistoryItem } from '@/types/alarm.types';
 import { HistoryGroup } from './history/HistoryGroup';
+
+const HELP =
+  Platform.OS === 'web'
+    ? 'Click a time to set the alarm, right click or long press to remove it.'
+    : 'Tap a time to set the alarm, long press to remove it.';
 
 export default function HistoryScreen() {
   const navigation = useRootNavigation();
@@ -29,7 +35,7 @@ export default function HistoryScreen() {
     <ScreenScroll testID="history-screen">
       <View style={styles.header}>
         <Text variant="bodyMedium" style={[styles.help, { color: theme.colors.onSurfaceVariant }]}>
-          Tap a time to set the alarm, long press to remove it.
+          {HELP}
         </Text>
         {isFavorite(history, alarm.time) ? null : (
           <Button

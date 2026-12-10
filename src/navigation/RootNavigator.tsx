@@ -13,6 +13,7 @@ import PlayScreen from '@/screens/PlayScreen';
 import RingScreen from '@/screens/RingScreen';
 import SettingsScreen from '@/screens/SettingsScreen';
 import { useAlarmSession } from '@/state/AlarmSessionProvider';
+import { backButtonOptions } from './HeaderBackButton';
 import type { RootStackParamList } from './navigation.types';
 import { linking, navigationTheme, SCREEN_TITLES } from './navigation-theme';
 
@@ -58,7 +59,7 @@ function appScreens() {
 export function RootStack() {
   const { session } = useAlarmSession();
   return (
-    <Stack.Navigator>
+    <Stack.Navigator screenOptions={({ navigation }) => backButtonOptions(navigation.goBack)}>
       {session === null ? (
         appScreens()
       ) : (

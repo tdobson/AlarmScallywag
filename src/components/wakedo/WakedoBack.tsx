@@ -94,6 +94,8 @@ interface LinksProps {
   scale: number;
   historyStyle: StyleProp<ViewStyle>;
   typeStyle: StyleProp<ViewStyle>;
+  /** One above the other (portrait): their touch targets grow away from each other. */
+  stacked?: boolean;
 }
 
 function Links({
@@ -103,6 +105,7 @@ function Links({
   scale,
   historyStyle,
   typeStyle,
+  stacked = false,
 }: LinksProps) {
   return (
     <>
@@ -111,6 +114,7 @@ function Links({
         onPress={onPressHistory}
         scale={scale}
         style={historyStyle}
+        grow={stacked ? 'up' : 'both'}
         testID="link-history"
       />
       <SettingsLink
@@ -118,6 +122,7 @@ function Links({
         onPress={onPressAlarmType}
         scale={scale}
         style={typeStyle}
+        grow={stacked ? 'down' : 'both'}
         testID="link-alarm-type"
       />
     </>
@@ -208,6 +213,7 @@ function PortraitBack(props: FaceProps) {
           scale={s}
           historyStyle={[linkStyle, { marginTop: b.gapAfterUntil * s }]}
           typeStyle={linkStyle}
+          stacked
         />
       </View>
       <PageCorner variant="ok" onPress={props.onFlip} scale={m.cornerScale} style={styles.corner} />

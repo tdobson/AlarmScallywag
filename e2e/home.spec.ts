@@ -46,3 +46,34 @@ test('the arrow keys move the hour wheel and the new time is kept', async ({ pag
   await flipToBack(page);
   await expect(page.getByTestId('spinner-hours')).toHaveAttribute('aria-valuenow', '8');
 });
+
+test('the keep-this-tab-open hint is one slim line and can be put away', async ({ page }) => {
+  await openHome(page);
+  await flipToBack(page);
+  await toggleAlarm(page);
+
+  const hint = page.getByTestId('blocker-keepOpen');
+  await expect(hint).toBeVisible();
+  const box = await hint.boundingBox();
+  expect(box?.height).toBeLessThanOrEqual(32);
+
+  await page.getByTestId('blocker-keepOpen-dismiss').click();
+  await expect(hint).toHaveCount(0);
+});
+
+test('the More options button is a full touch target on the art', async ({ page }) => {
+  await openHome(page);
+  const menu = await page.getByTestId('home-menu').boundingBox();
+  const card = await page.getByTestId('home-card').boundingBox();
+  expect(menu?.width).toBeGreaterThanOrEqual(44);
+  expect(menu?.height).toBeGreaterThanOrEqual(44);
+  // Inside the card, and on a wide window inside the letterboxed art (800 x 424 scaled).
+  if (menu === null || card === null) {
+    throw new Error('no layout');
+  }
+  const scale = Math.min(card.width / 800, card.height / 424);
+  const wide = card.width >= card.height * 1.2;
+  const artTop = wide ? card.y + (card.height - 424 * scale) / 2 : card.y;
+  expect(menu.y).toBeGreaterThanOrEqual(artTop);
+  expect(menu.x + menu.width).toBeLessThanOrEqual(card.x + card.width);
+});
