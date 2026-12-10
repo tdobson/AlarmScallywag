@@ -91,6 +91,11 @@ export interface SessionState {
   volume: number;
   /** Backend alarm_playing. */
   playing: boolean;
+  /**
+   * When `playing` last went from false to true (epoch ms), null while not playing.
+   * The vibrator pattern restarts there, which the Movement module needs to ignore its own shaking.
+   */
+  playingSince: number | null;
   /** Last user activity (game move or device movement). Epoch ms. */
   lastActiveAt: number;
   /** Movement module: last accelerometer sample in milli-g, null before the first. */

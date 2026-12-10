@@ -48,10 +48,18 @@ export type PlatformSettingsPage = 'exactAlarm' | 'fullScreenIntent' | 'notifica
 
 export interface AlarmPlatform {
   readonly kind: 'android' | 'web' | 'fallback';
+  /**
+   * Remember how to ring when a scheduled alarm fires (sound, volume, vibration). Android
+   * persists this natively because the JS app may not be running when the alarm goes off.
+   */
+  configure(options: Omit<RingOptions, 'test'>): Promise<void>;
   /** Schedule (or replace) the single pending alarm. */
   scheduleAlarm(triggerAt: number, kind: AlarmKind): Promise<void>;
   cancelAlarm(): Promise<void>;
-  /** Start ringing now (test alarm, or re-ring after a snooze when the app is in front). */
+  /**
+   * Start ringing now (test alarm). Scheduled alarms and snoozes start ringing by themselves
+   * when they fire (the platform does it, using the configure() options) and then emit onRing.
+   */
   startRinging(options: RingOptions): Promise<void>;
   /** Update a ring in progress: pause/resume sound, change volume, vibration on/off. */
   updateRinging(output: { playing: boolean; volume: number; vibrate: boolean }): Promise<void>;

@@ -14,20 +14,20 @@ can stop it).
 
 ## Map of the repo
 
-| Path | What it is |
-| --- | --- |
-| `legacy/maemo/` | The original Qt/QML app, untouched. `src/modules/blubbels.cpp` is the game. |
-| `src/types/` | Shared types. `*.types.ts`. The contracts between core, services and UI. |
-| `src/constants/` | Game constants, default settings and ranges, theme. |
-| `src/core/` | Pure TypeScript, no React or platform imports: the Blubbels engine, the alarm session state machine, time maths, history, settings. Unit tested. |
-| `src/services/` | Platform adapters behind `src/types/platform.types.ts`: alarm scheduling and ringing (`.android.ts` uses the native module, `.web.ts` uses browser APIs), storage, motion, power. |
-| `src/state/` | App state provider: persisted data, alarm orchestration. |
-| `src/hooks/`, `src/components/`, `src/screens/`, `src/navigation/` | UI. `components/wakedo` is the clock UI, `components/blubbels` the game board. |
-| `modules/evil-alarm-native/` | Local Expo module (Kotlin): exact alarms (`AlarmManager.setAlarmClock`), the foreground ringing service, the full-screen alarm notification, re-arming after reboot. Android only. |
-| `assets/` | App icons, the Wakedo images (from `legacy/maemo/qml`), the alarm sound. |
-| `e2e/` | Playwright smoke tests against the web export. |
-| `scripts/low` | Runs a command at the lowest CPU and IO priority. |
-| `scripts/android-compile.sh` | Compiles the Android app on buildhost (see Machine rules). |
+| Path                                                               | What it is                                                                                                                                                                         |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `legacy/maemo/`                                                    | The original Qt/QML app, untouched. `src/modules/blubbels.cpp` is the game.                                                                                                        |
+| `src/types/`                                                       | Shared types. `*.types.ts`. The contracts between core, services and UI.                                                                                                           |
+| `src/constants/`                                                   | Game constants, default settings and ranges, theme.                                                                                                                                |
+| `src/core/`                                                        | Pure TypeScript, no React or platform imports: the Blubbels engine, the alarm session state machine, time maths, history, settings. Unit tested.                                   |
+| `src/services/`                                                    | Platform adapters behind `src/types/platform.types.ts`: alarm scheduling and ringing (`.android.ts` uses the native module, `.web.ts` uses browser APIs), storage, motion, power.  |
+| `src/state/`                                                       | App state provider: persisted data, alarm orchestration.                                                                                                                           |
+| `src/hooks/`, `src/components/`, `src/screens/`, `src/navigation/` | UI. `components/wakedo` is the clock UI, `components/blubbels` the game board.                                                                                                     |
+| `modules/evil-alarm-native/`                                       | Local Expo module (Kotlin): exact alarms (`AlarmManager.setAlarmClock`), the foreground ringing service, the full-screen alarm notification, re-arming after reboot. Android only. |
+| `assets/`                                                          | App icons, the Wakedo images (from `legacy/maemo/qml`), the alarm sound.                                                                                                           |
+| `e2e/`                                                             | Playwright smoke tests against the web export.                                                                                                                                     |
+| `scripts/low`                                                      | Runs a command at the lowest CPU and IO priority.                                                                                                                                  |
+| `scripts/android-compile.sh`                                       | Compiles the Android app on buildhost (see Machine rules).                                                                                                                        |
 
 ## Commands
 
@@ -100,6 +100,6 @@ These are deliberate, so do not "fix" them back:
 - Alarm sessions follow `legacy/maemo/src/modules/alarm*.cpp` and `backend.cpp`: Blubbels moves
   pause the sound, inactivity for `inactivityTimeoutSec` turns it back up, after
   `alarmTimeoutMin` the alarm gives up and shows Stop. Snooze count and length as configured.
-- Known differences: the alarm is one-shot as before, but Normal also gives up after the
-  timeout. Popped bubbles get a short pop effect (new). Bubbles that fall through two gaps in one
+- Known differences: the default alarm type is Blubbels (the original defaulted to Normal). The
+  alarm is one-shot as before, but Normal also gives up after the timeout. Popped bubbles get a short pop effect (new). Bubbles that fall through two gaps in one
   move animate the full distance (the original snapped part of the way).
