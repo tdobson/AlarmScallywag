@@ -53,12 +53,15 @@ before trusting memory about an Expo API.
 
 ## Machine rules
 
-1. Run build tools through `scripts/low` (the npm scripts do). Jest and Playwright use 2 workers.
-2. devbox (where sessions usually run) has 8 GB of RAM and a 2-core CPU. It has an Android SDK for
-   compiling only (`~/Android/Sdk`: platform 36, build-tools 36, NDK 27.1, CMake; no system images):
-   `scripts/android-compile.sh` builds here at nice 19 with a 3 GB Gradle heap. There is not enough
-   RAM for an emulator. Set `ANDROID_BUILD_HOST=buildhost` to build there instead (shared desktop,
-   one build at a time).
+1. Every build, test and export runs at the lowest priority, `nice -n 19 ionice -c 2 -n 7`, so ssh and
+   the desktop stay responsive: use `scripts/low <cmd>` (the npm scripts and `scripts/android-compile.sh`
+   already do, locally and on buildhost; child processes such as Gradle and Kotlin daemons inherit it).
+   Remote commands too: `ssh buildhost 'nice -n 19 ionice -c 2 -n 7 <cmd>'`.
+2. devbox (where sessions usually run) has 16 GB of RAM and 4 threads. It has an Android SDK for
+   compiling only (`~/Android/Sdk`: platform 36, build-tools 36, NDK 27.1, CMake; no system images)
+   and Temurin JDK 17 in `~/.local/share/jdk`. `scripts/android-compile.sh` builds here with a 4 GB
+   Gradle heap and one worker per thread. No emulator yet. Set `ANDROID_BUILD_HOST=buildhost` to
+   build there instead (shared desktop, one build at a time).
 3. `adb` only for Tim's test phone, `192.0.2.60` (wireless debugging; find its port with
    `adb mdns services`), always as `adb -s 192.0.2.60:<port>`. Never any other device: another(
    )tool's phone is off limits (Tim's global rule). No emulator. A hook enforces both.

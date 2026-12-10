@@ -5,7 +5,7 @@
 # Usage: scripts/android-compile.sh [gradle-task]     default: assembleRelease
 # Env:   ANDROID_BUILD_HOST  set (e.g. buildhost) to force a remote build
 #        ANDROID_ABIS        default arm64-v8a (Tim's phone); "arm64-v8a,x86_64" for emulators
-#        GRADLE_XMX          default 3g locally, 4g remote
+#        GRADLE_XMX          default 4g; GRADLE_WORKERS default nproc locally
 # Output: dist-android/evilalarm-<variant>.apk, full log in dist-android/gradle.log
 set -eu
 TASK=${1:-assembleRelease}
@@ -33,8 +33,8 @@ if [ -z "${ANDROID_BUILD_HOST:-}" ] && [ -d "$SDK/platforms/android-36" ]; then
   (
     $LOW npx expo prebuild --platform android --clean --no-install &&
     cd android &&
-    $LOW ./gradlew "$TASK" --no-daemon --max-workers=2 -PreactNativeArchitectures="$ABIS" \
-      -Dorg.gradle.jvmargs="-Xmx${GRADLE_XMX:-3g} -XX:MaxMetaspaceSize=768m" --console=plain
+    $LOW ./gradlew "$TASK" --no-daemon --max-workers="${GRADLE_WORKERS:-$(nproc)}" -PreactNativeArchitectures="$ABIS" \
+      -Dorg.gradle.jvmargs="-Xmx${GRADLE_XMX:-4g} -XX:MaxMetaspaceSize=1g" --console=plain
   ) > dist-android/gradle.log 2>&1
   STATUS=$?
   set -e
