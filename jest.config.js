@@ -1,3 +1,5 @@
+process.env.TZ = 'Europe/London';
+
 /** Jest config: jest-expo preset, path alias, and the RN packages that ship untranspiled code. */
 module.exports = {
   preset: 'jest-expo',

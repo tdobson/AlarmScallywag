@@ -27,7 +27,7 @@ can stop it).
 | `assets/`                                                          | App icons, the Wakedo images (from `legacy/maemo/qml`), the alarm sound.                                                                                                           |
 | `e2e/`                                                             | Playwright smoke tests against the web export.                                                                                                                                     |
 | `scripts/low`                                                      | Runs a command at the lowest CPU and IO priority.                                                                                                                                  |
-| `scripts/android-compile.sh`                                       | Compiles the Android app, locally or on buildhost (see Machine rules).                                                                                                                       |
+| `scripts/android-compile.sh`                                       | Compiles the Android app, locally or on buildhost (see Machine rules).                                                                                                            |
 
 ## Commands
 
