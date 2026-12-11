@@ -1,5 +1,5 @@
 /**
- * @fileoverview Types for Plop, the drop-a-bubble game (new in AlarmScallywag). It shares the
+ * @fileoverview Types for Plop, the drop-a-bubble game (new in this port). It shares the
  * Blubbels board: grid[x][y] with x the column and y the row from the top, the same bubbles and
  * the same animation fields.
  */

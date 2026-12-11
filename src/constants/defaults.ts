@@ -20,7 +20,7 @@ export const DEFAULT_SETTINGS: AlarmSettings = {
   games: ['blubbels', 'plop'],
   movementThreshold: 50,
   turnOffViaCharger: false,
-  sound: 'scallywag',
+  sound: 'classic',
 };
 
 export interface NumberRange {

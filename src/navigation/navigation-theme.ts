@@ -2,6 +2,7 @@
  * @fileoverview React Navigation's dark theme in the Wakedo colours, and the web links.
  */
 import { DarkTheme, type LinkingOptions, type Theme } from '@react-navigation/native';
+import { APP_NAME, APP_SCHEME } from '@/constants/brand';
 import { WAKEDO_COLORS } from '@/constants/theme';
 import type { RootStackParamList } from './navigation.types';
 
@@ -21,7 +22,7 @@ export const navigationTheme: Theme = {
 
 /** '/', '/alarm-type', '/settings', '/history', '/about', '/play', '/plop' on the web. */
 export const linking: LinkingOptions<RootStackParamList> = {
-  prefixes: ['alarmscallywag://'],
+  prefixes: [`${APP_SCHEME}://`],
   config: {
     screens: {
       Home: '',
@@ -40,9 +41,9 @@ export const SCREEN_TITLES = {
   AlarmType: 'Alarm type',
   Settings: 'Settings',
   History: 'Previous alarms',
-  About: 'About AlarmScallywag',
+  About: `About ${APP_NAME}`,
   Play: 'Blubbels',
   Plop: 'Plop',
   /** Also the browser tab's title while it rings, so it stands out among other tabs. */
-  Ring: 'Alarm! AlarmScallywag',
+  Ring: `Alarm! ${APP_NAME}`,
 } as const;

@@ -38,14 +38,14 @@ function isItem(item: HistoryItem | null): item is HistoryItem {
   return item !== null;
 }
 
-/** setAlarmScallywag: used[time] += 1 */
+/** setEvilAlarm: used[time] += 1 */
 export function recordAlarmSet(history: AlarmHistory, time: AlarmTime): AlarmHistory {
   const key = timeKey(time);
   const count = Object.hasOwn(history.used, key) ? history.used[key] : 0;
   return { ...history, used: { ...history.used, [key]: count + 1 } };
 }
 
-/** unsetAlarmScallywag: used[time] -= 1, removing the key at 0. No-op if absent. */
+/** unsetEvilAlarm: used[time] -= 1, removing the key at 0. No-op if absent. */
 export function unrecordAlarmSet(history: AlarmHistory, time: AlarmTime): AlarmHistory {
   const key = timeKey(time);
   if (!Object.hasOwn(history.used, key)) {

@@ -3,6 +3,7 @@
  * (alarmBlockers) and the permission rows in Settings (permissionRows). Pure, so it is tested
  * without rendering.
  */
+import { APP_NAME } from '@/constants/brand';
 import type {
   AlarmPlatform,
   PlatformCapabilities,
@@ -55,8 +56,8 @@ function keepOpenHint(kind: PlatformKind): AlarmBlocker {
     id: 'keepOpen',
     message:
       kind === 'web'
-        ? 'Keep this tab open: the alarm only rings while AlarmScallywag is open in the browser.'
-        : 'Keep AlarmScallywag open: the alarm only rings while the app is running.',
+        ? `Keep this tab open: the alarm only rings while ${APP_NAME} is open in the browser.`
+        : `Keep ${APP_NAME} open: the alarm only rings while the app is running.`,
     fix: null,
     fixLabel: null,
   };
@@ -126,7 +127,7 @@ function androidRows(capabilities: PlatformCapabilities): PermissionRow[] {
     {
       id: 'app',
       title: 'App settings',
-      description: 'Battery use and everything else Android lets you change for AlarmScallywag.',
+      description: `Battery use and everything else Android lets you change for ${APP_NAME}.`,
       granted: null,
       fix: { type: 'open', page: 'app' },
     },

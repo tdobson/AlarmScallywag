@@ -6,7 +6,13 @@
 import { DEFAULT_SETTINGS, SETTING_RANGES } from '@/constants/defaults';
 import { APP_DATA_VERSION } from '@/types/app.types';
 import { EMPTY_HISTORY } from './history';
-import { defaultAppData, MODULES, sanitizeAppData, sanitizeSettings } from './settings';
+import {
+  defaultAppData,
+  MODULES,
+  sanitizeAppData,
+  sanitizeSettings,
+  sanitizeSound,
+} from './settings';
 
 const GARBAGE: unknown[] = [undefined, null, 0, 42, 'settings', true, [], [1, 2], () => 1];
 
@@ -91,10 +97,22 @@ describe('sanitizeSettings', () => {
     expect(sanitizeSettings(broken)).toEqual(DEFAULT_SETTINGS);
   });
 
-  it('reads the old EvilAlarm sound id as the bundled AlarmScallywag sound', () => {
-    expect(sanitizeSettings({ sound: 'evil' }).sound).toBe('scallywag');
-    expect(sanitizeSettings({ sound: 'scallywag' }).sound).toBe('scallywag');
+  it('reads the old ids of the bundled sound as classic', () => {
+    expect(sanitizeSettings({ sound: 'evil' }).sound).toBe('classic');
+    expect(sanitizeSettings({ sound: 'scallywag' }).sound).toBe('classic');
+    expect(sanitizeSettings({ sound: 'classic' }).sound).toBe('classic');
     expect(sanitizeSettings({ sound: 'system' }).sound).toBe('system');
+  });
+
+  it.each([
+    ['classic', 'classic'],
+    ['system', 'system'],
+    ['evil', 'classic'],
+    ['scallywag', 'classic'],
+    ['kazoo', 'classic'],
+    [undefined, 'classic'],
+  ])('sanitizeSound reads %p as %p', (stored, sound) => {
+    expect(sanitizeSound(stored)).toBe(sound);
   });
 
   it('starts with both games and keeps a valid choice in the usual order', () => {

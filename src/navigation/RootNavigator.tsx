@@ -5,6 +5,7 @@
  */
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { APP_NAME } from '@/constants/brand';
 import AboutScreen from '@/screens/AboutScreen';
 import AlarmTypeScreen from '@/screens/AlarmTypeScreen';
 import HistoryScreen from '@/screens/HistoryScreen';
@@ -33,7 +34,7 @@ function appScreens() {
       <Stack.Screen
         name="Home"
         component={HomeScreen}
-        options={{ headerShown: false, title: 'AlarmScallywag' }}
+        options={{ headerShown: false, title: APP_NAME }}
       />
       <Stack.Screen
         name="AlarmType"

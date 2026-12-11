@@ -5,6 +5,7 @@
  */
 import { type RefObject, useEffect, useRef } from 'react';
 import { useLatest } from '@/components/wakedo/useLatest';
+import { APP_NAME } from '@/constants/brand';
 import { loadSession } from '@/services/storage';
 import type { AlarmSettings, SessionState } from '@/types/alarm.types';
 import type { AlarmPlatform, RingEvent } from '@/types/platform.types';
@@ -53,7 +54,7 @@ export function useAlarmRingEvents(deps: RingEventsDeps): void {
       commit(restoredSession(stored, ringing, settingsRef.current, now()), true);
     };
     restore().catch((error: unknown) => {
-      console.warn('AlarmScallywag: could not restore the alarm', error);
+      console.warn(`${APP_NAME}: could not restore the alarm`, error);
     });
     return () => {
       cancelled = true;

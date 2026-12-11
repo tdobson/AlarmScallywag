@@ -3,6 +3,7 @@
  * for a real (non-test) alarm a system notification while the page is hidden plus a "leave this
  * page?" prompt. If the sound cannot play, it vibrates instead (backend.cpp did the same).
  */
+import { APP_NAME } from '@/constants/brand';
 import type { RingOptions } from '@/types/platform.types';
 
 import { applyVibration, createVibrationLoop } from './alarm-platform-shared';
@@ -14,8 +15,8 @@ export interface WebRinger {
   stop(): void;
 }
 
-export const NOTICE_TITLE = 'AlarmScallywag';
-export const NOTICE_BODY = 'Wake up! Come back to AlarmScallywag to turn the alarm off.';
+export const NOTICE_TITLE = APP_NAME;
+export const NOTICE_BODY = `Wake up! Come back to ${APP_NAME} to turn the alarm off.`;
 
 interface RingerState {
   active: boolean;

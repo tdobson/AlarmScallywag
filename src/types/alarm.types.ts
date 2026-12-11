@@ -12,11 +12,11 @@
 /** The three alarm "modules" of the original. 'blubbels' is the game alarm (Blubbels or Plop). */
 export type AlarmModuleId = 'normal' | 'blubbels' | 'movement';
 
-/** The games the game alarm can open. Plop is new in AlarmScallywag. */
+/** The games the game alarm can open. Plop is new in this port. */
 export type GameId = 'blubbels' | 'plop';
 
-/** Which sound the alarm plays. 'system' = the phone's default alarm tone (Android only). */
-export type AlarmSoundId = 'scallywag' | 'system';
+/** The alarm sound: 'classic' (bundled) or 'system' (the phone's alarm tone, Android only). */
+export type AlarmSoundId = 'classic' | 'system';
 
 /** All user settings. Defaults and ranges live in src/constants/defaults.ts. */
 export interface AlarmSettings {

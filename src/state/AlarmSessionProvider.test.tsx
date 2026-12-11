@@ -266,7 +266,7 @@ describe('snoozing', () => {
     expect(platform.startRinging).toHaveBeenCalledWith({
       volume: 0.8,
       vibrate: false,
-      sound: 'scallywag',
+      sound: 'classic',
       test: false,
       timeoutMs: 5 * MINUTE,
     });
@@ -281,7 +281,7 @@ describe('a test alarm', () => {
     expect(platform.startRinging).toHaveBeenCalledWith({
       volume: 0.5,
       vibrate: true,
-      sound: 'scallywag',
+      sound: 'classic',
       test: true,
       timeoutMs: 2 * MINUTE,
     });

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @fileoverview Generates the AlarmScallywag ringing sound: a classic, insistent digital alarm.
+ * @fileoverview Generates the bundled sound ('classic'): a classic, insistent digital alarm.
  *
  * Two bursts of four short beeps per two second loop ("beep beep beep beep ... beep beep beep
  * beep ..."), like a bedside clock radio. Each beep is a soft square wave (odd harmonics only,
@@ -8,8 +8,8 @@
  * ends in silence, so it repeats seamlessly with no clicks.
  *
  * Output: 16-bit mono PCM WAV at 22050 Hz, written to
- *   assets/sounds/alarm-scallywag.wav  (web, WebAudio)
- *   modules/alarm-scallywag-native/android/src/main/res/raw/alarm_scallywag.wav
+ *   assets/sounds/classic-alarm.wav  (web, WebAudio)
+ *   modules/wakeypop-native/android/src/main/res/raw/classic_alarm.wav
  *     (Android, MediaPlayer)
  *
  * Deterministic: the same bytes every run. No dependencies. Run with `npm run gen:sound`.
@@ -35,8 +35,8 @@ const HARMONICS = [1, 3, 5];
 const PEAK = 0.85;
 
 const OUTPUTS = [
-  'assets/sounds/alarm-scallywag.wav',
-  'modules/alarm-scallywag-native/android/src/main/res/raw/alarm_scallywag.wav',
+  'assets/sounds/classic-alarm.wav',
+  'modules/wakeypop-native/android/src/main/res/raw/classic_alarm.wav',
 ];
 
 const msToSamples = (ms) => Math.round((ms / 1000) * SAMPLE_RATE);

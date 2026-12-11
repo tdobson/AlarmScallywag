@@ -1,9 +1,9 @@
 {
   "expo": {
-    "name": "AlarmScallywag",
-    "slug": "alarm-scallywag",
+    "name": "Wakeypop",
+    "slug": "wakeypop",
     "owner": "tdobson",
-    "scheme": "alarmscallywag",
+    "scheme": "wakeypop",
     "version": "2.0.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
@@ -11,10 +11,10 @@
     "backgroundColor": "#141518",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "net.tdobson.alarmscallywag"
+      "bundleIdentifier": "net.tdobson.wakeypop"
     },
     "android": {
-      "package": "net.tdobson.alarmscallywag",
+      "package": "net.tdobson.wakeypop",
       "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#2b2d38",
@@ -32,20 +32,15 @@
     },
     "web": {
       "favicon": "./assets/favicon.png",
-      "name": "AlarmScallywag",
-      "shortName": "AlarmScallywag",
+      "name": "Wakeypop",
+      "shortName": "Wakeypop",
       "lang": "en-GB",
-      "description": "An alarm clock you cannot turn off while you are still asleep. Based on EvilAlarm.",
+      "description": "An alarm clock you cannot turn off while you are still asleep: you play a bubble game to stop it. Based on EvilAlarm.",
       "themeColor": "#141518",
       "backgroundColor": "#141518",
       "output": "single",
       "bundler": "metro"
     },
-    "plugins": ["expo-font", "@react-native-community/datetimepicker", "expo-localization"],
-    "extra": {
-      "eas": {
-        "projectId": "7066c1f9-0a1e-4a95-b1d9-914c55a56e93"
-      }
-    }
+    "plugins": ["expo-font", "@react-native-community/datetimepicker", "expo-localization"]
   }
 }

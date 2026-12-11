@@ -4,11 +4,17 @@
  */
 import { expect, type Locator, type Page } from '@playwright/test';
 
-/** The keys src/services/storage.ts uses (AsyncStorage is localStorage on the web). */
-export const DATA_KEY = 'alarmscallywag:data:v1';
+/** The key src/services/storage.ts saves the app data under (AsyncStorage is localStorage here). */
+export const DATA_KEY = 'wakeypop:data:v1';
 
-/** Where the app kept its data while it was still called EvilAlarm. */
-export const LEGACY_DATA_KEY = 'evilalarm:data:v1';
+/**
+ * Where earlier builds of this port kept the same data, newest first (LEGACY_STORAGE_PREFIXES in
+ * src/constants/brand.ts), each with the id the bundled sound had then.
+ */
+export const LEGACY_DATA = [
+  { key: 'alarmscallywag:data:v1', sound: 'scallywag' },
+  { key: 'evilalarm:data:v1', sound: 'evil' },
+] as const;
 
 /** Opens the app at / and waits for the home screen. */
 export async function openHome(page: Page): Promise<void> {

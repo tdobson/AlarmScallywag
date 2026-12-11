@@ -18,7 +18,7 @@ const FIVE_MINUTES_MS = 5 * 60 * 1000;
 const RING_DEFAULTS = {
   volume: 0.8,
   vibrate: false,
-  sound: 'scallywag',
+  sound: 'classic',
   timeoutMs: FIVE_MINUTES_MS,
 } as const;
 
@@ -244,7 +244,7 @@ describe('updateSettings', () => {
     expect(effects).toEqual([
       {
         type: 'configure',
-        options: { volume: 1, vibrate: true, sound: 'scallywag', timeoutMs: FIVE_MINUTES_MS },
+        options: { volume: 1, vibrate: true, sound: 'classic', timeoutMs: FIVE_MINUTES_MS },
       },
     ]);
   });

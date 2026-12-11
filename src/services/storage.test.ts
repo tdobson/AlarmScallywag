@@ -5,14 +5,15 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { startSession } from '@/core/alarm/session';
 import { defaultAppData } from '@/core/alarm/settings';
+import { legacyStorageKeys } from '@/core/storage-keys';
 import {
   clearSession,
   DATA_KEY,
-  LEGACY_DATA_KEY,
-  LEGACY_SESSION_KEY,
+  DATA_NAME,
   loadAppData,
   loadSession,
   SESSION_KEY,
+  SESSION_NAME,
   sanitizeSession,
   saveAppData,
   saveSession,
@@ -62,54 +63,94 @@ describe('session', () => {
   });
 });
 
-describe('moving data saved under the EvilAlarm keys', () => {
-  it('uses the new keys', () => {
-    expect(DATA_KEY).toBe('alarmscallywag:data:v1');
-    expect(SESSION_KEY).toBe('alarmscallywag:session:v1');
-    expect(LEGACY_DATA_KEY).toBe('evilalarm:data:v1');
-    expect(LEGACY_SESSION_KEY).toBe('evilalarm:session:v1');
+describe('moving data saved by earlier builds', () => {
+  const [NEWER_DATA_KEY, OLDER_DATA_KEY] = legacyStorageKeys(DATA_NAME);
+  const [NEWER_SESSION_KEY, OLDER_SESSION_KEY] = legacyStorageKeys(SESSION_NAME);
+
+  it('uses the current keys, and knows both older prefixes', () => {
+    expect(DATA_KEY).toBe('wakeypop:data:v1');
+    expect(SESSION_KEY).toBe('wakeypop:session:v1');
+    expect(NEWER_DATA_KEY).toBe('alarmscallywag:data:v1');
+    expect(OLDER_DATA_KEY).toBe('evilalarm:data:v1');
+    expect(NEWER_SESSION_KEY).toBe('alarmscallywag:session:v1');
+    expect(OLDER_SESSION_KEY).toBe('evilalarm:session:v1');
   });
 
-  it('loads the old app data once, saves it under the new key and removes the old one', async () => {
-    const data = { ...defaultAppData(), blubbelsHighScore: 777 };
-    await AsyncStorage.setItem(LEGACY_DATA_KEY, JSON.stringify(data));
+  it.each([
+    ['newer', NEWER_DATA_KEY],
+    ['older', OLDER_DATA_KEY],
+  ])(
+    'loads app data under the %s prefix once, moves it and removes the old key',
+    async (_, oldKey) => {
+      const data = { ...defaultAppData(), blubbelsHighScore: 777 };
+      await AsyncStorage.setItem(oldKey, JSON.stringify(data));
 
-    expect(await loadAppData()).toEqual(data);
-    expect(await AsyncStorage.getItem(LEGACY_DATA_KEY)).toBeNull();
-    expect(JSON.parse((await AsyncStorage.getItem(DATA_KEY)) ?? 'null')).toEqual(data);
-    expect(await loadAppData()).toEqual(data);
-  });
+      expect(await loadAppData()).toEqual(data);
+      expect(await AsyncStorage.getItem(oldKey)).toBeNull();
+      expect(JSON.parse((await AsyncStorage.getItem(DATA_KEY)) ?? 'null')).toEqual(data);
+      expect(await loadAppData()).toEqual(data);
+    },
+  );
 
-  it('prefers the new key and leaves the old one alone when both exist', async () => {
+  it('prefers the current key and leaves the old ones alone when they all exist', async () => {
     const current = { ...defaultAppData(), blubbelsHighScore: 900 };
     const old = { ...defaultAppData(), blubbelsHighScore: 100 };
     await AsyncStorage.setItem(DATA_KEY, JSON.stringify(current));
-    await AsyncStorage.setItem(LEGACY_DATA_KEY, JSON.stringify(old));
+    await AsyncStorage.setItem(NEWER_DATA_KEY, JSON.stringify(old));
+    await AsyncStorage.setItem(OLDER_DATA_KEY, JSON.stringify(old));
 
     expect(await loadAppData()).toEqual(current);
-    expect(await AsyncStorage.getItem(LEGACY_DATA_KEY)).not.toBeNull();
+    expect(await AsyncStorage.getItem(NEWER_DATA_KEY)).not.toBeNull();
+    expect(await AsyncStorage.getItem(OLDER_DATA_KEY)).not.toBeNull();
   });
 
-  it('moves a ringing session over too', async () => {
+  it('prefers the newer of two old prefixes and leaves the older one alone', async () => {
+    const newer = { ...defaultAppData(), blubbelsHighScore: 300 };
+    const older = { ...defaultAppData(), blubbelsHighScore: 200 };
+    await AsyncStorage.setItem(NEWER_DATA_KEY, JSON.stringify(newer));
+    await AsyncStorage.setItem(OLDER_DATA_KEY, JSON.stringify(older));
+
+    expect(await loadAppData()).toEqual(newer);
+    expect(await AsyncStorage.getItem(NEWER_DATA_KEY)).toBeNull();
+    expect(await AsyncStorage.getItem(OLDER_DATA_KEY)).not.toBeNull();
+  });
+
+  it('still loads the old data when the move fails', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const data = { ...defaultAppData(), blubbelsHighScore: 555 };
+    await AsyncStorage.multiSet([[OLDER_DATA_KEY, JSON.stringify(data)]]);
+    // The in-memory AsyncStorage is a jest.fn: fail its next setItem once, the move's.
+    jest.mocked(AsyncStorage.setItem).mockRejectedValueOnce(new Error('full'));
+
+    expect(await loadAppData()).toEqual(data);
+    expect(await AsyncStorage.getItem(OLDER_DATA_KEY)).not.toBeNull();
+    expect(await AsyncStorage.getItem(DATA_KEY)).toBeNull();
+    warn.mockRestore();
+  });
+
+  it.each([
+    ['newer', NEWER_SESSION_KEY],
+    ['older', OLDER_SESSION_KEY],
+  ])('moves a ringing session under the %s prefix over too', async (_, oldKey) => {
     const session = startSession('blubbels', T0, { test: false });
-    await AsyncStorage.setItem(LEGACY_SESSION_KEY, JSON.stringify(session));
+    await AsyncStorage.setItem(oldKey, JSON.stringify(session));
 
     expect(await loadSession()).toEqual(session);
-    expect(await AsyncStorage.getItem(LEGACY_SESSION_KEY)).toBeNull();
+    expect(await AsyncStorage.getItem(oldKey)).toBeNull();
     expect(await AsyncStorage.getItem(SESSION_KEY)).not.toBeNull();
   });
 
-  it('a stored EvilAlarm sound becomes the AlarmScallywag sound', async () => {
-    await AsyncStorage.setItem(
-      LEGACY_DATA_KEY,
-      JSON.stringify({
-        ...defaultAppData(),
-        settings: { ...defaultAppData().settings, sound: 'evil' },
-      }),
-    );
+  it.each(['evil', 'scallywag'])(
+    'reads the old sound id %p as the bundled sound',
+    async (sound) => {
+      await AsyncStorage.setItem(
+        OLDER_DATA_KEY,
+        JSON.stringify({ ...defaultAppData(), settings: { ...defaultAppData().settings, sound } }),
+      );
 
-    expect((await loadAppData()).settings.sound).toBe('scallywag');
-  });
+      expect((await loadAppData()).settings.sound).toBe('classic');
+    },
+  );
 });
 
 describe('sanitizeSession', () => {

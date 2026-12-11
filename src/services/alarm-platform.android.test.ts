@@ -4,11 +4,11 @@
  * is imported directly and the native module is a fake.
  */
 import type {
-  AlarmScallywagNativeLike,
   NativeCapabilities,
   NativeRingEvent,
   NativeRingingState,
-} from '../../modules/alarm-scallywag-native';
+  WakeypopNativeLike,
+} from '../../modules/wakeypop-native';
 import { createAndroidAlarmPlatform, getAlarmPlatform } from './alarm-platform.android';
 
 const CAPABILITIES: NativeCapabilities = {
@@ -44,7 +44,7 @@ function fakeNative() {
       ringListeners.add(listener);
       return { remove };
     }),
-  } satisfies AlarmScallywagNativeLike;
+  } satisfies WakeypopNativeLike;
   const emitRing = (event: NativeRingEvent) => {
     for (const listener of ringListeners) {
       listener(event);
@@ -64,7 +64,7 @@ describe('Android AlarmPlatform', () => {
     await platform.startRinging({
       volume: 0.5,
       vibrate: false,
-      sound: 'scallywag',
+      sound: 'classic',
       test: true,
       timeoutMs: 120_000,
     });
@@ -76,7 +76,7 @@ describe('Android AlarmPlatform', () => {
     expect(native.configure).toHaveBeenCalledWith(0.8, true, 'system', 300_000);
     expect(native.scheduleAlarm).toHaveBeenCalledWith(1_765_000_000_000, 'snooze');
     expect(native.cancelAlarm).toHaveBeenCalled();
-    expect(native.startRinging).toHaveBeenCalledWith(0.5, false, 'scallywag', true, 120_000);
+    expect(native.startRinging).toHaveBeenCalledWith(0.5, false, 'classic', true, 120_000);
     expect(native.updateRinging).toHaveBeenCalledWith(false, 0.25, true);
     expect(native.stopRinging).toHaveBeenCalled();
     expect(native.openSettings).toHaveBeenCalledWith('exactAlarm');
@@ -86,11 +86,11 @@ describe('Android AlarmPlatform', () => {
     const { native } = fakeNative();
     const platform = createAndroidAlarmPlatform(native);
 
-    await platform.configure({ volume: 1, vibrate: false, sound: 'scallywag' });
-    await platform.startRinging({ volume: 1, vibrate: false, sound: 'scallywag', test: false });
+    await platform.configure({ volume: 1, vibrate: false, sound: 'classic' });
+    await platform.startRinging({ volume: 1, vibrate: false, sound: 'classic', test: false });
 
-    expect(native.configure).toHaveBeenCalledWith(1, false, 'scallywag', 0);
-    expect(native.startRinging).toHaveBeenCalledWith(1, false, 'scallywag', false, 0);
+    expect(native.configure).toHaveBeenCalledWith(1, false, 'classic', 0);
+    expect(native.startRinging).toHaveBeenCalledWith(1, false, 'classic', false, 0);
   });
 
   it('reports the ringing state', async () => {

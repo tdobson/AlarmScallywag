@@ -1,17 +1,17 @@
 /**
- * @fileoverview AlarmPlatform on Android: a thin wrapper around the AlarmScallywagNative module
- * (modules/alarm-scallywag-native). The native side schedules with AlarmManager.setAlarmClock,
+ * @fileoverview AlarmPlatform on Android: a thin wrapper around the WakeypopNative module
+ * (modules/wakeypop-native). The native side schedules with AlarmManager.setAlarmClock,
  * rings in a foreground service and takes over the lock screen, so alarms work with the app closed.
  * Without the native module (Expo Go) it falls back to in-app timers.
  */
 import type { AlarmPlatform, PlatformCapabilities, RingingState } from '@/types/platform.types';
 
 import {
-  AlarmScallywagNative,
-  type AlarmScallywagNativeLike,
   type NativeCapabilities,
   type NativeRingingState,
-} from '../../modules/alarm-scallywag-native';
+  WakeypopNative,
+  type WakeypopNativeLike,
+} from '../../modules/wakeypop-native';
 import { createDefaultFallbackPlatform } from './alarm-platform-fallback';
 import { NOT_RINGING } from './alarm-platform-shared';
 
@@ -36,7 +36,7 @@ function toCapabilities(native: NativeCapabilities): PlatformCapabilities {
   };
 }
 
-export function createAndroidAlarmPlatform(native: AlarmScallywagNativeLike): AlarmPlatform {
+export function createAndroidAlarmPlatform(native: WakeypopNativeLike): AlarmPlatform {
   return {
     kind: 'android',
     async configure(options) {
@@ -92,8 +92,8 @@ let instance: AlarmPlatform | null = null;
 
 /** The app-wide AlarmPlatform (created on first use). */
 export function getAlarmPlatform(): AlarmPlatform {
-  instance ??= AlarmScallywagNative
-    ? createAndroidAlarmPlatform(AlarmScallywagNative)
+  instance ??= WakeypopNative
+    ? createAndroidAlarmPlatform(WakeypopNative)
     : createDefaultFallbackPlatform();
   return instance;
 }

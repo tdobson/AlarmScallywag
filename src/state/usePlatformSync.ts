@@ -6,6 +6,7 @@
  */
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
+import { APP_NAME } from '@/constants/brand';
 import { loadSession } from '@/services/storage';
 import type { AppData } from '@/types/app.types';
 import type { AlarmPlatform, PlatformCapabilities } from '@/types/platform.types';
@@ -46,7 +47,7 @@ export function usePlatformSync(options: PlatformSyncOptions): PlatformSync {
         setCapabilities(next);
       }
     } catch (error) {
-      console.warn('AlarmScallywag: could not read the alarm capabilities', error);
+      console.warn(`${APP_NAME}: could not read the alarm capabilities`, error);
     }
   }, [platform]);
 
@@ -69,7 +70,7 @@ export function usePlatformSync(options: PlatformSyncOptions): PlatformSync {
           dispatch(action);
         }
       } catch (error) {
-        console.warn('AlarmScallywag: could not check the alarm', error);
+        console.warn(`${APP_NAME}: could not check the alarm`, error);
       }
     },
     [platform, dataRef, dispatch, now],

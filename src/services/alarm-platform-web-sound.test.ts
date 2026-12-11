@@ -51,12 +51,12 @@ function fakeAudio() {
 describe('createWebAudioSound', () => {
   it('loops the decoded sound through the gain node at the ring volume', async () => {
     const audio = fakeAudio();
-    const sound = createWebAudioSound('/assets/alarm-scallywag.wav', audio.deps);
+    const sound = createWebAudioSound('/assets/classic-alarm.wav', audio.deps);
 
     sound.start(0.7);
     await flush();
 
-    expect(audio.deps.fetchArrayBuffer).toHaveBeenCalledWith('/assets/alarm-scallywag.wav');
+    expect(audio.deps.fetchArrayBuffer).toHaveBeenCalledWith('/assets/classic-alarm.wav');
     expect(audio.sources).toHaveLength(1);
     expect(audio.sources[0]).toMatchObject({ buffer: audio.decoded, loop: true });
     expect(audio.sources[0]?.connect).toHaveBeenCalledWith(audio.gain);

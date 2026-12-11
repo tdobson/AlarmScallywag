@@ -4,6 +4,7 @@
  */
 import { fireEvent, screen } from '@testing-library/react-native';
 import { Linking } from 'react-native';
+import { APP_NAME, REPO_URL } from '@/constants/brand';
 import AboutScreen, { GPL_URL, PILPI_URL, UPSTREAM_URL } from './AboutScreen';
 import { ARTWORK } from './about/credits';
 import { renderScreen } from './test-utils';
@@ -11,9 +12,11 @@ import { renderScreen } from './test-utils';
 describe('AboutScreen', () => {
   it('shows the name, the version and what it is based on', () => {
     renderScreen('About', AboutScreen);
-    expect(screen.getByText('AlarmScallywag')).toBeOnTheScreen();
+    expect(APP_NAME).toBe('Wakeypop');
+    expect(screen.getByText('Wakeypop')).toBeOnTheScreen();
     expect(screen.getByText('Version 2.0.0, based on EvilAlarm')).toBeOnTheScreen();
     expect(screen.getByText(/alarm clock you cannot turn off/)).toBeOnTheScreen();
+    expect(screen.getByText(/you play a bubble game/)).toBeOnTheScreen();
     expect(screen.getByText('Based on EvilAlarm')).toBeOnTheScreen();
   });
 
@@ -28,7 +31,7 @@ describe('AboutScreen', () => {
   it('credits the artwork with its licences', () => {
     renderScreen('About', AboutScreen);
     expect(screen.getByText(/Winter's Moon/)).toBeOnTheScreen();
-    expect(screen.getByText(/Drawn for AlarmScallywag/)).toBeOnTheScreen();
+    expect(screen.getByText(/Drawn for this app in place of/)).toBeOnTheScreen();
     expect(screen.queryByText(/Sprott|BY-NC/)).toBeNull();
     expect(screen.getByText(/Benjamin Bois, public domain/)).toBeOnTheScreen();
     expect(screen.getByText(/clock made of bubbles, drawn for this app, CC0/)).toBeOnTheScreen();
@@ -55,6 +58,8 @@ describe('AboutScreen', () => {
 
   it.each([
     ['about-upstream', UPSTREAM_URL],
+    ['about-source', REPO_URL],
+    ['about-port', REPO_URL],
     ['about-gpl', GPL_URL],
     ['about-pilpi', PILPI_URL],
     ['about-pulvermacher', UPSTREAM_URL],
@@ -69,6 +74,7 @@ describe('AboutScreen', () => {
 
   it('links to the right places', () => {
     expect(UPSTREAM_URL).toBe('https://github.com/cpulvermacher/EvilAlarm');
+    expect(REPO_URL).toBe('https://github.com/tdobson/Wakeypop');
     expect(GPL_URL).toBe('https://www.gnu.org/licenses/old-licenses/gpl-2.0.html');
     expect(PILPI_URL).toBe('http://www.pilpi.net/software/evilalarm/');
   });

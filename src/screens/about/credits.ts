@@ -3,6 +3,7 @@
  * use (with its licence and where it came from) and the licence links. CREDITS.md at the repo root
  * says the same at more length; keep the two in step.
  */
+import { APP_NAME, REPO_URL } from '@/constants/brand';
 
 export interface CreditEntry {
   /** Stable id, used for test ids. */
@@ -38,9 +39,9 @@ export const AUTHORS: readonly CreditEntry[] = [
   {
     id: 'port',
     title: 'This port',
-    description:
-      'AlarmScallywag: EvilAlarm rebuilt with React Native and Expo for Android and the web.',
+    description: `${APP_NAME}: EvilAlarm rebuilt with React Native and Expo for Android and the web.`,
     icon: 'source-branch',
+    url: REPO_URL,
   },
 ];
 
@@ -57,7 +58,7 @@ export const ARTWORK: readonly CreditEntry[] = [
   {
     id: 'bell',
     title: 'Bell',
-    description: "Drawn for AlarmScallywag in place of the original's photo, CC0 (public domain).",
+    description: "Drawn for this app in place of the original's photo, CC0 (public domain).",
     icon: 'bell-outline',
   },
   {
@@ -94,6 +95,13 @@ export const LICENCE_LINKS: readonly CreditEntry[] = [
     description: 'The full licence text',
     icon: 'scale-balance',
     url: GPL_URL,
+  },
+  {
+    id: 'source',
+    title: `${APP_NAME} source code`,
+    description: REPO_URL.replace('https://', ''),
+    icon: 'github',
+    url: REPO_URL,
   },
   {
     id: 'upstream',

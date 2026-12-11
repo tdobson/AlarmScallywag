@@ -3,7 +3,7 @@
  * or browser APIs goes through these interfaces; src/core never touches them.
  *
  * Implementations:
- *   src/services/alarm-platform.android.ts  native module modules/alarm-scallywag-native
+ *   src/services/alarm-platform.android.ts  native module modules/wakeypop-native
  *   src/services/alarm-platform.web.ts      in-tab timers, WebAudio, Notification, Wake Lock
  *   src/services/alarm-platform.ts          fallback (iOS / tests): in-app timers only
  */

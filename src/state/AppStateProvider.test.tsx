@@ -85,7 +85,7 @@ describe('AppStateProvider', () => {
     expect(platform.configure).toHaveBeenCalledWith({
       volume: 0.8,
       vibrate: false,
-      sound: 'scallywag',
+      sound: 'classic',
       timeoutMs: 5 * 60 * 1000,
     });
   });
@@ -205,7 +205,7 @@ describe('AppStateProvider', () => {
       expect(platform.configure).toHaveBeenLastCalledWith({
         volume: 0.4,
         vibrate: true,
-        sound: 'scallywag',
+        sound: 'classic',
         timeoutMs: 5 * 60 * 1000,
       }),
     );

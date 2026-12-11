@@ -1,9 +1,9 @@
-# AlarmScallywag: start here
+# Wakeypop: start here
 
-AlarmScallywag is an alarm clock you cannot turn off while you are still asleep. It is based on
-EvilAlarm, which started in 2010 as a Maemo app for the Nokia N900 (Qt, by Christian Pulvermacher,
-with the "Wakedo" UI by Olli Savolainen, pilpi). This repo is an Expo (React Native + TypeScript)
-port of it, renamed AlarmScallywag, that runs on **Android** and on the **web**. The original
+Wakeypop is an alarm clock you cannot turn off while you are still asleep: you play a bubble game
+to stop it. It is based on EvilAlarm, which started in 2010 as a Maemo app for the Nokia N900 (Qt,
+by Christian Pulvermacher, with the "Wakedo" UI by Olli Savolainen, pilpi). This repo is an Expo
+(React Native + TypeScript) port of it that runs on **Android** and on the **web**. The original
 source is kept in `legacy/maemo/` and is the spec: when in doubt about how something should
 behave, read the C++ or QML there. Who made what is in `CREDITS.md` and on the About screen.
 
@@ -21,12 +21,12 @@ plugging in the charger can stop it).
 | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `legacy/maemo/`                                                    | The original Qt/QML app, untouched. `src/modules/blubbels.cpp` is the game.                                                                                                        |
 | `src/types/`                                                       | Shared types. `*.types.ts`. The contracts between core, services and UI.                                                                                                           |
-| `src/constants/`                                                   | Game constants, default settings and ranges, theme.                                                                                                                                |
-| `src/core/`                                                        | Pure TypeScript, no React or platform imports: the Blubbels and Plop engines, the alarm session state machine, time maths, history, settings. Unit tested.                         |
+| `src/constants/`                                                   | Game constants, default settings and ranges, theme, and the app's name (`brand.ts`).                                                                                               |
+| `src/core/`                                                        | Pure TypeScript, no React or platform imports: the Blubbels and Plop engines, the alarm session state machine, time maths, history, settings, storage keys. Unit tested.           |
 | `src/services/`                                                    | Platform adapters behind `src/types/platform.types.ts`: alarm scheduling and ringing (`.android.ts` uses the native module, `.web.ts` uses browser APIs), storage, motion, power.  |
 | `src/state/`                                                       | App state provider: persisted data, alarm orchestration.                                                                                                                           |
 | `src/hooks/`, `src/components/`, `src/screens/`, `src/navigation/` | UI. `components/wakedo` is the clock UI (front of the Home card), `components/alarm-setup` the Material alarm settings page on its back, `components/blubbels` the game board.     |
-| `modules/alarm-scallywag-native/`                                  | Local Expo module (Kotlin): exact alarms (`AlarmManager.setAlarmClock`), the foreground ringing service, the full-screen alarm notification, re-arming after reboot. Android only. |
+| `modules/wakeypop-native/`                                         | Local Expo module (Kotlin): exact alarms (`AlarmManager.setAlarmClock`), the foreground ringing service, the full-screen alarm notification, re-arming after reboot. Android only. |
 | `assets/`                                                          | The app icon PNGs (rendered from the SVG sources in `assets/icon/`), the Wakedo images (from `legacy/maemo/qml`), the alarm sound.                                                 |
 | `e2e/`                                                             | Playwright smoke tests against the web export.                                                                                                                                     |
 | `scripts/low`                                                      | Runs a command at the lowest CPU and IO priority.                                                                                                                                  |
@@ -71,10 +71,10 @@ in git. The rules that apply everywhere:
 3. `adb` only for the one test device named in `.claude/hooks/test-device.local` (not in git), always
    with `-s <that device>`. No emulator. A hook enforces both.
 4. EAS builds cost credits: only when the maintainer asks, with changes batched into one build. A
-   hook blocks `eas build|submit|update` unless the command carries `SCALLYWAG_EAS_OK=1`.
+   hook blocks `eas build|submit|update` unless the command carries `MAINTAINER_EAS_OK=1`.
 5. `origin` may point at the upstream repo (cpulvermacher/EvilAlarm). Never push there. Pushing
    needs the maintainer's go-ahead; a hook blocks `git push` unless the command carries
-   `SCALLYWAG_PUSH_OK=1`.
+   `MAINTAINER_PUSH_OK=1`.
 6. No em or en dashes anywhere a person reads: UI text, docs, comments, commit messages. A hook
    checks every edited file.
 7. Licence is GPL-2.0-or-later. Dependencies must be compatible (MIT, BSD, ISC, Apache-2.0, MPL,
@@ -95,16 +95,55 @@ The project's React Native and TypeScript conventions:
 - Test first for logic in `src/core` (Arrange, Act, Assert; behaviour over internals).
 - `@/` is an alias for `src/`.
 
+## Renaming checklist
+
+Code takes the app's name from `src/constants/brand.ts`, but some files cannot import it. A rename
+touches all of these:
+
+1. `src/constants/brand.ts`: `APP_NAME`, `APP_SHORT_NAME`, `APP_SCHEME`, `REPO_URL` and
+   `STORAGE_PREFIX`. Put the old `STORAGE_PREFIX` at the front of `LEGACY_STORAGE_PREFIXES` so
+   saved data moves over, and add it to the migration tests (`src/core/storage-keys.test.ts`,
+   `src/services/storage.test.ts`, `src/services/alarm-platform-web-store.test.ts`). The About
+   screen test (`src/screens/AboutScreen.test.tsx`) checks the name itself.
+2. `app.json`: `name`, `slug`, `scheme` (the same as `APP_SCHEME`), `ios.bundleIdentifier`,
+   `android.package`, and `web.name`, `web.shortName` and `web.description`. A new slug needs a new
+   EAS project (`extra.eas.projectId`, which the maintainer sets up). Once the app is in a store,
+   keep `android.package`: a store listing cannot change it.
+3. `package.json`: `name` and `description`, and the two `name` fields at the top of
+   `package-lock.json`. The APK name from `scripts/android-compile.sh` follows `name`.
+4. The native module, with `git mv`: the folder `modules/<name>-native/` (imported by
+   `src/services/alarm-platform.android.ts` and its test), the Kotlin package (the folder under
+   `android/src/main/java/`, every `package` line, `group` and `namespace` in
+   `android/build.gradle`, `NAME_PREFIX` and `TAG` in `AlarmContract.kt`), the classes
+   `<Name>NativeModule` and `<Name>Package`, the module name in `Name(...)`, in
+   `expo-module.config.json` and in `src/<Name>NativeModule.ts`, and the type names in
+   `src/<Name>Native.types.ts` and `index.ts`. The notification texts use the app's label, so
+   they need nothing.
+5. `public/index.html`: the noscript text.
+6. The icon, if it changes too: the SVG sources in `assets/icon/`, then `npm run gen:icons`.
+7. The docs: `README.md`, this file and `CREDITS.md` (and the About screen's
+   `src/screens/about/credits.ts`, which says the same).
+8. The e2e tests: `DATA_KEY` and `LEGACY_DATA` in `e2e/helpers.ts`, and the titles and name in
+   `e2e/screens.spec.ts`.
+9. The GitHub repo and the `github` remote.
+
+Then grep for the old name, case-insensitive and also run together or with hyphens, outside
+`node_modules`, `dist`, `legacy` and `prototypes`. Only the legacy prefix list, the old sound ids
+and their tests should still have it.
+
 ## Faithful port notes
 
 These are deliberate, so do not "fix" them back:
 
-- The name: this app is AlarmScallywag, based on EvilAlarm. Use the new name for the app itself
-  (UI text, ids, storage keys, the native module) and EvilAlarm only for the original (credits,
-  `legacy/maemo`, the upstream repo, C++ names like `setEvilAlarm`). Blubbels and Wakedo keep their
-  names. Data saved under the old `evilalarm:` keys is moved to `alarmscallywag:` on first read,
-  and a stored sound id `'evil'` reads as `'scallywag'`. Keep the credits to Christian Pulvermacher
-  and Olli Savolainen (pilpi) on the About screen and in the file headers.
+- The name: this app is Wakeypop, based on EvilAlarm. Use Wakeypop for the app itself (UI text,
+  ids, storage keys, the native module), from `src/constants/brand.ts` wherever code can import
+  it, and EvilAlarm only for the original (credits, `legacy/maemo`, the upstream repo, C++ names
+  like `setEvilAlarm`). Blubbels and Wakedo keep their names. Internal names that do not need the
+  brand (the sound files, the notification icon, channel ids, test helpers) stay brand-neutral.
+  Data saved by earlier builds of this port under the prefixes in `LEGACY_STORAGE_PREFIXES` is
+  moved to `wakeypop:` on first read, and older ids of the bundled sound read as `'classic'`. Keep
+  the credits to Christian Pulvermacher and Olli Savolainen (pilpi) on the About screen and in the
+  file headers.
 - Blubbels keeps the original rules: 11 x 11 grid, 5 colours, a cluster of n scores n*n, gravity
   pulls down, an empty column is closed by sliding the columns on its LEFT to the right and a new
   random column of random height drops in at the far left, the game ends when no pair is left,

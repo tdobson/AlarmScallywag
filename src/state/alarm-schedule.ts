@@ -7,6 +7,7 @@
  * comes back to the foreground, reconcileAlarm compares the data with the clock and the platform.
  */
 
+import { APP_NAME } from '@/constants/brand';
 import { giveUpAfterMs } from '@/core/alarm/session';
 import { nextTriggerAt } from '@/core/alarm/time';
 import { MAX_RESUME_AGE_MS, MISSED_GRACE_MS } from '@/services/alarm-platform-shared';
@@ -136,7 +137,7 @@ export async function runEffects(
     try {
       await runEffect(platform, effect);
     } catch (error) {
-      console.warn(`AlarmScallywag: platform ${effect.type} failed`, error);
+      console.warn(`${APP_NAME}: platform ${effect.type} failed`, error);
     }
   }
 }

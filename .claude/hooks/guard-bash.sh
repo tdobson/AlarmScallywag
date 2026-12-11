@@ -2,11 +2,11 @@
 # PreToolUse(Bash): block the few commands that are costly or hard to undo in this repo.
 #   1. git commit messages with a Co-Authored-By trailer, or with em/en dashes (house style).
 #   2. git push: `origin` may be the upstream repo (cpulvermacher/EvilAlarm). Pushing needs the
-#      maintainer: put SCALLYWAG_PUSH_OK=1 in the command once they have said where to push.
+#      maintainer: put MAINTAINER_PUSH_OK=1 in the command once they have said where to push.
 #   3. adb / emulator: adb may only talk to the one test device listed (as an IP address) in
 #      .claude/hooks/test-device.local, which is not in git. Without that file, no adb at all.
 #      Other devices on the network may belong to other tools and must not be touched.
-#   4. eas build / submit / update: EAS builds cost credits. Override with SCALLYWAG_EAS_OK=1
+#   4. eas build / submit / update: EAS builds cost credits. Override with MAINTAINER_EAS_OK=1
 #      in the command, only when the maintainer asked for a build.
 set -uo pipefail
 INPUT=$(cat)
@@ -25,7 +25,7 @@ if word 'git([[:space:]]+-[^[:space:]]+)*[[:space:]]+commit([[:space:]]|$)'; the
   fi
 fi
 
-if word 'git([[:space:]]+-[^[:space:]]+)*[[:space:]]+push([[:space:]]|$)' && ! printf '%s' "$CMD" | grep -q 'SCALLYWAG_PUSH_OK=1'; then
+if word 'git([[:space:]]+-[^[:space:]]+)*[[:space:]]+push([[:space:]]|$)' && ! printf '%s' "$CMD" | grep -q 'MAINTAINER_PUSH_OK=1'; then
   block 'git push needs the maintainer. Never push to the upstream cpulvermacher/EvilAlarm repo.'
 fi
 
@@ -48,7 +48,7 @@ if word 'adb([[:space:]]|$)'; then
 fi
 
 if word '(npx[[:space:]]+)?eas(-cli(@[^[:space:]]+)?)?[[:space:]]+(build|submit|update)([[:space:]]|$)' \
-  && ! printf '%s' "$CMD" | grep -q 'SCALLYWAG_EAS_OK=1'; then
-  block 'EAS builds cost credits. Only when the maintainer asked; then prefix the command with SCALLYWAG_EAS_OK=1.'
+  && ! printf '%s' "$CMD" | grep -q 'MAINTAINER_EAS_OK=1'; then
+  block 'EAS builds cost credits. Only when the maintainer asked; then prefix the command with MAINTAINER_EAS_OK=1.'
 fi
 exit 0

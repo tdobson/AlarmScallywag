@@ -7,6 +7,7 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
+import { APP_NAME } from '@/constants/brand';
 import { useAppState } from '@/state/AppStateProvider';
 
 export function useCapabilitiesRefresh(): void {
@@ -21,9 +22,7 @@ export function useCapabilitiesRefresh(): void {
       const refresh = () => {
         latest
           .current()
-          .catch((error: unknown) =>
-            console.warn('AlarmScallywag: capability check failed', error),
-          );
+          .catch((error: unknown) => console.warn(`${APP_NAME}: capability check failed`, error));
       };
       refresh();
       const subscription = AppState.addEventListener('change', (state) => {

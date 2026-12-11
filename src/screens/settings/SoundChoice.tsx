@@ -1,5 +1,5 @@
 /**
- * @fileoverview Which sound the alarm plays: the bundled AlarmScallywag sound, or the phone's alarm
+ * @fileoverview Which sound the alarm plays: the bundled classic alarm, or the phone's alarm
  * tone (Android).
  */
 import { RadioButton } from 'react-native-paper';
@@ -14,7 +14,7 @@ export interface SoundChoiceProps {
 }
 
 const SOUNDS: readonly { id: AlarmSoundId; label: string }[] = [
-  { id: 'scallywag', label: 'AlarmScallywag sound' },
+  { id: 'classic', label: 'Classic alarm' },
   { id: 'system', label: "Phone's alarm tone" },
 ];
 

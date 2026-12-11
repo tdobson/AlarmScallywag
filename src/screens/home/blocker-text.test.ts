@@ -1,6 +1,7 @@
 /**
  * @fileoverview The one-line wording of the problems above the Home card.
  */
+import { APP_NAME } from '@/constants/brand';
 import { alarmBlockers } from '../permissions';
 import { isDismissible, shortBlockerText } from './blocker-text';
 
@@ -22,7 +23,7 @@ describe('shortBlockerText', () => {
 
   it('asks to keep the tab open on the web and the app open elsewhere', () => {
     expect(shortBlockerText('keepOpen', 'web')).toMatch(/Keep this tab open/);
-    expect(shortBlockerText('keepOpen', 'fallback')).toMatch(/Keep AlarmScallywag open/);
+    expect(shortBlockerText('keepOpen', 'fallback')).toBe(`Keep ${APP_NAME} open so it can ring`);
   });
 });
 

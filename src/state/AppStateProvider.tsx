@@ -15,6 +15,7 @@ import {
   useMemo,
 } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { APP_NAME } from '@/constants/brand';
 import { WAKEDO_COLORS } from '@/constants/theme';
 import { getAlarmPlatform } from '@/services/alarm-platform';
 import type { AppData } from '@/types/app.types';
@@ -95,7 +96,7 @@ export function AppStateProvider({
     try {
       await platform.requestPermissions();
     } catch (error) {
-      console.warn('AlarmScallywag: could not request permissions', error);
+      console.warn(`${APP_NAME}: could not request permissions`, error);
     }
     await refreshCapabilities();
   }, [platform, refreshCapabilities]);
@@ -105,7 +106,7 @@ export function AppStateProvider({
       try {
         await platform.openSettings(page);
       } catch (error) {
-        console.warn('AlarmScallywag: could not open the settings', error);
+        console.warn(`${APP_NAME}: could not open the settings`, error);
       }
       await refreshCapabilities();
     },

@@ -1,5 +1,5 @@
 /**
- * @fileoverview The alarm sound on the web: assets/sounds/alarm-scallywag.wav decoded once and
+ * @fileoverview The alarm sound on the web: assets/sounds/classic-alarm.wav decoded once and
  * looped through a GainNode with WebAudio.
  *
  * Browsers only let a page make sound after the user has interacted with it, so unlock() has to
@@ -7,6 +7,7 @@
  * notification and the vibration still work). Pausing ramps the gain to zero instead of stopping
  * the loop, so there are no clicks and resuming is instant.
  */
+import { APP_NAME } from '@/constants/brand';
 
 export interface AlarmSound {
   /** True once the AudioContext is running (a gesture has unlocked it). */
@@ -86,7 +87,7 @@ export function createWebAudioSound(
       return;
     }
     failed = true;
-    console.warn('AlarmScallywag: the alarm sound cannot play', error);
+    console.warn(`${APP_NAME}: the alarm sound cannot play`, error);
     for (const listener of [...failureListeners]) {
       listener();
     }

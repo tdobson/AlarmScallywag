@@ -90,17 +90,17 @@ test('the header back button is a full touch target', async ({ page }) => {
 
 test('About shows the credits and the licence', async ({ page }) => {
   await openHome(page);
-  await expect(page).toHaveTitle(/AlarmScallywag/);
+  await expect(page).toHaveTitle(/Wakeypop/);
   await chooseMenu(page, 'menu-about');
 
   const about = page.getByTestId('about-screen');
   await expect(about).toBeVisible();
-  await expect(page).toHaveTitle(/About AlarmScallywag/);
-  await expect(about).toContainText('AlarmScallywag');
+  await expect(page).toHaveTitle(/About Wakeypop/);
+  await expect(about).toContainText('Wakeypop');
   await expect(about).toContainText('based on EvilAlarm');
   await expect(about).toContainText('Christian Pulvermacher');
   await expect(about).toContainText('Olli Savolainen (pilpi)');
-  await expect(about).toContainText('Drawn for AlarmScallywag');
+  await expect(about).toContainText('Drawn for this app');
   await expect(about).toContainText('GPL-2.0-or-later');
   await expect(about).toContainText('keep their own licences');
   await expect(page.getByTestId('about-gpl')).toBeVisible();

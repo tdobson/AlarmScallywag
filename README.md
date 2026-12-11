@@ -1,4 +1,4 @@
-# AlarmScallywag
+# Wakeypop
 
 An alarm clock that won't let you switch it off until you're actually awake.
 
@@ -8,7 +8,7 @@ decent score, and by then you're up.
 
 ![The clock, the alarm settings and a ringing alarm on a phone](docs/screenshots/phone.png)
 
-AlarmScallywag runs on Android and in the browser. It's a new version of
+Wakeypop runs on Android and in the browser. It's a new version of
 [EvilAlarm](https://github.com/cpulvermacher/EvilAlarm), a 2010 app for the Nokia N900 by
 Christian Pulvermacher, whose clock face Olli Savolainen (pilpi) designed. The game, the alarm
 types and the clock come from there. More on that under [History](#history).
@@ -68,7 +68,7 @@ npm run e2e                  # web build plus the Playwright tests
 scripts/android-compile.sh   # release APK into dist-android/
 ```
 
-The alarm needs a small native module (`modules/alarm-scallywag-native`, Kotlin), so Expo Go
+The alarm needs a small native module (`modules/wakeypop-native`, Kotlin), so Expo Go
 won't do: use a development build or the APK. Without the module the app still runs, but alarms
 only ring while it's open.
 
@@ -85,7 +85,7 @@ included, and kept it going until 2016. In 2011 Olli Savolainen redesigned it as
 photo of an old alarm clock with hands that swing into place, and a page corner you flip to set
 the alarm.
 
-AlarmScallywag is a port of that app to React Native and TypeScript, done with Expo. The rules of
+Wakeypop is a port of that app to React Native and TypeScript, done with Expo. The rules of
 Blubbels are the same, down to how fast the bubbles fall, and the alarms behave as they did on
 the N900. The clock face is still Wakedo's. The settings side of it is now a standard Android
 page with the system time picker, and the bell on the page corner has been redrawn so that

@@ -8,6 +8,7 @@
  * Movement alarm on a phone without a motion sensor) are exported for the tests.
  */
 import { type RefObject, useCallback, useMemo, useRef, useState } from 'react';
+import { APP_NAME } from '@/constants/brand';
 import { pickGame } from '@/core/alarm/games';
 import { audioOutput, giveUpAfterMs, reduceSession, startSession } from '@/core/alarm/session';
 import { MAX_RESUME_AGE_MS } from '@/services/alarm-platform-shared';
@@ -154,7 +155,7 @@ function sameOutput(a: AudioOutput | null, b: AudioOutput): boolean {
 /** Calls a platform method without letting a failure escape (the ring must go on). */
 function attempt(what: string, call: () => Promise<void>): void {
   call().catch((error: unknown) => {
-    console.warn(`AlarmScallywag: ${what} failed`, error);
+    console.warn(`${APP_NAME}: ${what} failed`, error);
   });
 }
 

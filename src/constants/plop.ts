@@ -1,5 +1,5 @@
 /**
- * @fileoverview Plop constants. Plop is new in AlarmScallywag (not in EvilAlarm): bubbles are
+ * @fileoverview Plop constants. Plop is new in this port (not in EvilAlarm): bubbles are
  * dropped one at a time into the Blubbels board, and four or more of one colour touching pop.
  *
  * The bag size is tuned so the alarm's default target (500) fits Plop as well as Blubbels:

@@ -2,6 +2,7 @@
  * @fileoverview Coalesces bursts of saves (typing a time, a settings stepper) into one write
  * of the latest value. Writes never overlap, so an older value can never land after a newer one.
  */
+import { APP_NAME } from '@/constants/brand';
 
 export interface SaveCoalescer<T> {
   /** Remember the latest value and write it after the delay (the delay is not restarted). */
@@ -24,7 +25,7 @@ export function createSaveCoalescer<T>(
     try {
       await write(value);
     } catch (error) {
-      console.warn('AlarmScallywag: could not save data', error);
+      console.warn(`${APP_NAME}: could not save data`, error);
     }
   };
 

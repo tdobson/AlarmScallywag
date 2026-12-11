@@ -7,6 +7,7 @@
  * keeps both. There are no background alarms: closing the tab means no alarm, and
  * getCapabilities() says so with backgroundAlarms: false.
  */
+import { APP_NAME } from '@/constants/brand';
 import type {
   AlarmKind,
   AlarmPlatform,
@@ -68,7 +69,7 @@ export function createWebAlarmPlatform(env: WebAlarmEnv): AlarmPlatform {
       listeners.emit({ kind: alarm.kind, startedAt });
     },
     onMissed(alarm) {
-      console.warn('AlarmScallywag: the alarm was missed (was the computer asleep?)', alarm);
+      console.warn(`${APP_NAME}: the alarm was missed (was the computer asleep?)`, alarm);
     },
   });
 

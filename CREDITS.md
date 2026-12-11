@@ -1,6 +1,6 @@
 # Credits
 
-AlarmScallywag is based on EvilAlarm. Almost everything that makes it what it is (the idea, the
+Wakeypop is based on EvilAlarm. Almost everything that makes it what it is (the idea, the
 alarm types, the Blubbels game, the Wakedo clock face and its artwork) was made for EvilAlarm by
 the people below. This port rewrote it in TypeScript for Android and the web; the original source
 is kept, unchanged, in [`legacy/maemo/`](legacy/maemo/).
@@ -22,7 +22,7 @@ one, change the other.
 - The Wakedo redesign, with screenshots: <http://www.pilpi.net/software/evilalarm/>
 
 EvilAlarm is licensed under the GNU General Public License, version 2 or (at your option) any
-later version, and so is AlarmScallywag (GPL-2.0-or-later, see [LICENSE](LICENSE)).
+later version, and so is Wakeypop (GPL-2.0-or-later, see [LICENSE](LICENSE)).
 
 Source files that port code or art from EvilAlarm say so in their header, with the original file
 and its copyright holder, and carry an `SPDX-License-Identifier` line.
@@ -50,7 +50,7 @@ dedicated to the public domain under CC0 1.0. The sources are the SVG files in
 ### The bell
 
 The bell in the corner of the clock face (`assets/images/wakedo/bell.svg`, rendered to
-`bell.png`) was drawn for AlarmScallywag and is dedicated to the public domain under CC0 1.0.
+`bell.png`) was drawn for this app and is dedicated to the public domain under CC0 1.0.
 It replaces the original's bell photo by Douglas Sprott (CC BY-NC 2.0), whose non-commercial
 clause would have tied the app's hands. Nothing in this list now restricts commercial use.
 
@@ -121,6 +121,6 @@ Ettinger, which is public domain.
 
 ## Libraries
 
-AlarmScallywag uses Expo, React Native, React Native Paper and other open-source libraries (see
+Wakeypop uses Expo, React Native, React Native Paper and other open-source libraries (see
 `package.json`). Each keeps its own licence, which you'll find in its package under
 `node_modules/`.

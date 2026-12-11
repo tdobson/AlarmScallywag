@@ -2,6 +2,7 @@
  * @fileoverview The one-line wording of each problem in the strip above the Home card. The full
  * sentence (AlarmBlocker.message) is what a screen reader says; this is what fits on a phone.
  */
+import { APP_NAME } from '@/constants/brand';
 import type { AlarmPlatform } from '@/types/platform.types';
 import type { AlarmBlocker } from '../permissions';
 
@@ -18,7 +19,7 @@ export function shortBlockerText(id: AlarmBlocker['id'], kind: PlatformKind): st
   if (id === 'keepOpen') {
     return kind === 'web'
       ? 'Keep this tab open so the alarm can ring'
-      : 'Keep AlarmScallywag open so it can ring';
+      : `Keep ${APP_NAME} open so it can ring`;
   }
   return SHORT_TEXT[id];
 }

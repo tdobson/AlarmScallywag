@@ -8,6 +8,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import { Accelerometer } from 'expo-sensors';
+import { APP_NAME } from '@/constants/brand';
 
 import type { MotionSource } from '@/types/platform.types';
 
@@ -41,7 +42,7 @@ export function createAccelerometerMotionSource(
         });
         return () => subscription.remove();
       } catch (error) {
-        console.warn('AlarmScallywag: no accelerometer', error);
+        console.warn(`${APP_NAME}: no accelerometer`, error);
         return () => {};
       }
     },

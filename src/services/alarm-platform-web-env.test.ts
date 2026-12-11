@@ -2,12 +2,13 @@
  * @fileoverview The browser environment: asset URLs, and graceful no-ops where browser APIs are
  * missing (Jest runs without a DOM).
  */
+import { APP_NAME } from '@/constants/brand';
 import { assetUrl, createBrowserEnv } from './alarm-platform-web-env';
 
 describe('assetUrl', () => {
   it('accepts the shapes Metro gives an asset require', () => {
-    expect(assetUrl('/assets/assets/sounds/alarm-scallywag.abc123.wav')).toBe(
-      '/assets/assets/sounds/alarm-scallywag.abc123.wav',
+    expect(assetUrl('/assets/assets/sounds/classic-alarm.abc123.wav')).toBe(
+      '/assets/assets/sounds/classic-alarm.abc123.wav',
     );
     expect(assetUrl({ uri: '/a.wav', width: undefined })).toBe('/a.wav');
     expect(assetUrl({ default: '/b.wav' })).toBe('/b.wav');
@@ -26,7 +27,7 @@ describe('createBrowserEnv without browser APIs', () => {
 
     expect(env.notificationPermission()).toBe('unsupported');
     await expect(env.requestNotificationPermission()).resolves.toBe('unsupported');
-    expect(env.showNotification('AlarmScallywag', 'Wake up')).toBeNull();
+    expect(env.showNotification(APP_NAME, 'Wake up')).toBeNull();
     expect(env.isPageHidden()).toBe(false);
     expect(() => env.blockUnload()()).not.toThrow();
     expect(() => env.onUserGesture(() => {})()).not.toThrow();
@@ -56,14 +57,14 @@ describe('createBrowserEnv with browser APIs', () => {
     const env = createBrowserEnv();
 
     expect(env.notificationPermission()).toBe('granted');
-    expect(env.showNotification('AlarmScallywag', 'Wake up')).not.toBeNull();
+    expect(env.showNotification(APP_NAME, 'Wake up')).not.toBeNull();
     FakeNotification.permission = 'denied';
-    expect(env.showNotification('AlarmScallywag', 'Wake up')).toBeNull();
+    expect(env.showNotification(APP_NAME, 'Wake up')).toBeNull();
 
     expect(created).toEqual([
       {
-        title: 'AlarmScallywag',
-        options: { body: 'Wake up', tag: 'alarm-scallywag', requireInteraction: true },
+        title: APP_NAME,
+        options: { body: 'Wake up', tag: 'alarm', requireInteraction: true },
       },
     ]);
   });

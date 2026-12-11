@@ -72,9 +72,9 @@ export const GAMES: readonly GameInfo[] = [
 
 const MODULE_IDS: readonly AlarmModuleId[] = MODULES.map((m) => m.id);
 export const GAME_IDS: readonly GameId[] = GAMES.map((g) => g.id);
-const SOUND_IDS: readonly AlarmSoundId[] = ['scallywag', 'system'];
-/** The bundled sound's id from when the app was still called EvilAlarm. */
-const LEGACY_SOUND_ID = 'evil';
+const SOUND_IDS: readonly AlarmSoundId[] = ['classic', 'system'];
+/** Ids the bundled sound had in earlier builds of this port. */
+const LEGACY_SOUND_IDS: readonly string[] = ['evil', 'scallywag'];
 const DEFAULT_ALARM_TIME: AlarmTime = { hours: 7, minutes: 0 };
 const HOURS_RANGE = { min: 0, max: 23 };
 const MINUTES_RANGE = { min: 0, max: 59 };
@@ -115,10 +115,10 @@ function readSetting(fields: Fields, key: NumericSetting): number {
   return readInt(fields[key], SETTING_RANGES[key], DEFAULT_SETTINGS[key]);
 }
 
-/** The sound setting, with the old EvilAlarm id read as the bundled AlarmScallywag sound. */
-function readSound(value: unknown): AlarmSoundId {
-  return value === LEGACY_SOUND_ID
-    ? 'scallywag'
+/** A stored sound id, with the bundled sound's older ids read as 'classic'. */
+export function sanitizeSound(value: unknown): AlarmSoundId {
+  return LEGACY_SOUND_IDS.some((id) => id === value)
+    ? 'classic'
     : readChoice(value, SOUND_IDS, DEFAULT_SETTINGS.sound);
 }
 
@@ -142,7 +142,7 @@ function buildSettings(input: unknown): AlarmSettings {
     games: readGames(fields.games),
     movementThreshold: readSetting(fields, 'movementThreshold'),
     turnOffViaCharger: readBoolean(fields.turnOffViaCharger, DEFAULT_SETTINGS.turnOffViaCharger),
-    sound: readSound(fields.sound),
+    sound: sanitizeSound(fields.sound),
   };
 }
 

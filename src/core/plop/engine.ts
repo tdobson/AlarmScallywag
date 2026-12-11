@@ -1,5 +1,5 @@
 /**
- * @fileoverview Plop rules engine (new in AlarmScallywag, not in EvilAlarm). Pure and immutable
+ * @fileoverview Plop rules engine (new in this port, not in EvilAlarm). Pure and immutable
  * like the Blubbels engine, whose board, bubbles, gravity and animation curve it shares:
  *
  * - A game starts with the bottom rows filled at random (no group of four anywhere) and a bag of

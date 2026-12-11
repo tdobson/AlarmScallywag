@@ -7,6 +7,7 @@
  * NOT_CHARGING counts as plugged in (Android reports it when charging is paused at a limit).
  */
 import * as Battery from 'expo-battery';
+import { APP_NAME } from '@/constants/brand';
 
 import type { PowerSource } from '@/types/platform.types';
 
@@ -53,7 +54,7 @@ export function createBatteryPowerSource(battery: BatteryApi = Battery): PowerSo
         });
         return () => subscription.remove();
       } catch (error) {
-        console.warn('AlarmScallywag: no battery state', error);
+        console.warn(`${APP_NAME}: no battery state`, error);
         return () => {};
       }
     },
