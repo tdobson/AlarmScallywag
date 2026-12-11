@@ -3,8 +3,8 @@
  * (legacy/maemo/src/alarmhistory.cpp), as a Material list: favourites and the most used times.
  * Opened from the alarm editor, tapping a time puts it on the alarm being edited and goes back to
  * the editor (Save stores it), and the editor's time can be added to the favourites. Without an
- * editor open (a link to /history), tapping a time switches on the alarm already set for that
- * time, or adds one, and goes back to Home. The star on each row adds the time to the favourites
+ * editor open (a link to /history), tapping a time switches on the one-shot alarm already set for
+ * that time, or adds one, and goes back to Home, so it rings the next time the clock shows it. The star on each row adds the time to the favourites
  * or takes it out; its menu (or a long press, or a right click in a browser) offers Remove.
  *
  * Ported from EvilAlarm's src/alarmhistory.cpp by Christian Pulvermacher, GPL-2.0-or-later.
@@ -14,7 +14,7 @@ import { StyleSheet, View } from 'react-native';
 import { Divider, List } from 'react-native-paper';
 import { alarmTimeText, useIs24HourClock } from '@/components/alarm-time';
 import { listIcon, ScreenScroll, SectionNote } from '@/components/ui';
-import { alarmAtTime } from '@/core/alarm/alarms';
+import { oneShotAtTime } from '@/core/alarm/alarms';
 import { favoriteItems, frequentItems, isFavorite } from '@/core/alarm/history';
 import { useRootNavigation } from '@/navigation/use-root-navigation';
 import { useAppState } from '@/state/AppStateProvider';
@@ -57,7 +57,7 @@ export default function HistoryScreen() {
       navigation.goBack();
       return;
     }
-    const existing = alarmAtTime(data.alarms, time);
+    const existing = oneShotAtTime(data.alarms, time);
     if (existing === undefined) {
       actions.addAlarm({ time, enabled: true });
     } else if (!existing.enabled) {

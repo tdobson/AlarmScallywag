@@ -5,7 +5,6 @@
  */
 import type { Alarm } from '@/types/alarm.types';
 import {
-  alarmAtTime,
   alarmFromDraft,
   defaultAlarms,
   FIRST_ALARM_ID,
@@ -16,6 +15,7 @@ import {
   moduleForRing,
   newAlarmTime,
   normalizeRepeatDays,
+  oneShotAtTime,
   sanitizeAlarm,
   sanitizeAlarms,
   sanitizeLabel,
@@ -311,24 +311,31 @@ describe('newAlarmTime', () => {
   });
 });
 
-describe('alarmAtTime', () => {
+describe('oneShotAtTime', () => {
   const at = (id: string, hours: number, minutes: number, enabled: boolean) =>
     alarmWith({ id, time: { hours, minutes }, enabled });
 
   it('finds the alarm set for a time of day', () => {
     const list = [at('a', 6, 45, false), at('b', 7, 30, false)];
-    expect(alarmAtTime(list, { hours: 7, minutes: 30 })?.id).toBe('b');
+    expect(oneShotAtTime(list, { hours: 7, minutes: 30 })?.id).toBe('b');
   });
 
   it('is undefined when no alarm has that time', () => {
-    expect(alarmAtTime([at('a', 6, 45, true)], { hours: 6, minutes: 46 })).toBeUndefined();
-    expect(alarmAtTime([], { hours: 6, minutes: 45 })).toBeUndefined();
+    expect(oneShotAtTime([at('a', 6, 45, true)], { hours: 6, minutes: 46 })).toBeUndefined();
+    expect(oneShotAtTime([], { hours: 6, minutes: 45 })).toBeUndefined();
   });
 
   it('prefers one that is on, then the first in the list', () => {
     const list = [at('off', 7, 0, false), at('on', 7, 0, true), at('later', 7, 0, true)];
-    expect(alarmAtTime(list, { hours: 7, minutes: 0 })?.id).toBe('on');
+    expect(oneShotAtTime(list, { hours: 7, minutes: 0 })?.id).toBe('on');
     const allOff = [at('first', 7, 0, false), at('second', 7, 0, false)];
-    expect(alarmAtTime(allOff, { hours: 7, minutes: 0 })?.id).toBe('first');
+    expect(oneShotAtTime(allOff, { hours: 7, minutes: 0 })?.id).toBe('first');
+  });
+
+  it('never picks a repeating alarm, which may not ring at the next such time', () => {
+    const saturdays = alarmWith({ id: 'sat', time: { hours: 7, minutes: 0 }, repeatDays: [6] });
+    expect(oneShotAtTime([saturdays], { hours: 7, minutes: 0 })).toBeUndefined();
+    const once = at('once', 7, 0, false);
+    expect(oneShotAtTime([saturdays, once], { hours: 7, minutes: 0 })?.id).toBe('once');
   });
 });

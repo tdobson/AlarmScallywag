@@ -198,10 +198,14 @@ export function newAlarmTime(now: Date): AlarmTime {
 }
 
 /**
- * The alarm set for a time of day, for a time picked in Previous times without an editor: one that
- * is on if there is one (nothing to change), else the first in the list. Undefined when none is.
+ * The one-shot alarm set for a time of day, for a time picked in Previous times without an editor
+ * (the pick means "ring at the next time the clock shows it", as in the original): one that is on
+ * if there is one (nothing to change), else the first in the list. Undefined when none is. A
+ * repeating alarm never counts, since it may not ring at the next such time.
  */
-export function alarmAtTime(alarms: readonly Alarm[], time: AlarmTime): Alarm | undefined {
-  const matches = alarms.filter((alarm) => minuteOfDay(alarm.time) === minuteOfDay(time));
+export function oneShotAtTime(alarms: readonly Alarm[], time: AlarmTime): Alarm | undefined {
+  const matches = alarms.filter(
+    (alarm) => alarm.repeatDays.length === 0 && minuteOfDay(alarm.time) === minuteOfDay(time),
+  );
   return matches.find((alarm) => alarm.enabled) ?? matches[0];
 }

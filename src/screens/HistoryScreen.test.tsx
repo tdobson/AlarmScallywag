@@ -1,7 +1,8 @@
 /**
  * @fileoverview Previous times: favourites and frequent times as list rows, picking one for the
- * alarm being edited (or switching on an alarm at that time when no editor is open), the star,
- * removing one from its menu or a long press, and adding the editor's time to the favourites.
+ * alarm being edited (or switching on a one-shot alarm at that time when no editor is open), the
+ * star, removing one from its menu or a long press, and adding the editor's time to the
+ * favourites.
  */
 import { fireEvent, screen, within } from '@testing-library/react-native';
 import { useCalendars } from 'expo-localization';
@@ -115,6 +116,22 @@ describe('HistoryScreen', () => {
     fireEvent.press(screen.getByTestId('history-used-07:30'));
     expect(state.actions.setAlarmEnabled).not.toHaveBeenCalled();
     expect(state.actions.addAlarm).not.toHaveBeenCalled();
+  });
+
+  it('adds a one-shot alarm when the alarm at that time repeats', () => {
+    const saturdays = alarmWith({
+      id: 'sat',
+      time: { hours: 7, minutes: 30 },
+      enabled: true,
+      repeatDays: [6],
+    });
+    const state = setup({ time: null, alarms: [saturdays] });
+    fireEvent.press(screen.getByTestId('history-used-07:30'));
+    expect(state.actions.addAlarm).toHaveBeenCalledWith({
+      time: { hours: 7, minutes: 30 },
+      enabled: true,
+    });
+    expect(state.actions.setAlarmEnabled).not.toHaveBeenCalled();
   });
 
   it('removes a time from its own list after a long press', async () => {

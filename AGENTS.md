@@ -186,7 +186,8 @@ These are deliberate, so do not "fix" them back:
   `src/screens/number-settings.ts`. Alarm type says its settings apply to every alarm. Previous
   times lists Favourites and Frequently used as rows with a star (favourite or not) and a menu
   with Remove (also a long press, and a right click on the web); a pick without an editor open
-  switches on the alarm already set for that time (`alarmAtTime`) or adds one. Turning off the
+  switches on the one-shot alarm already set for that time (`oneShotAtTime`) or adds one, so it
+  rings the next time the clock shows it (a repeating alarm at that time does not count). Turning off the
   last game shows a snackbar instead. Rows are at least 48 dp high and are the switch or radio
   for screen readers. Do not bring the steppers or the time buttons back.
 - Known differences: the default alarm type is Blubbels (the original defaulted to Normal).
