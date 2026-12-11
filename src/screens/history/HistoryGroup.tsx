@@ -1,38 +1,61 @@
 /**
- * @fileoverview A titled group of history times ("Favourites", "Frequently used"), or a line
- * saying it is empty.
+ * @fileoverview A section of Previous times ("Favourites", "Frequently used"): a subheader, then
+ * a row for each time, or a line saying it is empty, and any rows that follow (the editor's
+ * "Add 07:30 to favourites").
  */
-import { StyleSheet, View } from 'react-native';
-import { List, Text, useTheme } from 'react-native-paper';
-import type { HistoryItem } from '@/types/alarm.types';
-import { HistoryTimeButton, type HistoryTimeButtonProps } from './HistoryTimeButton';
+import type { ReactNode } from 'react';
+import { List } from 'react-native-paper';
+import { alarmTimeText } from '@/components/alarm-time';
+import { SectionNote } from '@/components/ui';
+import { isFavorite } from '@/core/alarm/history';
+import type { AlarmHistory, HistoryItem } from '@/types/alarm.types';
+import { HistoryRow, type HistoryRowProps } from './HistoryRow';
+import { usedCount } from './history-text';
 
-export interface HistoryGroupProps extends Omit<HistoryTimeButtonProps, 'item'> {
+/** What every row of a section does. */
+export type HistoryRowHandlers = Pick<
+  HistoryRowProps,
+  'hint' | 'onSelect' | 'onRemove' | 'onToggleFavourite'
+>;
+
+export interface HistoryGroupProps {
   title: string;
+  list: HistoryRowProps['list'];
   items: HistoryItem[];
   emptyText: string;
+  history: AlarmHistory;
+  uses24Hour: boolean;
+  handlers: HistoryRowHandlers;
+  children?: ReactNode;
 }
 
-export function HistoryGroup({ title, items, emptyText, ...buttonProps }: HistoryGroupProps) {
-  const theme = useTheme();
+export function HistoryGroup({
+  title,
+  list,
+  items,
+  emptyText,
+  history,
+  uses24Hour,
+  handlers,
+  children,
+}: HistoryGroupProps) {
   return (
     <List.Section title={title}>
       {items.length === 0 ? (
-        <Text variant="bodyMedium" style={[styles.empty, { color: theme.colors.onSurfaceVariant }]}>
-          {emptyText}
-        </Text>
-      ) : (
-        <View style={styles.grid}>
-          {items.map((item) => (
-            <HistoryTimeButton key={item.key} item={item} {...buttonProps} />
-          ))}
-        </View>
-      )}
+        <SectionNote text={emptyText} testID={`history-${list}-empty`} />
+      ) : null}
+      {items.map((item) => (
+        <HistoryRow
+          key={item.key}
+          item={item}
+          list={list}
+          timeText={alarmTimeText(item.time, uses24Hour)}
+          used={usedCount(history, item.key)}
+          favourite={isFavorite(history, item.time)}
+          {...handlers}
+        />
+      ))}
+      {children}
     </List.Section>
   );
 }
-
-const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingHorizontal: 16 },
-  empty: { paddingHorizontal: 16 },
-});

@@ -1,9 +1,8 @@
 /**
- * @fileoverview The list of alarm types with their descriptions; the chosen one has its radio
- * button set.
+ * @fileoverview The alarm types as Material radio rows, each with its description; the chosen one
+ * is checked.
  */
-import { RadioButton } from 'react-native-paper';
-import { RadioRow } from '@/components/ui/RadioRow';
+import { RadioListItem } from '@/components/ui';
 import { MODULES } from '@/core/alarm/settings';
 import type { AlarmModuleId } from '@/types/alarm.types';
 
@@ -12,20 +11,12 @@ export interface ModuleChoiceProps {
   onChange: (module: AlarmModuleId) => void;
 }
 
-function pick(id: string, onChange: (module: AlarmModuleId) => void): void {
-  const chosen = MODULES.find((module) => module.id === id);
-  if (chosen !== undefined) {
-    onChange(chosen.id);
-  }
-}
-
 export function ModuleChoice({ value, onChange }: ModuleChoiceProps) {
   return (
-    <RadioButton.Group value={value} onValueChange={(id) => pick(id, onChange)}>
+    <>
       {MODULES.map((module) => (
-        <RadioRow
+        <RadioListItem
           key={module.id}
-          value={module.id}
           title={module.name}
           description={module.description}
           checked={module.id === value}
@@ -33,6 +24,6 @@ export function ModuleChoice({ value, onChange }: ModuleChoiceProps) {
           testID={`module-${module.id}`}
         />
       ))}
-    </RadioButton.Group>
+    </>
   );
 }

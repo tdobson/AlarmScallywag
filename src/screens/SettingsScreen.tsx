@@ -1,41 +1,49 @@
 /**
  * @fileoverview Settings, after the original's Basic and Advanced tabs
- * (legacy/maemo/src/settings.cpp): the default alarm type (new, as each alarm has its own type),
- * snooze, sound, volume and vibration, clearing the alarm history, and the permissions the
- * platform needs for alarms to ring.
+ * (legacy/maemo/src/settings.cpp), as a Material list: the default alarm type (new, as each alarm
+ * has its own type), snooze, sound, volume and vibration, clearing the alarm history, and the
+ * permissions the platform needs for alarms to ring. Numbers open a dialog, the sound a dialog of
+ * choices, and vibration is a switch on its row.
  *
  * Ported from EvilAlarm's src/settings.cpp by Christian Pulvermacher, GPL-2.0-or-later.
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import { useState } from 'react';
-import { Button, Divider, List } from 'react-native-paper';
+import { Divider, List } from 'react-native-paper';
 import { alarmTypeName } from '@/components/alarm-list';
-import { ScreenScroll, SettingRow, StepperRow, SwitchRow } from '@/components/ui';
-import { SETTING_RANGES } from '@/constants/defaults';
+import {
+  chevronIcon,
+  ListItem,
+  listIcon,
+  NumberListItem,
+  ScreenScroll,
+  SwitchListItem,
+} from '@/components/ui';
 import { useRootNavigation } from '@/navigation/use-root-navigation';
 import { useAppState } from '@/state/AppStateProvider';
+import { SNOOZE_COUNT, SNOOZE_TIME, VOLUME } from './number-settings';
 import { permissionRows } from './permissions';
 import { ClearHistoryDialog } from './settings/ClearHistoryDialog';
 import { PermissionSection } from './settings/PermissionSection';
-import { SoundChoice } from './settings/SoundChoice';
+import { SoundSetting } from './settings/SoundSetting';
 import { useCapabilitiesRefresh } from './use-capabilities-refresh';
 import { usePermissionFix } from './use-permission-fix';
 
-/** Paper buttons wrap their label in their own Text. */
-const LABELS = { clear: 'Clear' } as const;
+const typeIcon = listIcon('puzzle-outline');
+const historyIcon = listIcon('history');
 
 function ClearHistoryRow({ onClear }: { onClear: () => void }) {
   const [asking, setAsking] = useState(false);
   return (
     <>
-      <SettingRow
+      <ListItem
         title="Clear alarm history"
         description="Forgets how often you used each alarm time. Favourites stay."
-      >
-        <Button mode="outlined" onPress={() => setAsking(true)} testID="clear-history">
-          {LABELS.clear}
-        </Button>
-      </SettingRow>
+        left={historyIcon}
+        onPress={() => setAsking(true)}
+        accessibilityRole="button"
+        testID="clear-history"
+      />
       <ClearHistoryDialog
         visible={asking}
         onCancel={() => setAsking(false)}
@@ -59,49 +67,48 @@ export default function SettingsScreen() {
   return (
     <ScreenScroll testID="settings-screen">
       <List.Section title="Alarms">
-        <SettingRow
+        <ListItem
           title="Default alarm type"
-          description={`${alarmTypeName(settings.defaultModule)}. New alarms start with it, and Test alarm plays it.`}
+          description={alarmTypeName(settings.defaultModule)}
+          left={typeIcon}
+          right={chevronIcon}
           onPress={() => navigation.navigate('AlarmType')}
+          accessibilityRole="button"
           testID="default-alarm-type"
         />
       </List.Section>
       <Divider />
       <List.Section title="Snooze">
-        <StepperRow
-          title="Snooze time"
+        <NumberListItem
+          setting={SNOOZE_TIME}
           value={settings.snoozeTimeMin}
-          range={SETTING_RANGES.snoozeTimeMin}
           onChange={(snoozeTimeMin) => update({ snoozeTimeMin })}
-          unit="min"
           testID="snooze-time"
         />
-        <StepperRow
-          title="Max. number of snoozes"
-          description="0 turns snooze off."
+        <NumberListItem
+          setting={SNOOZE_COUNT}
           value={settings.numSnoozeMax}
-          range={SETTING_RANGES.numSnoozeMax}
           onChange={(numSnoozeMax) => update({ numSnoozeMax })}
           testID="snooze-max"
         />
       </List.Section>
       <Divider />
       <List.Section title="Sound">
-        <SoundChoice
+        <SoundSetting
           value={settings.sound}
           systemAvailable={platform.kind === 'android'}
           onChange={(sound) => update({ sound })}
         />
-        <StepperRow
-          title="Alarm volume"
+        <NumberListItem
+          setting={VOLUME}
           value={settings.maxVolumePct}
-          range={SETTING_RANGES.maxVolumePct}
           onChange={(maxVolumePct) => update({ maxVolumePct })}
-          unit="%"
           testID="volume"
         />
-        <SwitchRow
-          title="Enable vibration"
+        <SwitchListItem
+          title="Vibration"
+          description="Vibrates while the alarm rings."
+          icon="vibrate"
           value={settings.useVibration}
           onValueChange={(useVibration) => update({ useVibration })}
           testID="vibration"

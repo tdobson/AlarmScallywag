@@ -1,12 +1,18 @@
 /**
  * @fileoverview Settings: the default alarm type, snooze, sound, volume, vibration, clearing the
- * history and permissions.
+ * history and permissions, as Material list rows (numbers and the sound open dialogs).
  */
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, within } from '@testing-library/react-native';
 import { DEFAULT_SETTINGS } from '@/constants/defaults';
 import { useAppState } from '@/state/AppStateProvider';
 import SettingsScreen from './SettingsScreen';
-import { ALL_GRANTED, type FakeAppStateOptions, fakeAppState, renderScreen } from './test-utils';
+import {
+  ALL_GRANTED,
+  type FakeAppStateOptions,
+  fakeAppState,
+  renderScreen,
+  stepNumberSetting,
+} from './test-utils';
 
 jest.mock('@/state/AppStateProvider', () => ({ useAppState: jest.fn() }));
 
@@ -20,36 +26,70 @@ function setup(options: FakeAppStateOptions = {}) {
 describe('SettingsScreen', () => {
   it('shows the default alarm type and opens Alarm type to change it', () => {
     setup({ data: { settings: { ...DEFAULT_SETTINGS, defaultModule: 'movement' } } });
-    expect(screen.getByText(/^Movement\. New alarms start with it/)).toBeOnTheScreen();
-    fireEvent.press(screen.getByTestId('default-alarm-type'));
+    const row = screen.getByRole('button', { name: /Default alarm type/ });
+    expect(within(row).getByText('Movement')).toBeOnTheScreen();
+    fireEvent.press(row);
     expect(screen.getByText('AlarmType placeholder')).toBeOnTheScreen();
   });
 
-  it('changes the snooze time and the number of snoozes', () => {
+  it('shows each number with its unit', () => {
+    setup();
+    expect(within(screen.getByTestId('snooze-time')).getByText('10 minutes')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('snooze-max')).getByText('1 snooze')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('volume')).getByText('80%')).toBeOnTheScreen();
+  });
+
+  it('changes the snooze time and the number of snoozes in their dialogs', async () => {
     const state = setup();
-    fireEvent.press(screen.getByTestId('snooze-time-plus'));
+    await stepNumberSetting('snooze-time', 'plus');
     expect(state.actions.updateSettings).toHaveBeenCalledWith({ snoozeTimeMin: 11 });
-    fireEvent.press(screen.getByTestId('snooze-max-minus'));
+    await stepNumberSetting('snooze-max', 'minus');
     expect(state.actions.updateSettings).toHaveBeenCalledWith({ numSnoozeMax: 0 });
   });
 
-  it('changes the volume in steps of 5 and turns vibration on', () => {
+  it('says when snooze is off', () => {
+    setup({ data: { settings: { ...DEFAULT_SETTINGS, numSnoozeMax: 0 } } });
+    expect(within(screen.getByTestId('snooze-max')).getByText('Snooze off')).toBeOnTheScreen();
+  });
+
+  it('changes the volume in steps of 5', async () => {
     const state = setup();
-    fireEvent.press(screen.getByTestId('volume-plus'));
+    await stepNumberSetting('volume', 'plus');
     expect(state.actions.updateSettings).toHaveBeenCalledWith({ maxVolumePct: 85 });
-    fireEvent.press(screen.getByTestId('vibration'));
+  });
+
+  it('takes any typed volume in the range', async () => {
+    const state = setup();
+    fireEvent.press(screen.getByTestId('volume'));
+    fireEvent.changeText(await screen.findByTestId('volume-dialog-input'), '63');
+    fireEvent.press(screen.getByTestId('volume-dialog-ok'));
+    expect(state.actions.updateSettings).toHaveBeenCalledWith({ maxVolumePct: 63 });
+  });
+
+  it('turns vibration on from its switch row', () => {
+    const state = setup();
+    const row = screen.getByRole('switch', { name: /Vibration/ });
+    expect(row).not.toBeChecked();
+    fireEvent.press(row);
     expect(state.actions.updateSettings).toHaveBeenCalledWith({ useVibration: true });
   });
 
-  it("picks the phone's alarm tone on Android", () => {
+  it("picks the phone's alarm tone on Android, in the sound dialog", async () => {
     const state = setup({ kind: 'android' });
-    fireEvent.press(screen.getByText("Phone's alarm tone"));
+    expect(within(screen.getByTestId('sound')).getByText('Classic alarm')).toBeOnTheScreen();
+    fireEvent.press(screen.getByTestId('sound'));
+    expect(await screen.findByTestId('sound-classic')).toBeChecked();
+    fireEvent.press(screen.getByTestId('sound-system'));
     expect(state.actions.updateSettings).toHaveBeenCalledWith({ sound: 'system' });
   });
 
-  it("offers the phone's alarm tone only on Android", () => {
-    setup({ kind: 'web' });
-    expect(screen.getByText("Phone's alarm tone (Android only)")).toBeOnTheScreen();
+  it("offers the phone's alarm tone only on Android", async () => {
+    const state = setup({ kind: 'web' });
+    fireEvent.press(screen.getByTestId('sound'));
+    expect(await screen.findByTestId('sound-system')).toBeDisabled();
+    expect(screen.getByText('Only on Android')).toBeOnTheScreen();
+    fireEvent.press(screen.getByTestId('sound-system'));
+    expect(state.actions.updateSettings).not.toHaveBeenCalled();
   });
 
   it('asks before clearing the history, and Cancel keeps it', async () => {

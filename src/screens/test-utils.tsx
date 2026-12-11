@@ -14,7 +14,7 @@ import {
   useRoute,
 } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { render } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { Calendar } from 'expo-localization';
 import type { ComponentType } from 'react';
 import { Text } from 'react-native';
@@ -251,4 +251,21 @@ export function fixDate(now: Date): void {
       'performance',
     ],
   });
+}
+
+/**
+ * Changes a numeric setting as a user would: opens its row's dialog, presses plus or minus
+ * `times` times, then OK.
+ */
+export async function stepNumberSetting(
+  testID: string,
+  button: 'plus' | 'minus',
+  times = 1,
+): Promise<void> {
+  fireEvent.press(screen.getByTestId(testID));
+  const step = await screen.findByTestId(`${testID}-dialog-${button}`);
+  for (let i = 0; i < times; i++) {
+    fireEvent.press(step);
+  }
+  fireEvent.press(screen.getByTestId(`${testID}-dialog-ok`));
 }

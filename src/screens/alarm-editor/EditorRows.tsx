@@ -2,10 +2,10 @@
  * @fileoverview The rows under the repeat days in the alarm editor: the label, the alarm type
  * (opens Alarm type for this alarm) and Previous times (opens the history to pick a time).
  */
-import type { StyleProp, ViewStyle } from 'react-native';
 import { StyleSheet } from 'react-native';
 import { Divider, List, TextInput } from 'react-native-paper';
 import { alarmTypeName } from '@/components/alarm-list';
+import { chevronIcon, listIcon } from '@/components/ui';
 import { MAX_LABEL_LENGTH } from '@/core/alarm/alarms';
 import type { AlarmModuleId } from '@/types/alarm.types';
 
@@ -17,18 +17,6 @@ export interface EditorRowsProps {
   onPressHistory: () => void;
 }
 
-/** What List.Item hands its left and right sides (the right gets no style on some versions). */
-interface ListSideProps {
-  color: string;
-  style?: StyleProp<ViewStyle>;
-}
-
-/** A List.Item side icon, keeping the margins Paper hands it. */
-function listIcon(icon: string) {
-  return ({ color, style }: ListSideProps) => <List.Icon color={color} style={style} icon={icon} />;
-}
-
-const chevron = listIcon('chevron-right');
 const typeIcon = listIcon('puzzle-outline');
 const historyIcon = listIcon('history');
 
@@ -58,7 +46,7 @@ export function EditorRows({
         title="Alarm type"
         description={alarmTypeName(module)}
         left={typeIcon}
-        right={chevron}
+        right={chevronIcon}
         onPress={onPressAlarmType}
         accessibilityRole="button"
         testID="editor-alarm-type"
@@ -67,7 +55,7 @@ export function EditorRows({
         title="Previous times"
         description="Pick a time you used before"
         left={historyIcon}
-        right={chevron}
+        right={chevronIcon}
         onPress={onPressHistory}
         accessibilityRole="button"
         testID="editor-history"

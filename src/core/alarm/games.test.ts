@@ -1,7 +1,8 @@
 /**
- * @fileoverview pickGame: a random game for each ring, fixed by the ring's start time.
+ * @fileoverview pickGame: a random game for each ring, fixed by the ring's start time; and
+ * toggledGames: switching games on and off, always keeping one.
  */
-import { pickGame } from './games';
+import { pickGame, toggledGames } from './games';
 
 describe('pickGame', () => {
   it('always picks the only game there is', () => {
@@ -29,5 +30,20 @@ describe('pickGame', () => {
 
   it('falls back to Blubbels for an empty list', () => {
     expect(pickGame([], 0)).toBe('blubbels');
+  });
+});
+
+describe('toggledGames', () => {
+  it('switches a game on, in the order of the games list', () => {
+    expect(toggledGames(['plop'], 'blubbels', true)).toEqual(['blubbels', 'plop']);
+    expect(toggledGames(['blubbels', 'plop'], 'plop', true)).toEqual(['blubbels', 'plop']);
+  });
+
+  it('switches a game off while another stays on', () => {
+    expect(toggledGames(['blubbels', 'plop'], 'plop', false)).toEqual(['blubbels']);
+  });
+
+  it('is null when that would switch off the last game', () => {
+    expect(toggledGames(['plop'], 'plop', false)).toBeNull();
   });
 });

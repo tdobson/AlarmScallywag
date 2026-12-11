@@ -1,7 +1,7 @@
 /**
  * @fileoverview The alarm type page: choosing the type of the alarm being edited (or the default
- * type when no editor is open), each type's settings, the live accelerometer value for Movement,
- * and the shared timeout.
+ * type when no editor is open), each type's settings (rows that open a number dialog, switches),
+ * the live accelerometer value for Movement, and the shared timeout.
  */
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { DEFAULT_SETTINGS } from '@/constants/defaults';
@@ -9,7 +9,7 @@ import { getMotionSource } from '@/services/motion';
 import { useAppState } from '@/state/AppStateProvider';
 import type { AlarmModuleId, AlarmSettings } from '@/types/alarm.types';
 import AlarmTypeScreen from './AlarmTypeScreen';
-import { fakeAppState, renderScreen, testNavigation } from './test-utils';
+import { fakeAppState, renderScreen, stepNumberSetting, testNavigation } from './test-utils';
 
 jest.mock('@/state/AppStateProvider', () => ({ useAppState: jest.fn() }));
 jest.mock('@/services/motion', () => ({ getMotionSource: jest.fn() }));
@@ -68,7 +68,7 @@ describe('AlarmTypeScreen', () => {
   it('chooses the type of the alarm being edited, kept in the draft until Save', () => {
     const { state } = setup();
     expect(testNavigation.getCurrentOptions()).toMatchObject({ title: 'Alarm type' });
-    expect(screen.getByText(/shared by every alarm of the same type/)).toBeOnTheScreen();
+    expect(screen.queryByTestId('type-note')).toBeNull();
 
     fireEvent.press(screen.getByTestId('module-normal'));
 
@@ -82,7 +82,9 @@ describe('AlarmTypeScreen', () => {
   it('chooses the default type when no alarm is being edited', () => {
     const { state } = setup({ module: null, defaultModule: 'normal' });
     expect(testNavigation.getCurrentOptions()).toMatchObject({ title: 'Default alarm type' });
-    expect(screen.getByText(/Test alarm plays it/)).toBeOnTheScreen();
+    expect(screen.getByTestId('type-note')).toHaveTextContent(
+      'New alarms start with this type, and Test alarm plays it.',
+    );
     expect(screen.getByTestId('module-normal')).toBeChecked();
 
     fireEvent.press(screen.getByTestId('module-blubbels'));
@@ -97,12 +99,35 @@ describe('AlarmTypeScreen', () => {
     expect(screen.getByTestId('module-normal')).not.toBeChecked();
   });
 
-  it('sets the Blubbels score and the inactivity timeout', () => {
+  it('says that the settings of the type apply to every alarm', () => {
+    setup();
+    expect(screen.getByText('Bubble game settings')).toBeOnTheScreen();
+    expect(screen.getByTestId('shared-note')).toHaveTextContent('These apply to every alarm.');
+  });
+
+  it('shows the Blubbels score and the inactivity timeout with their units', () => {
+    setup();
+    expect(
+      within(screen.getByTestId('blubbels-threshold')).getByText('500 points'),
+    ).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('inactivity-timeout')).getByText('4 seconds'),
+    ).toBeOnTheScreen();
+  });
+
+  it('sets the Blubbels score and the inactivity timeout in their dialogs', async () => {
     const { state } = setup();
-    fireEvent.press(screen.getByTestId('blubbels-threshold-plus'));
+    await stepNumberSetting('blubbels-threshold', 'plus');
     expect(state.actions.updateSettings).toHaveBeenCalledWith({ blubbelsThreshold: 510 });
-    fireEvent.press(screen.getByTestId('inactivity-timeout-minus'));
+    await stepNumberSetting('inactivity-timeout', 'minus');
     expect(state.actions.updateSettings).toHaveBeenCalledWith({ inactivityTimeoutSec: 3 });
+  });
+
+  it('explains a setting in its dialog', async () => {
+    setup();
+    fireEvent.press(screen.getByTestId('inactivity-timeout'));
+    expect(await screen.findByText(/Every move pauses the alarm/)).toBeOnTheScreen();
+    expect(screen.getByTestId('inactivity-timeout-dialog-hint')).toHaveTextContent('From 0 to 99');
   });
 
   it('switches the games on and off, but always keeps one', () => {
@@ -114,12 +139,13 @@ describe('AlarmTypeScreen', () => {
     expect(state.actions.updateSettings).toHaveBeenCalledWith({ games: ['blubbels'] });
   });
 
-  it('will not switch off the only game left', () => {
+  it('will not switch off the only game left, and says why', async () => {
     const { state } = setup({ games: ['plop'] });
     expect(screen.getByTestId('game-blubbels')).not.toBeChecked();
 
     fireEvent.press(screen.getByTestId('game-plop'));
     expect(state.actions.updateSettings).not.toHaveBeenCalled();
+    expect(await screen.findByText('One game always stays on.')).toBeOnTheScreen();
     fireEvent.press(screen.getByTestId('game-blubbels'));
     expect(state.actions.updateSettings).toHaveBeenCalledWith({ games: ['blubbels', 'plop'] });
   });
@@ -130,9 +156,10 @@ describe('AlarmTypeScreen', () => {
     expect(screen.queryByTestId('blubbels-threshold')).toBeNull();
   });
 
-  it('sets the shared timeout for every type', () => {
+  it('sets the shared timeout for every type', async () => {
     const { state } = setup({ module: 'normal' });
-    fireEvent.press(screen.getByTestId('alarm-timeout-plus'));
+    expect(within(screen.getByTestId('alarm-timeout')).getByText('5 minutes')).toBeOnTheScreen();
+    await stepNumberSetting('alarm-timeout', 'plus');
     expect(state.actions.updateSettings).toHaveBeenCalledWith({ alarmTimeoutMin: 6 });
   });
 
@@ -148,6 +175,13 @@ describe('AlarmTypeScreen', () => {
 
     fireEvent.press(screen.getByTestId('charger-stops'));
     expect(state.actions.updateSettings).toHaveBeenCalledWith({ turnOffViaCharger: true });
+
+    fireEvent.press(screen.getByTestId('movement-threshold'));
+    expect(await screen.findByTestId('motion-readout-dialog')).toHaveTextContent(
+      'Current value: 80',
+    );
+    await stepNumberSetting('movement-threshold', 'plus');
+    expect(state.actions.updateSettings).toHaveBeenCalledWith({ movementThreshold: 60 });
 
     view.unmount();
     expect(motion.unsubscribe).toHaveBeenCalled();

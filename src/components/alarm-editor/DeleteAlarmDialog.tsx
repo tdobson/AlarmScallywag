@@ -3,6 +3,7 @@
  * alarm in the list.
  */
 import { Button, Dialog, Portal, Text } from 'react-native-paper';
+import { useDialogStyle } from '@/components/ui';
 
 export interface DeleteAlarmDialogProps {
   visible: boolean;
@@ -23,10 +24,16 @@ export function DeleteAlarmDialog({
   onCancel,
   onConfirm,
 }: DeleteAlarmDialogProps) {
+  const dialogStyle = useDialogStyle();
   const name = label === '' ? `The ${timeText} alarm` : `The ${timeText} alarm (${label})`;
   return (
     <Portal>
-      <Dialog visible={visible} onDismiss={onCancel} testID="delete-alarm-dialog">
+      <Dialog
+        visible={visible}
+        onDismiss={onCancel}
+        style={dialogStyle}
+        testID="delete-alarm-dialog"
+      >
         <Dialog.Title>{LABELS.title}</Dialog.Title>
         <Dialog.Content>
           <Text variant="bodyMedium">{`${name} goes for good.`}</Text>

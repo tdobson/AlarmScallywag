@@ -196,3 +196,12 @@ export function sortByTimeOfDay(alarms: readonly Alarm[]): Alarm[] {
 export function newAlarmTime(now: Date): AlarmTime {
   return { hours: (now.getHours() + 1) % 24, minutes: 0 };
 }
+
+/**
+ * The alarm set for a time of day, for a time picked in Previous times without an editor: one that
+ * is on if there is one (nothing to change), else the first in the list. Undefined when none is.
+ */
+export function alarmAtTime(alarms: readonly Alarm[], time: AlarmTime): Alarm | undefined {
+  const matches = alarms.filter((alarm) => minuteOfDay(alarm.time) === minuteOfDay(time));
+  return matches.find((alarm) => alarm.enabled) ?? matches[0];
+}

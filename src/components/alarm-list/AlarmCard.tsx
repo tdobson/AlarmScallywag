@@ -5,7 +5,7 @@
  * and off switch on the right. A tap opens the alarm in the editor, a long press offers to delete
  * it. Drawn dimmed while it is off.
  *
- * As in SwitchRow, the switch area carries the role and the state for screen readers and the
+ * As in SwitchListItem, the switch area carries the role and the state for screen readers and the
  * keyboard, and the Switch in it only shows them.
  */
 import { Pressable, StyleSheet, View } from 'react-native';

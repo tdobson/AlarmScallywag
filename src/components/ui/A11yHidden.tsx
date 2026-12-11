@@ -5,19 +5,22 @@
  * react-native-web ignores importantForAccessibility, hence useInertOnWeb.
  */
 import { type ReactNode, useRef } from 'react';
-import { View } from 'react-native';
+import { type StyleProp, View, type ViewStyle } from 'react-native';
 import { useInertOnWeb } from './useInertOnWeb';
 
 export interface A11yHiddenProps {
   children: ReactNode;
+  /** The margins a List.Item hands its sides. */
+  style?: StyleProp<ViewStyle>;
 }
 
-export function A11yHidden({ children }: A11yHiddenProps) {
+export function A11yHidden({ children, style }: A11yHiddenProps) {
   const ref = useRef<View>(null);
   useInertOnWeb(ref);
   return (
     <View
       ref={ref}
+      style={style}
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
       aria-hidden

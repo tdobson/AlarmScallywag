@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import { Button, Dialog, Portal, Text } from 'react-native-paper';
+import { useDialogStyle } from '@/components/ui';
 
 export interface ClearHistoryDialogProps {
   visible: boolean;
@@ -16,9 +17,15 @@ export interface ClearHistoryDialogProps {
 const LABELS = { title: 'Clear alarm history?', cancel: 'Cancel', clear: 'Clear' } as const;
 
 export function ClearHistoryDialog({ visible, onCancel, onConfirm }: ClearHistoryDialogProps) {
+  const dialogStyle = useDialogStyle();
   return (
     <Portal>
-      <Dialog visible={visible} onDismiss={onCancel} testID="clear-history-dialog">
+      <Dialog
+        visible={visible}
+        onDismiss={onCancel}
+        style={dialogStyle}
+        testID="clear-history-dialog"
+      >
         <Dialog.Title>{LABELS.title}</Dialog.Title>
         <Dialog.Content>
           <Text variant="bodyMedium">
