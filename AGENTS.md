@@ -25,9 +25,9 @@ plugging in the charger can stop it).
 | `src/core/`                                                        | Pure TypeScript, no React or platform imports: the Blubbels and Plop engines, the alarm session state machine, time maths, history, settings, storage keys. Unit tested.           |
 | `src/services/`                                                    | Platform adapters behind `src/types/platform.types.ts`: alarm scheduling and ringing (`.android.ts` uses the native module, `.web.ts` uses browser APIs), storage, motion, power.  |
 | `src/state/`                                                       | App state provider: persisted data, alarm orchestration.                                                                                                                           |
-| `src/hooks/`, `src/components/`, `src/screens/`, `src/navigation/` | UI. `components/wakedo` is the clock UI (front of the Home card), `components/alarm-setup` the Material alarm settings page on its back, `components/blubbels` the game board.     |
+| `src/hooks/`, `src/components/`, `src/screens/`, `src/navigation/` | UI. `components/alarm-list` the home list, `components/alarm-editor` and `components/alarm-time` the alarm editor, `components/blubbels` and `components/plop` the games.          |
 | `modules/wakeypop-native/`                                         | Local Expo module (Kotlin): exact alarms (`AlarmManager.setAlarmClock`), the foreground ringing service, the full-screen alarm notification, re-arming after reboot. Android only. |
-| `assets/`                                                          | The app icon PNGs (rendered from the SVG sources in `assets/icon/`), the Wakedo images (from `legacy/maemo/qml`), the alarm sound.                                                 |
+| `assets/`                                                          | The app icon PNGs (rendered from the SVG sources in `assets/icon/`) and the alarm sound.                                                                                           |
 | `e2e/`                                                             | Playwright smoke tests against the web export.                                                                                                                                     |
 | `scripts/low`                                                      | Runs a command at the lowest CPU and IO priority.                                                                                                                                  |
 | `scripts/android-compile.sh`                                       | Compiles the Android app, locally or on a build host (see Machine rules).                                                                                                          |
@@ -89,8 +89,8 @@ The project's React Native and TypeScript conventions:
 - Components in PascalCase files, everything else kebab-case; screens end in `Screen`;
   types in `*.types.ts`; tests next to the code as `*.test.ts(x)`.
 - Functional components with a props interface, `StyleSheet.create`, no inline styles except
-  dynamic values. React Native Paper for standard UI (dark theme), custom art for the Wakedo
-  screens and the game.
+  dynamic values. React Native Paper for standard UI (dark theme, in Wakedo's colours), custom
+  art for the games.
 - Small functions, early returns, cognitive complexity under 15, files under about 400 lines.
 - Test first for logic in `src/core` (Arrange, Act, Assert; behaviour over internals).
 - `@/` is an alias for `src/`.
@@ -124,7 +124,7 @@ touches all of these:
 7. The docs: `README.md`, this file and `CREDITS.md` (and the About screen's
    `src/screens/about/credits.ts`, which says the same).
 8. The e2e tests: `DATA_KEY` and `LEGACY_DATA` in `e2e/helpers.ts`, and the titles and name in
-   `e2e/screens.spec.ts`.
+   `e2e/screens.spec.ts` and `e2e/home.spec.ts`.
 9. The GitHub repo and the `github` remote.
 
 Then grep for the old name, case-insensitive and also run together or with hyphens, outside
@@ -138,8 +138,9 @@ These are deliberate, so do not "fix" them back:
 - The name: this app is Wakeypop, based on EvilAlarm. Use Wakeypop for the app itself (UI text,
   ids, storage keys, the native module), from `src/constants/brand.ts` wherever code can import
   it, and EvilAlarm only for the original (credits, `legacy/maemo`, the upstream repo, C++ names
-  like `setEvilAlarm`). Blubbels and Wakedo keep their names. Internal names that do not need the
-  brand (the sound files, the notification icon, channel ids, test helpers) stay brand-neutral.
+  like `setEvilAlarm`). Blubbels and Wakedo keep their names (the theme's `WAKEDO_COLORS` are
+  the original's Wakedo palette). Internal names that do not need the brand (the sound files, the
+  notification icon, channel ids, test helpers) stay brand-neutral.
   Data saved by earlier builds of this port under the prefixes in `LEGACY_STORAGE_PREFIXES` is
   moved to `wakeypop:` on first read, and older ids of the bundled sound read as `'classic'`. Keep
   the credits to Christian Pulvermacher and Olli Savolainen (pilpi) on the About screen and in the
@@ -155,15 +156,25 @@ These are deliberate, so do not "fix" them back:
 - Alarm sessions follow `legacy/maemo/src/modules/alarm*.cpp` and `backend.cpp`: Blubbels moves
   pause the sound, inactivity for `inactivityTimeoutSec` turns it back up, after
   `alarmTimeoutMin` the alarm gives up and shows Stop. Snooze count and length as configured.
-- Home card: the front is the Wakedo photo clock (TimeDisplay.qml) and its bell corner turns the
-  card over, as in the original. The back is NOT the original AlarmSettings.qml (hour and minute
-  wheels, metal-ball switch, text links, "Ok!" corner): the maintainer found that too much like a Qt
-  selector and chose a standard Material 3 page instead (`components/alarm-setup`, React Native
-  Paper): a top bar whose back arrow (and Android's back button) turns the card back, the alarm
-  time in large type that opens the system time picker (Android's clock dialog through
-  `DateTimePickerAndroid`, the browser's own `<input type="time">` on the web), a switch row with
-  the time left, and list rows for Previous alarms and the alarm type. Times follow the phone's
-  12 or 24 hour setting (expo-localization). Do not bring the wheels back.
+- Home is a standard alarm list, by the maintainer's choice, in the style of the Samsung and Google
+  clock apps. It is NOT the original's Wakedo clock (TimeDisplay.qml, the photo clock whose page
+  corner turned it over to AlarmSettings.qml with its hour and minute wheels and metal-ball
+  switch): the Wakedo clock and its artwork are gone, and only its colours remain. Do not bring the
+  clock or the wheels back. The list (`HomeScreen`, `components/alarm-list`) has a top bar with
+  the app's name and the menu, a header with the time left until the soonest alarm ("Alarm in
+  ..."), one card per alarm in order of time of day (day letters, or Today, Tomorrow or a date for
+  a one-shot alarm; type, label and switch; tap to edit, long press to delete after asking), and
+  the add button (a round "+") for a new alarm.
+- The alarm editor (`AlarmEditorScreen`, `components/alarm-editor`) follows Samsung's: the time in
+  large type that opens the system time picker (Android's clock dialog through
+  `DateTimePickerAndroid`, the browser's own `<input type="time">` on the web), seven day
+  toggles in the locale's order (expo-localization's `firstWeekday`), a label, and rows for Alarm
+  type and Previous times; Cancel and Save at the foot, delete in the top bar. Save switches the
+  alarm on; Cancel, the back arrow and Android's back button leave without saving, without asking.
+  The editor keeps its unsaved draft in `AlarmDraftProvider`, which the Alarm type and Previous
+  times screens edit while it is open; opened without an editor (Settings, a deep link), Alarm type
+  sets `settings.defaultModule` and a pick in Previous times adds a new alarm. Times follow the
+  phone's 12 or 24 hour setting.
 - Known differences: the default alarm type is Blubbels (the original defaulted to Normal).
   Normal also gives up after the timeout. Popped bubbles get a short pop effect (new). Bubbles
   that fall through two gaps in one move animate the full distance (the original snapped part of
@@ -187,8 +198,6 @@ These are deliberate, so do not "fix" them back:
   A ring of another alarm during a session ends that session (its one-shot switches off) and
   starts a new one. Alarms due at the same minute ring once, as the first of the list, and every
   one-shot among them switches off when that ring is over.
-- Until the alarm list screen exists, the Home card, Previous alarms and the alarm type page show
-  and edit the first alarm only (`src/screens/use-first-alarm.ts`).
 - Blubbels screen: the score is a bar above the board ("Score: N" with Best or Need), not the
   on-board badge (BlubbelsBoard still draws that with `showScore`). A touch on the points badge
   confirms the selection even where the badge covers another bubble; mouse clicks stay strict.

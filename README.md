@@ -6,12 +6,12 @@ When it goes off, you play a game. Every move you make quietens it, and if you s
 seconds it comes straight back at full volume. It only gives up when you finish a game with a
 decent score, and by then you're up.
 
-![The clock, the alarm settings and a ringing alarm on a phone](docs/screenshots/phone.png)
+![The alarm list, the alarm editor and a ringing alarm on a phone](docs/screenshots/phone.png)
 
 Wakeypop runs on Android and in the browser. It's a new version of
 [EvilAlarm](https://github.com/cpulvermacher/EvilAlarm), a 2010 app for the Nokia N900 by
-Christian Pulvermacher, whose clock face Olli Savolainen (pilpi) designed. The game, the alarm
-types and the clock come from there. More on that under [History](#history).
+Christian Pulvermacher, later redesigned by Olli Savolainen (pilpi). The game and the alarm
+types come from there. More on that under [History](#history).
 
 ## The alarm types
 
@@ -56,7 +56,7 @@ point.
 ## Status
 
 Young. The Android app has been tested on one Samsung phone, the web version in Chromium, and
-there's a decent set of automated tests (around 700 unit tests and a Playwright suite for the
+there's a decent set of automated tests (around 900 unit tests and a Playwright suite for the
 web build). There are no release builds to download yet, so for now you build it yourself.
 
 ## Building it
@@ -91,10 +91,9 @@ the alarm.
 
 Wakeypop is a port of that app to React Native and TypeScript, done with Expo. The rules of
 Blubbels are the same, down to how fast the bubbles fall, and the alarms behave as they did on
-the N900. The clock face is still Wakedo's. The settings side of it is now a standard Android
-page with the system time picker, and the bell on the page corner has been redrawn so that
-everything in the app can be used commercially. The icon is new as well: an alarm clock built
-out of the game's bubbles.
+the N900. The front of it is not: the Wakedo clock has made way for an alarm list like the one in
+the phone's own clock app, with an editor for each alarm and the system time picker. Wakedo's
+colours are still there. The icon is new as well: an alarm clock built out of the game's bubbles.
 
 The original Qt source is kept in [`legacy/maemo/`](legacy/maemo/), and the full EvilAlarm
 history is in this repository's git log.
@@ -102,10 +101,8 @@ history is in this repository's git log.
 ## Credits
 
 - Christian Pulvermacher: EvilAlarm, its alarm types and Blubbels.
-- Olli Savolainen (pilpi): the Wakedo design.
-- The clock photo is used with permission from Julia at Winter's Moon. The page corner is public
-  domain (Benjamin Bois), and the clock animation builds on Nokia's Qt clocks example (BSD). The
-  app icon and the bell were drawn for this app and are public domain (CC0).
+- Olli Savolainen (pilpi): the Wakedo design, whose colours the app still uses.
+- The app icon was drawn for this app and is public domain (CC0).
 
 [CREDITS.md](CREDITS.md) has the details and the licence of every piece, and the app's About
 screen shows the same.

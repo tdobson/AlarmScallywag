@@ -1,9 +1,9 @@
 # Credits
 
 Wakeypop is based on EvilAlarm. Almost everything that makes it what it is (the idea, the
-alarm types, the Blubbels game, the Wakedo clock face and its artwork) was made for EvilAlarm by
-the people below. This port rewrote it in TypeScript for Android and the web; the original source
-is kept, unchanged, in [`legacy/maemo/`](legacy/maemo/).
+alarm types, the Blubbels game) was made for EvilAlarm by the people below. This port rewrote it
+in TypeScript for Android and the web; the original source is kept, unchanged, in
+[`legacy/maemo/`](legacy/maemo/).
 
 The app shows the same credits on its About screen (`src/screens/about/credits.ts`). If you change
 one, change the other.
@@ -16,7 +16,9 @@ one, change the other.
 - **Olli Savolainen**, known as pilpi, did the UI design, development and user testing (as
   EvilAlarm's own About box puts it). That is the "Wakedo" interface: the photo clock that turns
   over to the alarm settings, its QML, its artwork, and the Debian/Harmattan packaging.
-  Copyright (C) 2011 Olli Savolainen.
+  Copyright (C) 2011 Olli Savolainen. Earlier versions of this port carried the Wakedo clock as
+  the home screen; it has since given way to a standard alarm list, but the app's colours
+  (`src/constants/theme.ts`) are still Wakedo's.
 
 - Upstream repository: <https://github.com/cpulvermacher/EvilAlarm>
 - The Wakedo redesign, with screenshots: <http://www.pilpi.net/software/evilalarm/>
@@ -29,15 +31,7 @@ and its copyright holder, and carry an `SPDX-License-Identifier` line.
 
 ## Artwork
 
-These are the images from EvilAlarm that are still in use, as listed in
-`legacy/maemo/debian/copyright`. Where each file in `assets/images/wakedo/` came from is in
-[its README](assets/images/wakedo/README.md).
-
-| Artwork                                            | By                                  | Licence                                      | Source                                                           | Used in                                                                                                    |
-| -------------------------------------------------- | ----------------------------------- | -------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Alarm clock photo, "Vintage Oversized Alarm Clock" | Julia at Winter's Moon              | Permission granted to place it under the GPL | <http://www.wintersmoon.bigcartel.com/>                          | `clock-face.png`, cut out of Wakedo's `time-display-bg.png`                                                |
-| Paper corner                                       | Benjamin Bois                       | Public domain                                | <http://www.openclipart.org/detail/7660/paper-corner-by-benbois> | `page-corner.png`                                                                                          |
-| Clock hands, background, Wakedo icon               | Olli Savolainen (pilpi), for Wakedo | GPL-2.0-or-later, as EvilAlarm               | `legacy/maemo/qml/`                                              | `hour-hand.png`, `minute-hand.png`, `second-hand.png`, `alarm-hand.png`, `plain-bg.png`, `wakedo-icon.png` |
+None of EvilAlarm's images ship in the app any more. The only artwork is the app icon.
 
 ### The app icon
 
@@ -47,77 +41,34 @@ dedicated to the public domain under CC0 1.0. The sources are the SVG files in
 [`assets/icon/`](assets/icon/); `scripts/render-icons.mjs` renders them to `assets/icon.png`,
 `assets/favicon.png`, `assets/splash-icon.png` and the three `assets/android-icon-*.png` layers.
 
-### The bell
-
-The bell in the corner of the clock face (`assets/images/wakedo/bell.svg`, rendered to
-`bell.png`) was drawn for this app and is dedicated to the public domain under CC0 1.0.
-It replaces the original's bell photo by Douglas Sprott (CC BY-NC 2.0), whose non-commercial
-clause would have tied the app's hands. Nothing in this list now restricts commercial use.
-
 ### No longer used
 
-- Bell photo by Douglas Sprott, CC BY-NC 2.0
-  (<http://www.flickr.com/photos/dugspr/5207065253/>), replaced by the drawn bell above.
-- Metal ball of the original alarm settings switch, Alexandre Duret-Lutz, CC BY-SA 2.0: the
-  settings side of the card is a standard Material page in this port.
+These were in the app at one time and have gone. The originals stay in `legacy/maemo/`, with
+their notices in `legacy/maemo/debian/copyright`.
+
+- The Wakedo clock face, removed when the home screen became an alarm list:
+  - the alarm clock photo, "Vintage Oversized Alarm Clock", by Julia at Winter's Moon, used with
+    her permission to place it under the GPL (<http://www.wintersmoon.bigcartel.com/>);
+  - the paper corner by Benjamin Bois, public domain
+    (<http://www.openclipart.org/detail/7660/paper-corner-by-benbois>);
+  - the clock hands, background and Wakedo icon by Olli Savolainen (pilpi), GPL-2.0-or-later;
+  - a bell for the page corner, drawn for this port (CC0), which had itself replaced the
+    original's bell photo by Douglas Sprott, CC BY-NC 2.0
+    (<http://www.flickr.com/photos/dugspr/5207065253/>).
+- Metal ball of the original alarm settings switch, Alexandre Duret-Lutz, CC BY-SA 2.0.
 - EvilAlarm's program icon (`legacy/maemo/icons/evilalarm.png`), derived from the Crystal Project
   Icons, Copyright (c) 2006-2007 Everaldo Coelho, LGPL (<http://www.everaldo.com/crystal/>). The
-  app icons were made from it until the bubble clock above replaced them; it stays in
-  `legacy/maemo/` with the rest of the original.
+  app icons were made from it until the bubble clock above replaced them.
 
 ## Code from elsewhere
 
-The Wakedo clock (`legacy/maemo/qml/Clock2.qml`, ported in `src/components/wakedo/AnalogClock.tsx`,
-`clock-angles.ts`, `useSpringAngle.ts` and `useWallClock.ts`) was built on the clocks example
-that came with Qt. That example carries this notice, which the app also shows in full on its
-About screen (under "Qt clocks example licence"), as clause 2 asks for binaries:
+The seeded random numbers for the bubble games (`src/core/blubbels/rng.ts`) use mulberry32 by
+Tommy Ettinger, which is public domain.
 
-```
-Copyright (C) 2011 Nokia Corporation and/or its subsidiary(-ies).
-All rights reserved.
-Contact: Nokia Corporation (qt-info@nokia.com)
-
-This file is part of the examples of the Qt Toolkit.
-
-You may use this file under the terms of the BSD license as follows:
-
-"Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are
-met:
-  * Redistributions of source code must retain the above copyright
-    notice, this list of conditions and the following disclaimer.
-  * Redistributions in binary form must reproduce the above copyright
-    notice, this list of conditions and the following disclaimer in
-    the documentation and/or other materials provided with the
-    distribution.
-  * Neither the name of Nokia Corporation and its Subsidiary(-ies) nor
-    the names of its contributors may be used to endorse or promote
-    products derived from this software without specific prior written
-    permission.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
-"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
-LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
-A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
-OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
-SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
-LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
-DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
-THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."
-```
-
-The second hand, `second.png` in the original (`second-hand.png` here), has the same 5 pixel
-width and the same pivot (2.5, 80) as `second.png` in that Qt example, so it most likely comes from
-the example too and falls under the same notice. The hour and minute hands have different sizes
-and pivots and look redrawn for Wakedo.
-
-The same notice sits on `Spinner.qml` and `Switch.qml` in the original. Those were the hour and
-minute wheels and the switch of the old settings page, which this port does not use.
-
-The seeded random numbers for Blubbels (`src/core/blubbels/rng.ts`) use mulberry32 by Tommy
-Ettinger, which is public domain.
+The Wakedo clock (`legacy/maemo/qml/Clock2.qml`) and the wheels and switch of the original
+settings page (`Spinner.qml`, `Switch.qml`) were built on the clocks example that came with Qt,
+under Nokia's BSD licence. This port no longer contains anything ported from them, so that notice
+is no longer needed outside `legacy/maemo/`, where those files keep it.
 
 ## Libraries
 
