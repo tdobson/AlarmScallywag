@@ -1,5 +1,13 @@
 import { expect, test } from '@playwright/test';
-import { chooseMenu, flipToBack, openHome, seedAppData, toggleAlarm, waitForSave } from './helpers';
+import {
+  chooseMenu,
+  nextAlarmTitle,
+  openHome,
+  seedAlarm,
+  seedAppData,
+  toggleCard,
+  waitForSave,
+} from './helpers';
 
 test('Test alarm opens the Ring screen, and Stop goes back home', async ({ page }) => {
   // The game alarm picks a game at random: keep only Blubbels on so the test knows which.
@@ -34,11 +42,11 @@ test.describe('a real alarm', () => {
     await seedAppData(page, { settings: { games: ['blubbels'] } });
     await page.clock.install({ time: Date.UTC(2026, 11, 10, 6, 58, 30) });
     await openHome(page);
-    await flipToBack(page);
 
     // The default alarm time is 07:00, a minute and a half away.
-    await toggleAlarm(page);
-    await expect(page.getByTestId('until-alarm')).toContainText('Rings in');
+    await toggleCard(page, '07:00 alarm');
+    await expect(nextAlarmTitle(page)).toHaveText('Alarm in 2 minutes');
+    await expect(page.getByTestId('next-alarm-when')).toHaveText('Today, 07:00');
     await expect(page.getByTestId('ring-screen')).toHaveCount(0);
 
     await page.clock.fastForward('02:00');
@@ -52,30 +60,17 @@ test.describe('a real alarm', () => {
   });
 
   test('of several alarms, the one that is due rings with its own type', async ({ page }) => {
-    const alarm = { enabled: true, label: '', triggerAt: null };
     await seedAppData(page, {
       settings: { defaultModule: 'blubbels' },
       alarms: [
-        {
-          ...alarm,
-          id: 'late',
-          time: { hours: 9, minutes: 0 },
-          repeatDays: [],
-          module: 'blubbels',
-        },
+        seedAlarm('late', 9, 0),
         // Every day at 07:00, a Normal alarm.
-        {
-          ...alarm,
-          id: 'daily',
-          time: { hours: 7, minutes: 0 },
-          repeatDays: [0, 1, 2, 3, 4, 5, 6],
-          module: 'normal',
-        },
+        seedAlarm('daily', 7, 0, { repeatDays: [0, 1, 2, 3, 4, 5, 6], module: 'normal' }),
       ],
     });
     await page.clock.install({ time: Date.UTC(2026, 11, 10, 6, 58, 30) });
     await openHome(page);
-    await expect(page.getByTestId('clock-alarm-at')).toHaveText('Alarm at 07:00');
+    await expect(page.getByTestId('next-alarm-when')).toHaveText('Today, 07:00');
 
     await page.clock.fastForward('02:00');
 
@@ -85,7 +80,8 @@ test.describe('a real alarm', () => {
 
     // The daily alarm stays on for tomorrow; the 09:00 one is next.
     await expect(page.getByTestId('home-screen')).toBeVisible();
-    await expect(page.getByTestId('clock-alarm-at')).toHaveText('Alarm at 09:00');
+    await expect(page.getByTestId('next-alarm-when')).toHaveText('Today, 09:00');
+    await expect(page.getByTestId('alarm-card-daily')).toContainText('Normal');
     await waitForSave(page, (data) => data.alarms?.every((saved) => saved.enabled) === true);
   });
 });

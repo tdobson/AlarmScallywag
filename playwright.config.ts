@@ -10,6 +10,8 @@ export default defineConfig({
   retries: 0,
   use: {
     baseURL: 'http://127.0.0.1:8099',
+    // UK English: a 24 hour clock and weeks that start on Monday.
+    locale: 'en-GB',
     trace: 'retain-on-failure',
   },
   projects: [

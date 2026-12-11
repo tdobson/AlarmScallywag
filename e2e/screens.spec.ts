@@ -1,13 +1,14 @@
 import { expect, test } from '@playwright/test';
 import {
-  alarmSwitch,
   alarmTimeInput,
+  cardSwitch,
   chooseMenu,
-  flipToBack,
-  flipToFront,
+  openAlarm,
   openHome,
+  openNewAlarm,
+  saveAlarm,
   seedAppData,
-  toggleAlarm,
+  toggleCard,
   waitForSave,
 } from './helpers';
 
@@ -36,37 +37,38 @@ test('a settings change is kept across a reload', async ({ page }) => {
   await expect(page.getByRole('switch', { name: 'Enable vibration' })).toBeChecked();
 });
 
-test('History lists the alarm time that was switched on', async ({ page }) => {
+test('Previous times lists the alarm time that was switched on', async ({ page }) => {
   await openHome(page);
-  await flipToBack(page);
-  await toggleAlarm(page);
-  await page.getByTestId('link-history').click();
+  await toggleCard(page, '07:00 alarm');
+  await openAlarm(page, 'alarm-1');
+  await page.getByTestId('editor-history').click();
 
   await expect(page.getByTestId('history-screen')).toBeVisible();
+  await expect(page).toHaveTitle(/Previous times/);
   await expect(page.getByTestId('history-used-07:00')).toBeVisible();
 });
 
-test('tapping an older time in History switches the alarm on at that time', async ({ page }) => {
+test('a time picked in Previous times goes on the alarm being edited', async ({ page }) => {
   await seedAppData(page, { history: { used: { '06:45': 3 }, favorites: [] } });
   await openHome(page);
-  await flipToBack(page);
-  await expect(alarmSwitch(page)).toHaveAttribute('aria-checked', 'false');
-  await page.getByTestId('link-history').click();
+  await expect(cardSwitch(page, '07:00 alarm')).toHaveAttribute('aria-checked', 'false');
+  await openAlarm(page, 'alarm-1');
+  await page.getByTestId('editor-history').click();
 
   await page.getByTestId('history-used-06:45').click();
 
-  await expect(page.getByTestId('home-screen')).toBeVisible();
-  await expect(alarmSwitch(page)).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByTestId('alarm-editor')).toBeVisible();
   await expect(alarmTimeInput(page)).toHaveValue('06:45');
-  await flipToFront(page);
-  await expect(page.getByTestId('clock-alarm-at')).toHaveText('Alarm at 06:45');
+  await saveAlarm(page);
+  await expect(cardSwitch(page, '06:45 alarm')).toHaveAttribute('aria-checked', 'true');
+  await waitForSave(page, (data) => data.alarms?.[0]?.time?.minutes === 45);
 });
 
-test('a right click on a time in History offers Remove', async ({ page }) => {
+test('a right click on a time in Previous times offers Remove', async ({ page }) => {
   await seedAppData(page, { history: { used: { '06:45': 3, '08:15': 1 }, favorites: [] } });
   await openHome(page);
-  await flipToBack(page);
-  await page.getByTestId('link-history').click();
+  await openAlarm(page, 'alarm-1');
+  await page.getByTestId('editor-history').click();
 
   await page.getByTestId('history-used-08:15').click({ button: 'right' });
   await page.getByTestId('history-used-08:15-remove').click();
@@ -75,6 +77,38 @@ test('a right click on a time in History offers Remove', async ({ page }) => {
   await expect(page.getByTestId('history-used-06:45')).toBeVisible();
   await waitForSave(page, (data) => data.history?.used?.['08:15'] === undefined);
   await expect(page.getByTestId('history-screen')).toBeVisible();
+});
+
+test("the editor's Alarm type sets that alarm's type, kept on Save", async ({ page }) => {
+  await openHome(page);
+  await openAlarm(page, 'alarm-1');
+  await page.getByTestId('editor-alarm-type').click();
+  await expect(page.getByTestId('alarm-type-screen')).toBeVisible();
+
+  await page.getByTestId('module-normal').click();
+  await page.getByRole('button', { name: 'Go back' }).click();
+  await expect(page.getByTestId('editor-alarm-type')).toContainText('Normal');
+  await saveAlarm(page);
+
+  await expect(page.getByTestId('alarm-card-alarm-1')).toContainText('Normal');
+  await waitForSave(
+    page,
+    (data) => data.alarms?.[0]?.module === 'normal' && data.settings?.defaultModule === 'blubbels',
+  );
+});
+
+test('the default alarm type in Settings is the type new alarms start with', async ({ page }) => {
+  await openHome(page);
+  await chooseMenu(page, 'menu-settings');
+  await page.getByTestId('default-alarm-type').click();
+  await expect(page).toHaveTitle(/Default alarm type/);
+  await page.getByTestId('module-movement').click();
+  await waitForSave(page, (data) => data.settings?.defaultModule === 'movement');
+
+  await page.getByRole('button', { name: 'Go back' }).click();
+  await page.getByRole('button', { name: 'Go back' }).click();
+  await openNewAlarm(page);
+  await expect(page.getByTestId('editor-alarm-type')).toContainText('Movement');
 });
 
 test('the header back button is a full touch target', async ({ page }) => {
@@ -100,7 +134,8 @@ test('About shows the credits and the licence', async ({ page }) => {
   await expect(about).toContainText('based on EvilAlarm');
   await expect(about).toContainText('Christian Pulvermacher');
   await expect(about).toContainText('Olli Savolainen (pilpi)');
-  await expect(about).toContainText('Drawn for this app');
+  await expect(about).toContainText('drawn for this app');
+  await expect(about).not.toContainText('Qt clocks');
   await expect(about).toContainText('GPL-2.0-or-later');
   await expect(about).toContainText('keep their own licences');
   await expect(page.getByTestId('about-gpl')).toBeVisible();

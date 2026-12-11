@@ -1,84 +1,147 @@
 import { expect, test } from '@playwright/test';
 import {
-  alarmSwitch,
   alarmTimeInput,
-  flipToBack,
-  flipToFront,
+  cardSwitch,
   LEGACY_DATA,
+  nextAlarmTitle,
+  openAlarm,
   openHome,
-  toggleAlarm,
+  openNewAlarm,
+  saveAlarm,
+  seedAlarm,
+  seedAppData,
+  toggleCard,
   waitForSave,
 } from './helpers';
 
-test('home shows the clock and turns over to the alarm settings', async ({ page }) => {
+test('a fresh install lists one 07:00 alarm, switched off', async ({ page }) => {
   await openHome(page);
 
-  await expect(page.getByTestId('clock-time')).toHaveText(/^\d\d:\d\d$/);
-  await expect(page.getByTestId('clock-no-alarm')).toHaveText('No alarm');
-
-  await flipToBack(page);
-  await expect(alarmTimeInput(page)).toHaveValue('07:00');
-  await expect(alarmTimeInput(page)).toHaveAttribute('type', 'time');
-  await expect(alarmSwitch(page)).toHaveAttribute('aria-checked', 'false');
-  await expect(page.getByTestId('until-alarm')).toHaveCount(0);
-  await expect(page.getByTestId('link-history')).toBeVisible();
-  await expect(page.getByTestId('link-alarm-type')).toContainText('Bubble game');
-
-  await flipToFront(page);
-  await expect(page.getByTestId('home-card-back')).toHaveCSS('pointer-events', 'none');
+  await expect(page.getByText('Wakeypop', { exact: true })).toBeVisible();
+  await expect(nextAlarmTitle(page)).toHaveText('All alarms are off');
+  const card = page.getByTestId('alarm-card-alarm-1');
+  await expect(card).toContainText('07:00');
+  await expect(card).toContainText('Bubble game');
+  await expect(cardSwitch(page, '07:00 alarm')).toHaveAttribute('aria-checked', 'false');
 });
 
-test('switching the alarm on shows the time left, and it survives a reload', async ({ page }) => {
+test('switching an alarm on counts down to it, and it survives a reload', async ({ page }) => {
   await openHome(page);
-  await flipToBack(page);
 
-  await toggleAlarm(page);
-  await expect(alarmSwitch(page)).toHaveAttribute('aria-checked', 'true');
-  await expect(page.getByTestId('until-alarm')).toContainText('Rings in');
+  await toggleCard(page, '07:00 alarm');
+  await expect(nextAlarmTitle(page)).toContainText('Alarm in');
+  await expect(page.getByTestId('next-alarm-when')).toHaveText(/^(Today|Tomorrow), 07:00$/);
   await waitForSave(page, (data) => data.alarms?.[0]?.enabled === true);
 
   await page.reload();
-  await expect(page.getByTestId('clock-alarm-at')).toHaveText('Alarm at 07:00');
-  await flipToBack(page);
-  await expect(alarmSwitch(page)).toHaveAttribute('aria-checked', 'true');
-  await expect(page.getByTestId('until-alarm')).toContainText('Rings in');
+  await expect(cardSwitch(page, '07:00 alarm')).toHaveAttribute('aria-checked', 'true');
+  await expect(nextAlarmTitle(page)).toContainText('Alarm in');
 });
 
-test('a time typed into the time input is kept across a reload', async ({ page }) => {
+test('the + button adds an alarm with its own time, days and label', async ({ page }) => {
   await openHome(page);
-  await flipToBack(page);
+  await openNewAlarm(page);
+  await expect(page).toHaveTitle(/Add alarm/);
+  await expect(page.getByTestId('repeat-summary')).toHaveText('Once');
+  await expect(page.getByLabel('Delete alarm')).toHaveCount(0);
 
-  await alarmTimeInput(page).fill('08:15');
+  await alarmTimeInput(page).fill('06:15');
+  for (const day of ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']) {
+    await page.getByRole('checkbox', { name: day }).click();
+  }
+  await expect(page.getByRole('checkbox', { name: 'Monday' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await expect(page.getByTestId('repeat-summary')).toHaveText('Weekdays');
+  await page.getByTestId('editor-label').fill('Work');
+  await saveAlarm(page);
+
+  // Sorted by time of day: the new 06:15 comes before the 07:00 alarm, and is on.
+  const times = page.getByTestId(/^alarm-card-[\w-]+-time$/);
+  await expect(times).toHaveText(['06:15', '07:00']);
+  await expect(cardSwitch(page, '06:15 alarm, Work')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByLabel('06:15, Work, Weekdays, Bubble game')).toBeVisible();
+  await waitForSave(page, (data) =>
+    (data.alarms ?? []).some(
+      (alarm) =>
+        alarm.label === 'Work' &&
+        alarm.enabled === true &&
+        alarm.repeatDays?.join() === '1,2,3,4,5' &&
+        alarm.time?.hours === 6,
+    ),
+  );
+});
+
+test('Cancel leaves an alarm as it was, Save keeps the change', async ({ page }) => {
+  await openHome(page);
+
+  await openAlarm(page, 'alarm-1');
+  await expect(page).toHaveTitle(/Edit alarm/);
+  await expect(alarmTimeInput(page)).toHaveValue('07:00');
+  await alarmTimeInput(page).fill('06:30');
+  await page.getByTestId('editor-cancel').click();
+  await expect(page.getByTestId('alarm-card-alarm-1-time')).toHaveText('07:00');
+  await expect(cardSwitch(page, '07:00 alarm')).toHaveAttribute('aria-checked', 'false');
+
+  await openAlarm(page, 'alarm-1');
+  await expect(alarmTimeInput(page)).toHaveValue('07:00');
+  await alarmTimeInput(page).fill('06:30');
+  await saveAlarm(page);
+  await expect(page.getByTestId('alarm-card-alarm-1-time')).toHaveText('06:30');
+  // Saving switches the alarm on, as in the phone's own clock app.
+  await expect(cardSwitch(page, '06:30 alarm')).toHaveAttribute('aria-checked', 'true');
   await waitForSave(
     page,
-    (data) => data.alarms?.[0]?.time?.hours === 8 && data.alarms[0].time.minutes === 15,
+    (data) => data.alarms?.[0]?.time?.minutes === 30 && data.alarms[0].enabled === true,
   );
-
-  await page.reload();
-  await flipToBack(page);
-  await expect(alarmTimeInput(page)).toHaveValue('08:15');
-  await toggleAlarm(page);
-  await flipToFront(page);
-  await expect(page.getByTestId('clock-alarm-at')).toHaveText('Alarm at 08:15');
 });
 
 test('the time input works from the keyboard', async ({ page }) => {
   await openHome(page);
-  await flipToBack(page);
+  await openAlarm(page, 'alarm-1');
 
-  // Tab from the back arrow reaches the time; the arrow keys change the hour.
-  await page.getByRole('button', { name: 'Back to the clock' }).focus();
+  // Tab from the last button of the top bar reaches the time; the arrow keys change the hour.
+  await page.getByLabel('Delete alarm').focus();
   await page.keyboard.press('Tab');
   await expect(alarmTimeInput(page)).toBeFocused();
   await page.keyboard.press('ArrowUp');
   await expect(alarmTimeInput(page)).toHaveValue('08:00');
+  await saveAlarm(page);
   await waitForSave(page, (data) => data.alarms?.[0]?.time?.hours === 8);
+});
+
+test('an alarm is deleted from the editor, or with a long press, after asking', async ({
+  page,
+}) => {
+  await seedAppData(page, {
+    alarms: [seedAlarm('a', 6, 0), seedAlarm('b', 8, 0, { label: 'Late' })],
+  });
+  await openHome(page);
+
+  await openAlarm(page, 'a');
+  await page.getByLabel('Delete alarm').click();
+  await expect(page.getByText('The 06:00 alarm goes for good.')).toBeVisible();
+  await page.getByTestId('delete-alarm-confirm').click();
+  await expect(page.getByTestId('home-screen')).toBeVisible();
+  await expect(page.getByTestId('alarm-card-a')).toHaveCount(0);
+
+  await page.getByTestId('alarm-card-b-open').click({ delay: 800 });
+  await expect(page.getByText('The 08:00 alarm (Late) goes for good.')).toBeVisible();
+  await page.getByTestId('delete-alarm-cancel').click();
+  await expect(page.getByTestId('alarm-card-b')).toBeVisible();
+  await page.getByTestId('alarm-card-b-open').click({ delay: 800 });
+  await page.getByTestId('delete-alarm-confirm').click();
+
+  await expect(page.getByTestId('alarm-card-b')).toHaveCount(0);
+  await expect(nextAlarmTitle(page)).toHaveText('No alarms');
+  await expect(page.getByText('Add one with the + button.')).toBeVisible();
+  await waitForSave(page, (data) => data.alarms?.length === 0);
 });
 
 test('the keep-this-tab-open hint is one slim line and can be put away', async ({ page }) => {
   await openHome(page);
-  await flipToBack(page);
-  await toggleAlarm(page);
+  await toggleCard(page, '07:00 alarm');
 
   const hint = page.getByTestId('blocker-keepOpen');
   await expect(hint).toBeVisible();
@@ -89,41 +152,33 @@ test('the keep-this-tab-open hint is one slim line and can be put away', async (
   await expect(hint).toHaveCount(0);
 });
 
-test('the More options button is a full touch target on the art', async ({ page }) => {
+test('the More options button is a full touch target at the end of the top bar', async ({
+  page,
+}) => {
   await openHome(page);
   const menu = await page.getByTestId('home-menu').boundingBox();
-  const card = await page.getByTestId('home-card').boundingBox();
-  expect(menu?.width).toBeGreaterThanOrEqual(44);
-  expect(menu?.height).toBeGreaterThanOrEqual(44);
-  // Inside the card, and on a wide window inside the letterboxed art (800 x 424 scaled).
-  if (menu === null || card === null) {
+  const viewport = page.viewportSize();
+  if (menu === null || viewport === null) {
     throw new Error('no layout');
   }
-  const scale = Math.min(card.width / 800, card.height / 424);
-  const wide = card.width >= card.height * 1.2;
-  const artTop = wide ? card.y + (card.height - 424 * scale) / 2 : card.y;
-  expect(menu.y).toBeGreaterThanOrEqual(artTop);
-  expect(menu.x + menu.width).toBeLessThanOrEqual(card.x + card.width);
+  expect(menu.width).toBeGreaterThanOrEqual(44);
+  expect(menu.height).toBeGreaterThanOrEqual(44);
+  expect(menu.y).toBeLessThan(64);
+  expect(viewport.width - (menu.x + menu.width)).toBeLessThanOrEqual(8);
 });
 
-test('on the settings page the More options button sits in the top bar', async ({ page }) => {
+test('on a wide window the + button sits beside the cards, not on them', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 1000, 'phones scroll the list clear of it');
+  await seedAppData(page, {
+    alarms: [5, 6, 7, 8, 9, 10].map((hours) => seedAlarm(`h${hours}`, hours, 0)),
+  });
   await openHome(page);
-  await flipToBack(page);
-  const centreY = async (testID: string) => {
-    const box = await page.getByTestId(testID).boundingBox();
-    return box === null ? Number.NaN : box.y + box.height / 2;
-  };
-  // Level with the back arrow once the card has finished turning.
-  await expect
-    .poll(async () => Math.abs((await centreY('home-menu')) - (await centreY('alarm-setup-close'))))
-    .toBeLessThanOrEqual(2);
-  const menu = await page.getByTestId('home-menu').boundingBox();
-  const card = await page.getByTestId('home-card').boundingBox();
-  if (menu === null || card === null) {
+  const fab = await page.getByRole('button', { name: 'Add alarm' }).boundingBox();
+  const card = await page.getByTestId('alarm-card-h5').boundingBox();
+  if (fab === null || card === null) {
     throw new Error('no layout');
   }
-  // At the right end of the bar.
-  expect(card.x + card.width - (menu.x + menu.width)).toBeLessThanOrEqual(8);
+  expect(fab.x).toBeGreaterThanOrEqual(card.x + card.width);
 });
 
 for (const legacy of LEGACY_DATA) {
@@ -143,18 +198,18 @@ for (const legacy of LEGACY_DATA) {
       { key: legacy.key, value: JSON.stringify(saved) },
     );
     await openHome(page);
-    await flipToBack(page);
 
-    await expect(alarmTimeInput(page)).toHaveValue('06:45');
+    await expect(page.getByTestId('alarm-card-alarm-1-time')).toHaveText('06:45');
     const left = await page.evaluate((key) => window.localStorage.getItem(key), legacy.key);
     expect(left).toBeNull();
 
     await page.reload();
-    await flipToBack(page);
-    await expect(alarmTimeInput(page)).toHaveValue('06:45');
+    await expect(page.getByTestId('alarm-card-alarm-1-time')).toHaveText('06:45');
 
     // The one alarm of the old data is now the only alarm of the list.
+    await openAlarm(page, 'alarm-1');
     await alarmTimeInput(page).fill('06:50');
+    await saveAlarm(page);
     await waitForSave(
       page,
       (data) => data.alarms?.length === 1 && data.alarms[0]?.time?.minutes === 50,

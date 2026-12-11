@@ -22,34 +22,44 @@ export async function openHome(page: Page): Promise<void> {
   await expect(page.getByTestId('home-screen')).toBeVisible();
 }
 
-/** Turns the Wakedo card over to the alarm settings page with the bell corner. */
-export async function flipToBack(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Alarm settings' }).click();
-  await expect(page.getByRole('button', { name: 'Back to the clock' })).toBeVisible();
-  await expect(page.getByTestId('home-card-back')).toHaveCSS('pointer-events', 'auto');
+/** The on and off switch of an alarm card, by its name: "07:00 alarm", "07:30 alarm, Work". */
+export function cardSwitch(page: Page, name: string): Locator {
+  return page.getByRole('switch', { name, exact: true });
 }
 
-/** Turns the card back to the clock with the back arrow in the settings page's top bar. */
-export async function flipToFront(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Back to the clock' }).click();
-  await expect(page.getByTestId('home-card-front')).toHaveCSS('pointer-events', 'auto');
+/** Taps an alarm card's switch, which toggles it. */
+export async function toggleCard(page: Page, name: string): Promise<void> {
+  const before = await cardSwitch(page, name).getAttribute('aria-checked');
+  await cardSwitch(page, name).click();
+  await expect(cardSwitch(page, name)).not.toHaveAttribute('aria-checked', before ?? '');
 }
 
-/** The alarm switch row on the settings page. */
-export function alarmSwitch(page: Page): Locator {
-  return page.getByRole('switch', { name: 'Alarm' });
+/** The big header above the list: "Alarm in 7 hours 12 minutes" or "All alarms are off". */
+export function nextAlarmTitle(page: Page): Locator {
+  return page.getByTestId('next-alarm-title');
 }
 
-/** The big alarm time: on the web, the browser's own time input. */
+/** Opens an alarm of the list in the editor by its id. */
+export async function openAlarm(page: Page, id: string): Promise<void> {
+  await page.getByTestId(`alarm-card-${id}-open`).click();
+  await expect(page.getByTestId('alarm-editor')).toBeVisible();
+}
+
+/** Opens the editor on a new alarm with the + button. */
+export async function openNewAlarm(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Add alarm' }).click();
+  await expect(page.getByTestId('alarm-editor')).toBeVisible();
+}
+
+/** The big alarm time in the editor: on the web, the browser's own time input. */
 export function alarmTimeInput(page: Page): Locator {
   return page.getByTestId('alarm-time');
 }
 
-/** Taps the alarm switch row, which toggles it. */
-export async function toggleAlarm(page: Page): Promise<void> {
-  const before = await alarmSwitch(page).getAttribute('aria-checked');
-  await alarmSwitch(page).click();
-  await expect(alarmSwitch(page)).not.toHaveAttribute('aria-checked', before ?? '');
+/** Saves the alarm in the editor and waits for Home. */
+export async function saveAlarm(page: Page): Promise<void> {
+  await page.getByTestId('editor-save').click();
+  await expect(page.getByTestId('home-screen')).toBeVisible();
 }
 
 /** Opens the overflow menu on Home and picks an item by its test ID. */
@@ -76,9 +86,33 @@ export async function seedAppData(page: Page, data: Record<string, unknown>): Pr
   );
 }
 
+/** The parts of a saved alarm the tests look at. */
+export interface SavedAlarm {
+  id?: string;
+  enabled?: boolean;
+  time?: { hours: number; minutes: number };
+  repeatDays?: number[];
+  module?: string;
+  label?: string;
+}
+
+/** An alarm to seed: on, once, Bubble game, no label, unless `fields` say otherwise. */
+export function seedAlarm(id: string, hours: number, minutes: number, fields: SavedAlarm = {}) {
+  return {
+    id,
+    time: { hours, minutes },
+    enabled: true,
+    repeatDays: [],
+    module: 'blubbels',
+    label: '',
+    triggerAt: null,
+    ...fields,
+  };
+}
+
 /** The parts of the saved AppData the tests look at. */
 export interface SavedData {
-  alarms?: { id?: string; enabled?: boolean; time?: { hours: number; minutes: number } }[];
+  alarms?: SavedAlarm[];
   settings?: Record<string, unknown>;
   history?: { used?: Record<string, number>; favorites?: string[] };
 }
