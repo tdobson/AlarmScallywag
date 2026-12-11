@@ -5,6 +5,7 @@
  */
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { useCalendars } from 'expo-localization';
+import { APP_NAME } from '@/constants/brand';
 import { alarmWith } from '@/core/alarm/test-utils';
 import { useAlarmSession } from '@/state/AlarmSessionProvider';
 import { useAppState } from '@/state/AppStateProvider';
@@ -67,7 +68,7 @@ describe('HomeScreen', () => {
 
   it('has a top bar with the app name', () => {
     setup();
-    expect(screen.getByText('Wakeypop')).toBeOnTheScreen();
+    expect(screen.getByText(APP_NAME)).toBeOnTheScreen();
   });
 
   it('counts down to the soonest alarm in the header, and says when it rings', () => {

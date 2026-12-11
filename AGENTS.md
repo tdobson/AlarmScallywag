@@ -108,7 +108,10 @@ touches all of these:
 2. `app.json`: `name`, `slug`, `scheme` (the same as `APP_SCHEME`), `ios.bundleIdentifier`,
    `android.package`, and `web.name`, `web.shortName` and `web.description`. A new slug needs a new
    EAS project (`extra.eas.projectId`, which the maintainer sets up). Once the app is in a store,
-   keep `android.package`: a store listing cannot change it.
+   keep `android.package`: a store listing cannot change it. A new `android.package` is a
+   separate app on the phone, with empty storage, so the storage migration of step 1 only helps
+   the web (and renames that keep the package). The old app stays installed under its old name
+   and its armed alarms keep ringing: switch its alarms off and uninstall it from the test phone.
 3. `package.json`: `name` and `description`, and the two `name` fields at the top of
    `package-lock.json`. The APK name from `scripts/android-compile.sh` follows `name`.
 4. The native module, with `git mv`: the folder `modules/<name>-native/` (imported by
@@ -117,19 +120,26 @@ touches all of these:
    `android/build.gradle`, `NAME_PREFIX` and `TAG` in `AlarmContract.kt`), the classes
    `<Name>NativeModule` and `<Name>Package`, the module name in `Name(...)`, in
    `expo-module.config.json` and in `src/<Name>NativeModule.ts`, and the type names in
-   `src/<Name>Native.types.ts` and `index.ts`. The notification texts use the app's label, so
-   they need nothing.
+   `src/<Name>Native.types.ts` and `index.ts`, and the folder named at the top of
+   `src/types/platform.types.ts`. The notification texts use the app's label, and
+   `scripts/gen-alarm-sound.mjs` finds the module folder itself, so they need nothing.
 5. `public/index.html`: the noscript text.
 6. The icon, if it changes too: the SVG sources in `assets/icon/`, then `npm run gen:icons`.
 7. The docs: `README.md`, this file and `CREDITS.md` (and the About screen's
    `src/screens/about/credits.ts`, which says the same).
 8. The e2e tests: `DATA_KEY` and `LEGACY_DATA` in `e2e/helpers.ts`, and the titles and name in
    `e2e/screens.spec.ts` and `e2e/home.spec.ts`.
-9. The GitHub repo and the `github` remote.
+9. The GitHub repo and the `github` remote (`git remote set-url github <new url>`). Until the
+   repo has the new name, `REPO_URL` and the About screen's source links give a 404.
 
 Then grep for the old name, case-insensitive and also run together or with hyphens, outside
 `node_modules`, `dist`, `legacy` and `prototypes`. Only the legacy prefix list, the old sound ids
 and their tests should still have it.
+
+Still open from the rename to Wakeypop, for the maintainer: step 9 (rename the GitHub repo and
+set the `github` remote), a new EAS project for the new slug before the next EAS build (step 2),
+and on the test phone, switching off the old app's alarms and uninstalling it (step 2). Delete
+this paragraph once they are done.
 
 ## Faithful port notes
 
@@ -163,33 +173,38 @@ These are deliberate, so do not "fix" them back:
   clock or the wheels back. The list (`HomeScreen`, `components/alarm-list`) has a top bar with
   the app's name and the menu, a header with the time left until the soonest alarm ("Alarm in
   ..."), one card per alarm in order of time of day (day letters, or Today, Tomorrow or a date for
-  a one-shot alarm; type, label and switch; tap to edit, long press to delete after asking), and
-  the add button (a round "+") for a new alarm.
+  a one-shot alarm; type, label and switch; tap to edit, long press (or a right click on the web)
+  to delete after asking), and the add button (a round "+") for a new alarm.
 - The alarm editor (`AlarmEditorScreen`, `components/alarm-editor`) follows Samsung's: the time in
   large type that opens the system time picker (Android's clock dialog through
   `DateTimePickerAndroid`, the browser's own `<input type="time">` on the web), seven day
-  toggles in the locale's order (expo-localization's `firstWeekday`), a label, and rows for Alarm
-  type and Previous times; Cancel and Save at the foot, delete in the top bar. Save switches the
-  alarm on; Cancel, the back arrow and Android's back button leave without saving, without asking.
-  The editor keeps its unsaved draft in `AlarmDraftProvider`, which the Alarm type and Previous
-  times screens edit while it is open; opened without an editor (Settings, a deep link), Alarm type
-  sets `settings.defaultModule` and a pick in Previous times adds a new alarm. Times follow the
-  phone's 12 or 24 hour setting.
+  toggles in the locale's order (expo-localization's `firstWeekday`; on the web, where
+  expo-localization cannot tell, `components/alarm-time/browser-locale.ts` asks Intl), a label,
+  and rows for Alarm type and Previous times; Cancel and Save at the foot, delete in the top bar.
+  Save switches the alarm on; Cancel, the back arrow and Android's back button leave without
+  saving, without asking. The editor keeps its unsaved draft in `AlarmDraftProvider`, which the
+  Alarm type and Previous times screens edit while it is open; opened without an editor (Settings,
+  a deep link), Alarm type sets `settings.defaultModule` and a pick in Previous times adds a new
+  alarm. Times follow the phone's 12 or 24 hour setting (the browser's locale on the web, through
+  the same file).
 - Settings, Alarm type, Previous times and About are standard Material 3 screens built from React
   Native Paper, by the maintainer's choice, to match the list and the editor. They are NOT the
-  original's Qt tabs with spin boxes. Each is a list of sections (`List.Section` with a
-  subheader) of rows from `components/ui`: a number is a row showing its value ("10 minutes")
-  that opens `NumberDialog` (the setting's help, a number field between minus and plus, the
-  range under it, OK only for a whole number in the range); on or off is a `Switch` on its row
-  (`SwitchListItem`); a choice of a few is radio rows (`RadioListItem`), inline for the alarm
-  types and in a dialog for the sound. The numbers, their units and help are in
-  `src/screens/number-settings.ts`. Alarm type says its settings apply to every alarm. Previous
-  times lists Favourites and Frequently used as rows with a star (favourite or not) and a menu
-  with Remove (also a long press, and a right click on the web); a pick without an editor open
-  switches on the one-shot alarm already set for that time (`oneShotAtTime`) or adds one, so it
-  rings the next time the clock shows it (a repeating alarm at that time does not count). Turning off the
-  last game shows a snackbar instead. Rows are at least 48 dp high and are the switch or radio
-  for screen readers. Do not bring the steppers or the time buttons back.
+  original's Qt tabs with spin boxes. Every screen of the stack has the same Paper top bar as
+  Home (`navigation/StackHeader.tsx`), not React Navigation's own header. Each is a list of
+  sections (`List.Section` with a subheader) of rows from `components/ui`: a number is a row
+  showing its value ("10 minutes") that opens `NumberDialog` (the setting's help, a number field
+  between minus and plus, the range under it, OK only for a whole number in the range); on or
+  off is a `Switch` on its row (`SwitchListItem`); a choice of a few is radio rows
+  (`RadioListItem`), inline for the alarm types and in a dialog for the sound. On the web, Escape
+  closes the dialogs (`useEscapeOnWeb`) and a number dialog opens with the focus in its field.
+  The numbers, their units and help are in `src/screens/number-settings.ts`. Alarm type says its
+  settings apply to every alarm. Previous times lists Favourites and Frequently used as rows with
+  a star (favourite or not) and a menu with Remove (also a long press, and a right click on the
+  web); a pick without an editor open switches on the one-shot alarm already set for that time
+  (`oneShotAtTime`) or adds one, so it rings the next time the clock shows it (a repeating alarm
+  at that time does not count). Turning off the last game shows a snackbar instead. Rows are at
+  least 48 dp high and are the switch or radio for screen readers. Do not bring the steppers or
+  the time buttons back.
 - Known differences: the default alarm type is Blubbels (the original defaulted to Normal).
   Normal also gives up after the timeout. Popped bubbles get a short pop effect (new). Bubbles
   that fall through two gaps in one move animate the full distance (the original snapped part of
@@ -210,9 +225,12 @@ These are deliberate, so do not "fix" them back:
   `setAlarmClock`, then the next when one fires, and again after a reboot; the web polls the list.
   The snooze has a slot of its own (`scheduleSnooze`). Each ring says which alarm rang
   (`alarmId`), and the session keeps it with that alarm's type, so a restored session keeps both.
-  A ring of another alarm during a session ends that session (its one-shot switches off) and
-  starts a new one. Alarms due at the same minute ring once, as the first of the list, and every
-  one-shot among them switches off when that ring is over.
+  A ring of another alarm during a session, or a later ring of the same one (a repeating alarm a
+  day on), ends that session (its one-shot switches off and its snooze goes) and starts a new
+  one, also when that ring came while the app was not running. Alarms due at the same minute ring
+  once, as the first of the list, and every one-shot among them switches off when that ring is
+  over. The ring screen and the Android notification show the label of the alarm that rings
+  (`ScheduledRing.label`).
 - Blubbels screen: the score is a bar above the board ("Score: N" with Best or Need), not the
   on-board badge (BlubbelsBoard still draws that with `showScore`). A touch on the points badge
   confirms the selection even where the badge covers another bubble; mouse clicks stay strict.

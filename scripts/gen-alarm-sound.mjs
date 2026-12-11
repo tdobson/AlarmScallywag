@@ -9,12 +9,13 @@
  *
  * Output: 16-bit mono PCM WAV at 22050 Hz, written to
  *   assets/sounds/classic-alarm.wav  (web, WebAudio)
- *   modules/wakeypop-native/android/src/main/res/raw/classic_alarm.wav
+ *   modules/<name>-native/android/src/main/res/raw/classic_alarm.wav  (the one native module,
+ *   found by its folder name, so a rename of the app needs no change here)
  *     (Android, MediaPlayer)
  *
  * Deterministic: the same bytes every run. No dependencies. Run with `npm run gen:sound`.
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -34,10 +35,8 @@ const HARMONICS = [1, 3, 5];
 /** Peak level as a fraction of full scale (about -1.4 dBFS). */
 const PEAK = 0.85;
 
-const OUTPUTS = [
-  'assets/sounds/classic-alarm.wav',
-  'modules/wakeypop-native/android/src/main/res/raw/classic_alarm.wav',
-];
+const WEB_OUTPUT = 'assets/sounds/classic-alarm.wav';
+const NATIVE_SOUND = 'android/src/main/res/raw/classic_alarm.wav';
 
 const msToSamples = (ms) => Math.round((ms / 1000) * SAMPLE_RATE);
 
@@ -103,7 +102,17 @@ function wavFile(pcm) {
   return Buffer.concat([header, pcm]);
 }
 
+/** The native module's folder (modules/<name>-native). Exactly one is expected. */
+function nativeModuleDir(root) {
+  const found = readdirSync(join(root, 'modules')).filter((name) => name.endsWith('-native'));
+  if (found.length !== 1) {
+    throw new Error(`expected one modules/*-native folder, found ${found.length}`);
+  }
+  return join('modules', found[0]);
+}
+
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const OUTPUTS = [WEB_OUTPUT, join(nativeModuleDir(root), NATIVE_SOUND)];
 const wav = wavFile(toPcm16(renderLoop()));
 for (const output of OUTPUTS) {
   const path = join(root, output);
