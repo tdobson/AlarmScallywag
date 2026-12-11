@@ -17,22 +17,22 @@ plugging in the charger can stop it).
 
 ## Map of the repo
 
-| Path                                                               | What it is                                                                                                                                                                         |
-| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `legacy/maemo/`                                                    | The original Qt/QML app, untouched. `src/modules/blubbels.cpp` is the game.                                                                                                        |
-| `src/types/`                                                       | Shared types. `*.types.ts`. The contracts between core, services and UI.                                                                                                           |
-| `src/constants/`                                                   | Game constants, default settings and ranges, theme, and the app's name (`brand.ts`).                                                                                               |
-| `src/core/`                                                        | Pure TypeScript, no React or platform imports: the Blubbels and Plop engines, the alarm session state machine, time maths, history, settings, storage keys. Unit tested.           |
-| `src/services/`                                                    | Platform adapters behind `src/types/platform.types.ts`: alarm scheduling and ringing (`.android.ts` uses the native module, `.web.ts` uses browser APIs), storage, motion, power.  |
-| `src/state/`                                                       | App state provider: persisted data, alarm orchestration.                                                                                                                           |
-| `src/hooks/`, `src/components/`, `src/screens/`, `src/navigation/` | UI. `components/alarm-list` the home list, `components/alarm-editor` and `components/alarm-time` the alarm editor, `components/blubbels` and `components/plop` the games.          |
-| `modules/wakeypop-native/`                                         | Local Expo module (Kotlin): exact alarms (`AlarmManager.setAlarmClock`), the foreground ringing service, the full-screen alarm notification, re-arming after reboot. Android only. |
-| `assets/`                                                          | The app icon PNGs (rendered from the SVG sources in `assets/icon/`) and the alarm sound.                                                                                           |
-| `e2e/`                                                             | Playwright smoke tests against the web export.                                                                                                                                     |
-| `scripts/low`                                                      | Runs a command at the lowest CPU and IO priority.                                                                                                                                  |
-| `scripts/android-compile.sh`                                       | Compiles the Android app, locally or on a build host (see Machine rules).                                                                                                          |
-| `scripts/render-icons.mjs`                                         | Renders `assets/icon/*.svg` to the icon PNGs (`npm run gen:icons`).                                                                                                                |
-| `CREDITS.md`                                                       | Who made EvilAlarm and its artwork, with licences. Keep it in step with the About screen (`src/screens/about/credits.ts`).                                                         |
+| Path                                                               | What it is                                                                                                                                                                                                                                            |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `legacy/maemo/`                                                    | The original Qt/QML app, untouched. `src/modules/blubbels.cpp` is the game.                                                                                                                                                                           |
+| `src/types/`                                                       | Shared types. `*.types.ts`. The contracts between core, services and UI.                                                                                                                                                                              |
+| `src/constants/`                                                   | Game constants, default settings and ranges, theme, and the app's name (`brand.ts`).                                                                                                                                                                  |
+| `src/core/`                                                        | Pure TypeScript, no React or platform imports: the Blubbels and Plop engines, the alarm session state machine, time maths, history, settings, storage keys. Unit tested.                                                                              |
+| `src/services/`                                                    | Platform adapters behind `src/types/platform.types.ts`: alarm scheduling and ringing (`.android.ts` uses the native module, `.web.ts` uses browser APIs), storage, motion, power.                                                                     |
+| `src/state/`                                                       | App state provider: persisted data, alarm orchestration.                                                                                                                                                                                              |
+| `src/hooks/`, `src/components/`, `src/screens/`, `src/navigation/` | UI. `components/alarm-list` the home list, `components/alarm-editor` and `components/alarm-time` the alarm editor, `components/ui` the Material list rows and dialogs of the settings screens, `components/blubbels` and `components/plop` the games. |
+| `modules/wakeypop-native/`                                         | Local Expo module (Kotlin): exact alarms (`AlarmManager.setAlarmClock`), the foreground ringing service, the full-screen alarm notification, re-arming after reboot. Android only.                                                                    |
+| `assets/`                                                          | The app icon PNGs (rendered from the SVG sources in `assets/icon/`) and the alarm sound.                                                                                                                                                              |
+| `e2e/`                                                             | Playwright smoke tests against the web export.                                                                                                                                                                                                        |
+| `scripts/low`                                                      | Runs a command at the lowest CPU and IO priority.                                                                                                                                                                                                     |
+| `scripts/android-compile.sh`                                       | Compiles the Android app, locally or on a build host (see Machine rules).                                                                                                                                                                             |
+| `scripts/render-icons.mjs`                                         | Renders `assets/icon/*.svg` to the icon PNGs (`npm run gen:icons`).                                                                                                                                                                                   |
+| `CREDITS.md`                                                       | Who made EvilAlarm and its artwork, with licences. Keep it in step with the About screen (`src/screens/about/credits.ts`).                                                                                                                            |
 
 ## Commands
 
@@ -175,6 +175,20 @@ These are deliberate, so do not "fix" them back:
   times screens edit while it is open; opened without an editor (Settings, a deep link), Alarm type
   sets `settings.defaultModule` and a pick in Previous times adds a new alarm. Times follow the
   phone's 12 or 24 hour setting.
+- Settings, Alarm type, Previous times and About are standard Material 3 screens built from React
+  Native Paper, by the maintainer's choice, to match the list and the editor. They are NOT the
+  original's Qt tabs with spin boxes. Each is a list of sections (`List.Section` with a
+  subheader) of rows from `components/ui`: a number is a row showing its value ("10 minutes")
+  that opens `NumberDialog` (the setting's help, a number field between minus and plus, the
+  range under it, OK only for a whole number in the range); on or off is a `Switch` on its row
+  (`SwitchListItem`); a choice of a few is radio rows (`RadioListItem`), inline for the alarm
+  types and in a dialog for the sound. The numbers, their units and help are in
+  `src/screens/number-settings.ts`. Alarm type says its settings apply to every alarm. Previous
+  times lists Favourites and Frequently used as rows with a star (favourite or not) and a menu
+  with Remove (also a long press, and a right click on the web); a pick without an editor open
+  switches on the alarm already set for that time (`alarmAtTime`) or adds one. Turning off the
+  last game shows a snackbar instead. Rows are at least 48 dp high and are the switch or radio
+  for screen readers. Do not bring the steppers or the time buttons back.
 - Known differences: the default alarm type is Blubbels (the original defaulted to Normal).
   Normal also gives up after the timeout. Popped bubbles get a short pop effect (new). Bubbles
   that fall through two gaps in one move animate the full distance (the original snapped part of
