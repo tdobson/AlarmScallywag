@@ -164,9 +164,31 @@ These are deliberate, so do not "fix" them back:
   `DateTimePickerAndroid`, the browser's own `<input type="time">` on the web), a switch row with
   the time left, and list rows for Previous alarms and the alarm type. Times follow the phone's
   12 or 24 hour setting (expo-localization). Do not bring the wheels back.
-- Known differences: the default alarm type is Blubbels (the original defaulted to Normal). The
-  alarm is one-shot as before, but Normal also gives up after the timeout. Popped bubbles get a short pop effect (new). Bubbles that fall through two gaps in one
-  move animate the full distance (the original snapped part of the way).
+- Known differences: the default alarm type is Blubbels (the original defaulted to Normal).
+  Normal also gives up after the timeout. Popped bubbles get a short pop effect (new). Bubbles
+  that fall through two gaps in one move animate the full distance (the original snapped part of
+  the way).
+- Several alarms (new). The original had one: a single `wake_at` time in QSettings and a
+  background daemon that slept until it, rang once and was gone. Here `AppData.alarms` is a list
+  (data version 2; the single `alarm` and `settings.module` of version 1 are migrated in
+  `src/core/alarm/settings.ts`). Each alarm has an id, a time, on or off, repeat days
+  (`repeatDays`, 0 is Sunday, empty means once), its own type (`module`) and an optional label.
+  A one-shot alarm switches off when its ring is over (and, as a safety net, when it turns up more
+  than 15 minutes in the past and is not the one ringing); a repeating alarm stays on. The
+  settings of each type (target score, thresholds, timeout, snoozes) stay shared by all alarms;
+  `settings.defaultModule` is the type for new alarms and for Test alarm. The history counts
+  follow mainwindow.cpp per alarm (switching one on counts its time, off uncounts it).
+- Scheduling: `buildSchedule` (`src/core/alarm/schedule.ts`) lists every ring of the next 8 days
+  and the platform gets the whole list (`scheduleAlarms`), again on every change, launch and
+  return to the foreground. Android stores it and arms only the earliest entry with
+  `setAlarmClock`, then the next when one fires, and again after a reboot; the web polls the list.
+  The snooze has a slot of its own (`scheduleSnooze`). Each ring says which alarm rang
+  (`alarmId`), and the session keeps it with that alarm's type, so a restored session keeps both.
+  A ring of another alarm during a session ends that session (its one-shot switches off) and
+  starts a new one. Alarms due at the same minute ring once, as the first of the list, and every
+  one-shot among them switches off when that ring is over.
+- Until the alarm list screen exists, the Home card, Previous alarms and the alarm type page show
+  and edit the first alarm only (`src/screens/use-first-alarm.ts`).
 - Blubbels screen: the score is a bar above the board ("Score: N" with Best or Need), not the
   on-board badge (BlubbelsBoard still draws that with `showScore`). A touch on the points badge
   confirms the selection even where the badge covers another bubble; mouse clicks stay strict.
@@ -181,7 +203,8 @@ These are deliberate, so do not "fix" them back:
   move. Faint rings mark column tops of the waiting colour.
 - The game alarm stores its game in the session (`game`), picked by `pickGame` from the enabled
   games (`settings.games`, never empty) and seeded by the ring's start time, so a restored session
-  keeps its game. Sessions saved before Plop read as Blubbels.
+  keeps its game. Sessions saved before Plop read as Blubbels, and sessions saved before there
+  were several alarms have no `alarmId` (null).
 - Leaving the app while it rings (Home, the power button) counts as inactivity at once: a paused
   or quietened ring comes straight back at full volume, because Android stops the JS tick and the
   sensors in the background (the original's timer kept running).

@@ -28,6 +28,10 @@ types and the clock come from there. More on that under [History](#history).
   moving and the volume climbs again. Optionally, plugging in the charger switches it off.
 - **Normal**. A Stop button, for people who trust themselves.
 
+You can have several alarms. Each one rings once, or on the days of the week you pick, and has
+its own type, so the weekday alarm can be a game and the Sunday one a plain Stop button. The
+original had a single alarm that rang once.
+
 You can snooze, but only as often as you allow yourself in the settings (once, out of the box).
 If nobody reacts at all, the alarm gives up after five minutes, as the original did.
 
