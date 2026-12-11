@@ -45,15 +45,40 @@ export async function readMigrated(name: string): Promise<string | null> {
   return found?.value ?? null;
 }
 
-/** Load the app data, falling back to defaults when nothing (or garbage) is stored. */
-export async function loadAppData(): Promise<AppData> {
+/** The app data as loaded, and whether storage could not be read at all. */
+export interface LoadedAppData {
+  data: AppData;
+  /**
+   * Storage failed (not a missing or damaged blob): `data` is the defaults, while the saved data
+   * may still be there. The platform's schedule should then be left as it is.
+   */
+  readFailed: boolean;
+}
+
+function parseAppData(raw: string | null): AppData {
   try {
-    const raw = await readMigrated(DATA_NAME);
     return sanitizeAppData(raw ? JSON.parse(raw) : null);
   } catch (error) {
-    console.warn(`${APP_NAME}: could not read saved data, using defaults`, error);
+    console.warn(`${APP_NAME}: saved data is damaged, using defaults`, error);
     return sanitizeAppData(null);
   }
+}
+
+/** Load the app data, falling back to defaults when nothing (or garbage) is stored. */
+export async function readAppData(): Promise<LoadedAppData> {
+  let raw: string | null;
+  try {
+    raw = await readMigrated(DATA_NAME);
+  } catch (error) {
+    console.warn(`${APP_NAME}: could not read saved data, using defaults`, error);
+    return { data: sanitizeAppData(null), readFailed: true };
+  }
+  return { data: parseAppData(raw), readFailed: false };
+}
+
+/** The app data alone (see readAppData). */
+export async function loadAppData(): Promise<AppData> {
+  return (await readAppData()).data;
 }
 
 export async function saveAppData(data: AppData): Promise<void> {

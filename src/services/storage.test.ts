@@ -12,6 +12,7 @@ import {
   DATA_NAME,
   loadAppData,
   loadSession,
+  readAppData,
   SESSION_KEY,
   SESSION_NAME,
   sanitizeSession,
@@ -41,7 +42,15 @@ describe('app data', () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     await AsyncStorage.setItem(DATA_KEY, '{not json');
 
-    expect(await loadAppData()).toEqual(defaultAppData());
+    expect(await readAppData()).toEqual({ data: defaultAppData(), readFailed: false });
+    warn.mockRestore();
+  });
+
+  it('says so when storage cannot be read, and gives the defaults', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    jest.spyOn(AsyncStorage, 'multiGet').mockRejectedValueOnce(new Error('locked'));
+
+    expect(await readAppData()).toEqual({ data: defaultAppData(), readFailed: true });
     warn.mockRestore();
   });
 });

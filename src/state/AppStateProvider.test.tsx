@@ -172,6 +172,25 @@ describe('AppStateProvider', () => {
     await waitFor(() => expect(platform.scheduleAlarms).toHaveBeenCalledWith([RING_AT_SEVEN]));
   });
 
+  it('leaves the platform alone while the saved data cannot be read', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    jest.spyOn(AsyncStorage, 'multiGet').mockRejectedValueOnce(new Error('locked'));
+    const platform = fakePlatform();
+    await renderProvider(platform);
+    await waitFor(() => expect(state().capabilities).not.toBeNull());
+    await goTo('active');
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+
+    expect(platform.configure).not.toHaveBeenCalled();
+    expect(platform.scheduleAlarms).not.toHaveBeenCalled();
+
+    act(() => state().actions.setAlarmEnabled(FIRST_ALARM_ID, true));
+    await waitFor(() => expect(platform.scheduleAlarms).toHaveBeenCalledTimes(1));
+    warn.mockRestore();
+  });
+
   it('switches off a one-shot alarm found well in the past on return', async () => {
     await saveAppData(appDataWith(ON_AT_SEVEN));
     const platform = fakePlatform();
