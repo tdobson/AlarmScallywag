@@ -17,7 +17,6 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useLatest } from '@/components/wakedo/useLatest';
 import { APP_NAME } from '@/constants/brand';
 import { pickGame } from '@/core/alarm/games';
 import { giveUpAfterMs, startSession } from '@/core/alarm/session';
@@ -26,6 +25,7 @@ import { useAlarmRingEvents } from '@/hooks/useAlarmRingEvents';
 import { type AlarmMotion, useAlarmSensors } from '@/hooks/useAlarmSensors';
 import { applyEvent, stampEvent, useAlarmSessionStore } from '@/hooks/useAlarmSessionStore';
 import { useAlarmTicker } from '@/hooks/useAlarmTicker';
+import { useLatest } from '@/hooks/useLatest';
 import { getMotionSource } from '@/services/motion';
 import { getPowerSource } from '@/services/power';
 import type { MotionSource, PowerSource } from '@/types/platform.types';

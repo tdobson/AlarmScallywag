@@ -1,5 +1,5 @@
 /**
- * @fileoverview One time in "Previous alarms": a tap picks it, a long press opens a menu with
+ * @fileoverview One time in Previous times: a tap picks it, a long press opens a menu with
  * Remove (AlarmHistoryItem in the original). In a browser a right click (or the context menu key)
  * opens the same menu, since a long press with a mouse is not something people think to try.
  */

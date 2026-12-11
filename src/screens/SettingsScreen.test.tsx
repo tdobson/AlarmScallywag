@@ -1,7 +1,9 @@
 /**
- * @fileoverview Settings: snooze, sound, volume, vibration, clearing the history and permissions.
+ * @fileoverview Settings: the default alarm type, snooze, sound, volume, vibration, clearing the
+ * history and permissions.
  */
 import { fireEvent, screen } from '@testing-library/react-native';
+import { DEFAULT_SETTINGS } from '@/constants/defaults';
 import { useAppState } from '@/state/AppStateProvider';
 import SettingsScreen from './SettingsScreen';
 import { ALL_GRANTED, type FakeAppStateOptions, fakeAppState, renderScreen } from './test-utils';
@@ -16,6 +18,13 @@ function setup(options: FakeAppStateOptions = {}) {
 }
 
 describe('SettingsScreen', () => {
+  it('shows the default alarm type and opens Alarm type to change it', () => {
+    setup({ data: { settings: { ...DEFAULT_SETTINGS, defaultModule: 'movement' } } });
+    expect(screen.getByText(/^Movement\. New alarms start with it/)).toBeOnTheScreen();
+    fireEvent.press(screen.getByTestId('default-alarm-type'));
+    expect(screen.getByText('AlarmType placeholder')).toBeOnTheScreen();
+  });
+
   it('changes the snooze time and the number of snoozes', () => {
     const state = setup();
     fireEvent.press(screen.getByTestId('snooze-time-plus'));

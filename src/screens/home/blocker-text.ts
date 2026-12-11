@@ -1,5 +1,5 @@
 /**
- * @fileoverview The one-line wording of each problem in the strip above the Home card. The full
+ * @fileoverview The one-line wording of each problem in the strip above the alarm list. The full
  * sentence (AlarmBlocker.message) is what a screen reader says; this is what fits on a phone.
  */
 import { APP_NAME } from '@/constants/brand';

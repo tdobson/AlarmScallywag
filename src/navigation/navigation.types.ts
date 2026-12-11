@@ -6,6 +6,8 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 export type RootStackParamList = {
   Home: undefined;
+  /** An alarm of the list (its id), or a new alarm when there is none. */
+  AlarmEditor: { alarmId?: string } | undefined;
   AlarmType: undefined;
   Settings: undefined;
   History: undefined;

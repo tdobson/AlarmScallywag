@@ -1,5 +1,6 @@
 /**
- * @fileoverview Settings, after the original's Basic and Advanced tabs (legacy/maemo/src/settings.cpp):
+ * @fileoverview Settings, after the original's Basic and Advanced tabs
+ * (legacy/maemo/src/settings.cpp): the default alarm type (new, as each alarm has its own type),
  * snooze, sound, volume and vibration, clearing the alarm history, and the permissions the
  * platform needs for alarms to ring.
  *
@@ -8,8 +9,10 @@
  */
 import { useState } from 'react';
 import { Button, Divider, List } from 'react-native-paper';
+import { alarmTypeName } from '@/components/alarm-list';
 import { ScreenScroll, SettingRow, StepperRow, SwitchRow } from '@/components/ui';
 import { SETTING_RANGES } from '@/constants/defaults';
+import { useRootNavigation } from '@/navigation/use-root-navigation';
 import { useAppState } from '@/state/AppStateProvider';
 import { permissionRows } from './permissions';
 import { ClearHistoryDialog } from './settings/ClearHistoryDialog';
@@ -46,6 +49,7 @@ function ClearHistoryRow({ onClear }: { onClear: () => void }) {
 }
 
 export default function SettingsScreen() {
+  const navigation = useRootNavigation();
   const { data, actions, capabilities, platform } = useAppState();
   const fix = usePermissionFix();
   useCapabilitiesRefresh();
@@ -54,6 +58,15 @@ export default function SettingsScreen() {
 
   return (
     <ScreenScroll testID="settings-screen">
+      <List.Section title="Alarms">
+        <SettingRow
+          title="Default alarm type"
+          description={`${alarmTypeName(settings.defaultModule)}. New alarms start with it, and Test alarm plays it.`}
+          onPress={() => navigation.navigate('AlarmType')}
+          testID="default-alarm-type"
+        />
+      </List.Section>
+      <Divider />
       <List.Section title="Snooze">
         <StepperRow
           title="Snooze time"

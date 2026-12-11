@@ -3,7 +3,7 @@
  * onTick every second (and once at the start) with the time.
  */
 import { useEffect } from 'react';
-import { useLatest } from '@/components/wakedo/useLatest';
+import { useLatest } from '@/hooks/useLatest';
 
 export const TICK_MS = 1000;
 

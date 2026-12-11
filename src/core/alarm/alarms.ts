@@ -1,7 +1,8 @@
 /**
  * @fileoverview The alarm list data: stored alarms checked field by field (bad entries dropped,
  * ids unique), the single one-shot alarm of data version 1 moved into a list, new alarms from a
- * draft, ids, and which alarm type a ring plays. Nothing here throws on bad input.
+ * draft, ids, which alarm type a ring plays, the order the list shows them in, and the time a new
+ * alarm starts at. Nothing here throws on bad input.
  *
  * The original had one one-shot alarm and one alarm type for it (legacy/maemo/src/settings.cpp);
  * the list, repeat days and a type per alarm are new in this port.
@@ -177,4 +178,21 @@ export function moduleForRing(
 ): AlarmModuleId {
   const alarm = alarms.find((candidate) => candidate.id === source.alarmId);
   return alarm?.module ?? source.module ?? fallback;
+}
+
+function minuteOfDay(time: AlarmTime): number {
+  return time.hours * 60 + time.minutes;
+}
+
+/**
+ * The alarms in the order of their time of day, 00:00 first, as the alarm list shows them. Alarms
+ * at the same time keep their list order. Returns a new array.
+ */
+export function sortByTimeOfDay(alarms: readonly Alarm[]): Alarm[] {
+  return [...alarms].sort((a, b) => minuteOfDay(a.time) - minuteOfDay(b.time));
+}
+
+/** The time a new alarm starts at in the editor: the next whole hour after `now`. */
+export function newAlarmTime(now: Date): AlarmTime {
+  return { hours: (now.getHours() + 1) % 24, minutes: 0 };
 }

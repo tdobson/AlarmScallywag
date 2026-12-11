@@ -1,12 +1,10 @@
 /**
- * @fileoverview The overflow menu in the top right corner of Home (the bottom right belongs to
- * the page-corner art, and on the alarm settings page it sits in the top bar): Play Blubbels,
- * Play Plop, Test alarm, Settings, About and credits.
+ * @fileoverview The overflow menu at the right end of Home's top bar: Play Blubbels, Play Plop,
+ * Test alarm, Settings, About and credits.
  */
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
-import { IconButton, Menu } from 'react-native-paper';
-import { WAKEDO_COLORS } from '@/constants/theme';
+import { IconButton, Menu, useTheme } from 'react-native-paper';
 
 export interface HomeMenuProps {
   onPlay: () => void;
@@ -14,18 +12,10 @@ export interface HomeMenuProps {
   onTestAlarm: () => void;
   onSettings: () => void;
   onAbout: () => void;
-  /** In a top bar (the alarm settings page): no dark disc behind the dots, the bar is plain. */
-  onBar?: boolean;
 }
 
-export function HomeMenu({
-  onPlay,
-  onPlayPlop,
-  onTestAlarm,
-  onSettings,
-  onAbout,
-  onBar = false,
-}: HomeMenuProps) {
+export function HomeMenu({ onPlay, onPlayPlop, onTestAlarm, onSettings, onAbout }: HomeMenuProps) {
+  const { colors } = useTheme();
   const [open, setOpen] = useState(false);
   // Paper's Menu runs a hide animation when it mounts closed, and when that ends it unmounts the
   // menu even if it was opened in the meantime, and moves focus to the anchor (on the web, focus
@@ -44,9 +34,9 @@ export function HomeMenu({
   const button = (
     <IconButton
       icon="dots-vertical"
-      iconColor={WAKEDO_COLORS.label}
-      size={22}
-      style={[styles.button, onBar ? styles.onBar : null]}
+      iconColor={colors.onSurface}
+      size={24}
+      style={styles.button}
       onPress={openMenu}
       accessibilityLabel="More options"
       testID="home-menu"
@@ -98,13 +88,6 @@ export function HomeMenu({
 }
 
 const styles = StyleSheet.create({
-  // A full 44 x 44 touch target (Paper's default for a 22 px icon is 38 x 38).
-  button: {
-    margin: 0,
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: 'rgba(20, 21, 24, 0.55)',
-  },
-  onBar: { backgroundColor: 'transparent' },
+  // A 48 x 48 touch target, as Appbar.Action has.
+  button: { margin: 0, marginRight: 4, width: 48, height: 48, borderRadius: 24 },
 });

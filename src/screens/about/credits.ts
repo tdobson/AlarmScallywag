@@ -1,6 +1,6 @@
 /**
- * @fileoverview What the About screen credits: the people behind EvilAlarm, the artwork still in
- * use (with its licence and where it came from) and the licence links. CREDITS.md at the repo root
+ * @fileoverview What the About screen credits: the people behind EvilAlarm, the artwork in use
+ * (with its licence and where it came from) and the licence links. CREDITS.md at the repo root
  * says the same at more length; keep the two in step.
  */
 import { APP_NAME, REPO_URL } from '@/constants/brand';
@@ -32,7 +32,8 @@ export const AUTHORS: readonly CreditEntry[] = [
     id: 'pilpi',
     title: 'Olli Savolainen (pilpi)',
     description:
-      'UI design, development and user testing: the Wakedo clock interface and its artwork (2011).',
+      'UI design, development and user testing: the Wakedo interface (2011). The colours of ' +
+      'this app come from it.',
     icon: 'palette-outline',
     url: PILPI_URL,
   },
@@ -47,28 +48,6 @@ export const AUTHORS: readonly CreditEntry[] = [
 
 export const ARTWORK: readonly CreditEntry[] = [
   {
-    id: 'clock-photo',
-    title: 'Alarm clock photo',
-    description:
-      '"Vintage Oversized Alarm Clock" by Julia at Winter\'s Moon, placed under the GPL with her ' +
-      'permission.',
-    icon: 'clock-outline',
-    url: 'http://www.wintersmoon.bigcartel.com/',
-  },
-  {
-    id: 'bell',
-    title: 'Bell',
-    description: "Drawn for this app in place of the original's photo, CC0 (public domain).",
-    icon: 'bell-outline',
-  },
-  {
-    id: 'paper-corner',
-    title: 'Paper corner',
-    description: 'Benjamin Bois, public domain (Openclipart).',
-    icon: 'note-outline',
-    url: 'http://www.openclipart.org/detail/7660/paper-corner-by-benbois',
-  },
-  {
     id: 'app-icon',
     title: 'App icon',
     description: 'A clock made of bubbles, drawn for this app, CC0 (public domain).',
@@ -79,12 +58,10 @@ export const ARTWORK: readonly CreditEntry[] = [
 /** Code this app builds on that is not EvilAlarm's own. */
 export const OTHER_CODE: readonly CreditEntry[] = [
   {
-    id: 'qt-clock',
-    title: 'Clock animation',
-    description:
-      'The Wakedo clock builds on the Qt clocks example, Copyright (C) 2011 Nokia Corporation and/or ' +
-      'its subsidiary(-ies), BSD licence.',
-    icon: 'clock-time-four-outline',
+    id: 'mulberry32',
+    title: 'Random numbers',
+    description: 'The bubble games use mulberry32 by Tommy Ettinger, public domain.',
+    icon: 'dice-multiple-outline',
   },
 ];
 

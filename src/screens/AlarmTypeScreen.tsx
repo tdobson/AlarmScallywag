@@ -2,25 +2,30 @@
  * @fileoverview The alarm type page, after the original's "Alarm type" settings tab
  * (legacy/maemo/src/settings.cpp and modules/alarm_*_settings.cpp): pick Normal, the bubble game
  * (Blubbels, or new, Plop) or Movement, then that type's own settings, then the timeout every type
- * shares. The choice is the type of the alarm Home shows (the first one) and the default type;
- * each type's settings are shared by every alarm of that type.
+ * shares. Opened from the alarm editor, the choice is the type of the alarm being edited (it is
+ * stored with the alarm's Save); opened from Settings, it is the default type, which new alarms
+ * start with and Test alarm plays. Each type's settings are shared by every alarm of that type
+ * and are stored at once.
  *
  * Ported from EvilAlarm's src/settings.cpp and src/modules/alarm_*_settings.cpp by Christian
  * Pulvermacher, GPL-2.0-or-later.
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import { useIsFocused } from '@react-navigation/native';
+import { useLayoutEffect } from 'react';
 import { StyleSheet } from 'react-native';
 import { Divider, List, Text } from 'react-native-paper';
 import { ScreenScroll, StepperRow, SwitchRow } from '@/components/ui';
 import { SETTING_RANGES } from '@/constants/defaults';
 import { GAME_IDS, GAMES } from '@/core/alarm/settings';
+import { SCREEN_TITLES } from '@/navigation/navigation-theme';
+import { useRootNavigation } from '@/navigation/use-root-navigation';
 import { useAppState } from '@/state/AppStateProvider';
 import type { AlarmModuleId, AlarmSettings, GameId } from '@/types/alarm.types';
+import { useAlarmDraft } from './alarm-editor/AlarmDraftProvider';
 import { ModuleChoice } from './alarm-type/ModuleChoice';
 import { MotionReadout } from './alarm-type/MotionReadout';
 import { useMotionReading } from './alarm-type/use-motion-reading';
-import { useFirstAlarm } from './use-first-alarm';
 
 interface SectionProps {
   settings: AlarmSettings;
@@ -142,16 +147,35 @@ function ModuleSettings({ module, ...props }: ModuleSettingsProps) {
   }
 }
 
+/** The line under the choice: whose type it is, and that the settings below are shared. */
+function choiceNote(forAlarm: boolean): string {
+  return forAlarm
+    ? "This alarm's type. The settings below are shared by every alarm of the same type."
+    : 'New alarms start with this type, and Test alarm plays it.';
+}
+
 export default function AlarmTypeScreen() {
+  const navigation = useRootNavigation();
   const { data, actions } = useAppState();
-  const { alarm, setModule } = useFirstAlarm();
+  const { draft, update: updateDraft } = useAlarmDraft();
   const { settings } = data;
   const update = actions.updateSettings;
-  const { module } = alarm;
+  const forAlarm = draft !== null;
+  const module = draft?.module ?? settings.defaultModule;
+  const choose = (next: AlarmModuleId) =>
+    forAlarm ? updateDraft({ module: next }) : update({ defaultModule: next });
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      title: forAlarm ? SCREEN_TITLES.AlarmType : SCREEN_TITLES.DefaultAlarmType,
+    });
+  }, [navigation, forAlarm]);
   return (
     <ScreenScroll testID="alarm-type-screen">
       <List.Section>
-        <ModuleChoice value={module} onChange={setModule} />
+        <ModuleChoice value={module} onChange={choose} />
+        <Text variant="bodyMedium" style={[styles.note, styles.choiceNote]} testID="type-note">
+          {choiceNote(forAlarm)}
+        </Text>
       </List.Section>
       <Divider />
       <ModuleSettings module={module} settings={settings} update={update} />
@@ -177,4 +201,5 @@ export default function AlarmTypeScreen() {
 
 const styles = StyleSheet.create({
   note: { paddingHorizontal: 16, opacity: 0.8 },
+  choiceNote: { paddingTop: 8 },
 });

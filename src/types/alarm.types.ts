@@ -104,7 +104,7 @@ export interface AlarmHistory {
   favorites: string[];
 }
 
-/** One button in the "Previous alarms" screen. */
+/** One button in the Previous times screen ("Previous alarms" in the original). */
 export interface HistoryItem {
   key: string;
   time: AlarmTime;

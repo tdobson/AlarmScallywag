@@ -9,8 +9,8 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import { useEffect, useState } from 'react';
-import { useLatest } from '@/components/wakedo/useLatest';
 import { ACCELEROMETER_POLL_MS } from '@/constants/defaults';
+import { useLatest } from '@/hooks/useLatest';
 import type { SessionState } from '@/types/alarm.types';
 import type { MotionSource, PowerSource } from '@/types/platform.types';
 import type { SessionInput } from '@/types/state.types';

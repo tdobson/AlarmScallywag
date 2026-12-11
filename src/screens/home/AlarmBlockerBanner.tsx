@@ -1,12 +1,12 @@
 /**
- * @fileoverview A slim strip above the clock card listing what stops the alarm from ringing
+ * @fileoverview A slim strip under Home's top bar listing what stops the alarms from ringing
  * properly: one line each, icon, short text and its fix button. A plain hint (keep the tab open)
  * has a close button instead and stays away for the rest of the session once closed.
  *
- * The lines are 32 px tall so the card keeps its room. A button reaches past its line where
+ * The lines are 32 px tall so the list keeps its room. A button reaches past its line where
  * nothing else can be touched (hitSlop does nothing on the web): 6 px up into the strip's top
- * padding on the first line, 6 px down over the edge of the card (the strip sits above it) on the
- * last. So a single line has a full 44 x 44 target, and two lines share the strip between them
+ * padding on the first line, 6 px down over the top edge of the list (the strip sits above it) on
+ * the last. So a single line has a full 44 x 44 target, and two lines share the strip between them
  * (38 px each) rather than overlap.
  */
 import { StyleSheet, View, type ViewStyle } from 'react-native';
@@ -125,7 +125,7 @@ export function AlarmBlockerBanner({ blockers, kind, onFix }: AlarmBlockerBanner
 }
 
 const styles = StyleSheet.create({
-  // Above the card, so the last line's buttons can reach over its top edge.
+  // Above the list, so the last line's buttons can reach over its top edge.
   banner: { zIndex: 1, paddingLeft: 12, paddingRight: 4, paddingTop: SPILL },
   line: { flexDirection: 'row', alignItems: 'center', gap: 8, height: LINE_HEIGHT },
   message: { flex: 1 },

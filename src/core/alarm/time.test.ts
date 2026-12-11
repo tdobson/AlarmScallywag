@@ -1,6 +1,6 @@
 /**
- * @fileoverview Tests for the alarm time maths (daemon.cpp, AlarmSettings.qml updateUntilAlarm)
- * and the text the UI shows about time.
+ * @fileoverview Tests for the alarm time maths (daemon.cpp), the time left until an alarm
+ * (after AlarmSettings.qml updateUntilAlarm) and the other text the UI shows about time.
  *
  * Dates are built with the local Date constructor, so the ordinary tests pass in any time zone.
  * The daylight saving tests need Europe/London. Jest gives each test file its own copy of
@@ -14,7 +14,7 @@ import {
   parseTimeKey,
   remainingText,
   timeKey,
-  untilAlarmText,
+  timeLeftText,
 } from './time';
 
 const MINUTE = 60_000;
@@ -98,7 +98,7 @@ describeInLondon('daylight saving in Europe/London (2026)', () => {
     expect(trigger).toBe(Date.UTC(2026, 2, 29, 1, 30));
     expect(new Date(trigger).getHours()).toBe(2);
     expect(effectiveAlarmTime({ hours: 1, minutes: 30 }, now)).toEqual({ hours: 2, minutes: 30 });
-    expect(untilAlarmText(trigger, now.getTime())).toBe('3 hours 30 minutes');
+    expect(timeLeftText(trigger, now.getTime())).toBe('3 hours 30 minutes');
   });
 
   it('keeps times either side of the spring gap as they are', () => {
@@ -115,7 +115,7 @@ describeInLondon('daylight saving in Europe/London (2026)', () => {
 
     expect(trigger).toBe(Date.UTC(2026, 9, 25, 1, 30));
     expect(effectiveAlarmTime({ hours: 1, minutes: 30 }, now)).toEqual({ hours: 1, minutes: 30 });
-    expect(untilAlarmText(trigger, now.getTime())).toBe('3 hours 30 minutes');
+    expect(timeLeftText(trigger, now.getTime())).toBe('3 hours 30 minutes');
   });
 
   it('picks the second occurrence when set during the first pass of the repeated hour', () => {
@@ -147,37 +147,41 @@ describeInLondon('daylight saving in Europe/London (2026)', () => {
     const trigger = nextTriggerAt({ hours: 7, minutes: 0 }, now);
 
     expect(trigger - now.getTime()).toBe(10 * HOUR);
-    expect(untilAlarmText(trigger, now.getTime())).toBe('10 hours 0 minutes');
+    expect(timeLeftText(trigger, now.getTime())).toBe('10 hours');
   });
 });
 
-describe('untilAlarmText', () => {
-  it('shows hours and minutes', () => {
-    expect(untilAlarmText(9 * HOUR + 36 * MINUTE, 0)).toBe('9 hours 36 minutes');
+describe('timeLeftText', () => {
+  const DAY = 24 * HOUR;
+
+  it('gives hours and minutes', () => {
+    expect(timeLeftText(9 * HOUR + 36 * MINUTE, 0)).toBe('9 hours 36 minutes');
   });
 
-  it('uses singular words for one hour and one minute', () => {
-    expect(untilAlarmText(HOUR + MINUTE, 0)).toBe('1 hour 1 minute');
+  it('uses singular words for one of each', () => {
+    expect(timeLeftText(DAY + HOUR + MINUTE, 0)).toBe('1 day 1 hour 1 minute');
   });
 
-  it('leaves out the hours when there are none', () => {
-    expect(untilAlarmText(36 * MINUTE, 0)).toBe('36 minutes');
-    expect(untilAlarmText(MINUTE, 0)).toBe('1 minute');
-    expect(untilAlarmText(59_999, 0)).toBe('0 minutes');
+  it('counts whole days past 24 hours', () => {
+    expect(timeLeftText(2 * DAY + 7 * HOUR + 12 * MINUTE, 0)).toBe('2 days 7 hours 12 minutes');
   });
 
-  it('keeps zero minutes when there are hours', () => {
-    expect(untilAlarmText(2 * HOUR, 0)).toBe('2 hours 0 minutes');
+  it('leaves out the parts that are zero', () => {
+    expect(timeLeftText(36 * MINUTE, 0)).toBe('36 minutes');
+    expect(timeLeftText(2 * HOUR, 0)).toBe('2 hours');
+    expect(timeLeftText(DAY + 5 * MINUTE, 0)).toBe('1 day 5 minutes');
   });
 
-  it('rounds down, as the QML did', () => {
+  it("rounds up to the next whole minute, as Android's clock app does", () => {
     const now = 1_000_000;
-
-    expect(untilAlarmText(now + 9 * HOUR + 36 * MINUTE + 59_999, now)).toBe('9 hours 36 minutes');
+    expect(timeLeftText(now + 7 * MINUTE + 58_000, now)).toBe('8 minutes');
+    expect(timeLeftText(now + 59 * MINUTE + 1, now)).toBe('1 hour');
   });
 
-  it('never goes negative', () => {
-    expect(untilAlarmText(0, 5 * MINUTE)).toBe('0 minutes');
+  it('says less than a minute in the last minute, and never goes negative', () => {
+    expect(timeLeftText(MINUTE, 0)).toBe('1 minute');
+    expect(timeLeftText(59_999, 0)).toBe('less than a minute');
+    expect(timeLeftText(0, 5 * MINUTE)).toBe('less than a minute');
   });
 });
 

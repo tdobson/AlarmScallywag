@@ -13,10 +13,12 @@ import {
   makeAlarmId,
   migrateSingleAlarm,
   moduleForRing,
+  newAlarmTime,
   normalizeRepeatDays,
   sanitizeAlarm,
   sanitizeAlarms,
   sanitizeLabel,
+  sortByTimeOfDay,
 } from './alarms';
 import { alarmWith } from './test-utils';
 
@@ -271,5 +273,39 @@ describe('moduleForRing', () => {
 
   it('plays the fallback when nothing is known', () => {
     expect(moduleForRing(alarms, { alarmId: null, module: null }, 'blubbels')).toBe('blubbels');
+  });
+});
+
+describe('sortByTimeOfDay', () => {
+  it('puts the alarms in the order of their time of day, whatever their days', () => {
+    const late = alarmWith({ id: 'late', time: { hours: 22, minutes: 15 } });
+    const early = alarmWith({ id: 'early', time: { hours: 5, minutes: 30 }, repeatDays: [6] });
+    const midnight = alarmWith({ id: 'midnight', time: { hours: 0, minutes: 0 } });
+    expect(sortByTimeOfDay([late, early, midnight]).map((alarm) => alarm.id)).toEqual([
+      'midnight',
+      'early',
+      'late',
+    ]);
+  });
+
+  it('keeps the list order of alarms at the same time, and leaves the list alone', () => {
+    const list = [
+      alarmWith({ id: 'b', time: { hours: 8, minutes: 0 } }),
+      alarmWith({ id: 'a', time: { hours: 7, minutes: 0 } }),
+      alarmWith({ id: 'c', time: { hours: 7, minutes: 0 } }),
+    ];
+    expect(sortByTimeOfDay(list).map((alarm) => alarm.id)).toEqual(['a', 'c', 'b']);
+    expect(list.map((alarm) => alarm.id)).toEqual(['b', 'a', 'c']);
+  });
+});
+
+describe('newAlarmTime', () => {
+  it('is the next whole hour', () => {
+    expect(newAlarmTime(new Date(2026, 11, 10, 21, 54))).toEqual({ hours: 22, minutes: 0 });
+    expect(newAlarmTime(new Date(2026, 11, 10, 6, 0))).toEqual({ hours: 7, minutes: 0 });
+  });
+
+  it('goes round to midnight late in the evening', () => {
+    expect(newAlarmTime(new Date(2026, 11, 10, 23, 40))).toEqual({ hours: 0, minutes: 0 });
   });
 });

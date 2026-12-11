@@ -1,6 +1,8 @@
 /**
- * @fileoverview Colours of the Wakedo UI (from legacy/maemo/qml/*.qml) and the React Native
- * Paper MD3 dark theme used by the standard (non-Wakedo) screens, built from the same palette.
+ * @fileoverview The app's colours and the React Native Paper MD3 dark theme built from them. The
+ * palette is that of the original's Wakedo UI (legacy/maemo/qml/*.qml), hence the name: the
+ * Wakedo clock face itself is no longer in the app, but its dark greys, its yellow and its red
+ * are still the app's look.
  *
  * The Wakedo colours come from EvilAlarm's qml/*.qml (the Wakedo interface), Copyright (C) 2011
  * Olli Savolainen, GPL-2.0-or-later.
@@ -32,7 +34,7 @@ export const WAKEDO_COLORS = {
   alarmRed: '#fd6060',
 } as const;
 
-/** React Native Paper theme for settings, history, the ringing screen and dialogs. */
+/** React Native Paper theme for every screen and dialog. */
 export const paperTheme: MD3Theme = {
   ...MD3DarkTheme,
   dark: true,

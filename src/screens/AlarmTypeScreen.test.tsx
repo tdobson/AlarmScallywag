@@ -1,16 +1,15 @@
 /**
- * @fileoverview The alarm type page: choosing a type, each type's settings, the live
- * accelerometer value for Movement, and the shared timeout.
+ * @fileoverview The alarm type page: choosing the type of the alarm being edited (or the default
+ * type when no editor is open), each type's settings, the live accelerometer value for Movement,
+ * and the shared timeout.
  */
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { DEFAULT_SETTINGS } from '@/constants/defaults';
-import { FIRST_ALARM_ID } from '@/core/alarm/alarms';
-import { alarmWith } from '@/core/alarm/test-utils';
 import { getMotionSource } from '@/services/motion';
 import { useAppState } from '@/state/AppStateProvider';
 import type { AlarmModuleId, AlarmSettings } from '@/types/alarm.types';
 import AlarmTypeScreen from './AlarmTypeScreen';
-import { fakeAppState, renderScreen } from './test-utils';
+import { fakeAppState, renderScreen, testNavigation } from './test-utils';
 
 jest.mock('@/state/AppStateProvider', () => ({ useAppState: jest.fn() }));
 jest.mock('@/services/motion', () => ({ getMotionSource: jest.fn() }));
@@ -39,19 +38,18 @@ function fakeMotion(available = true) {
 }
 
 interface SetupOptions extends Partial<AlarmSettings> {
-  /** The type of the first alarm, the one the page shows. */
-  module?: AlarmModuleId;
+  /** The type of the alarm open in the editor; null: opened without an editor (from Settings). */
+  module?: AlarmModuleId | null;
 }
 
 function setup({ module = 'blubbels', ...settings }: SetupOptions = {}) {
-  const state = fakeAppState({
-    data: {
-      settings: { ...DEFAULT_SETTINGS, ...settings },
-      alarms: [alarmWith({ id: FIRST_ALARM_ID, module })],
-    },
-  });
+  const state = fakeAppState({ data: { settings: { ...DEFAULT_SETTINGS, ...settings } } });
   jest.mocked(useAppState).mockReturnValue(state);
-  const view = renderScreen('AlarmType', AlarmTypeScreen);
+  const draft =
+    module === null
+      ? null
+      : { alarmId: 'a1', time: { hours: 7, minutes: 0 }, repeatDays: [], module, label: '' };
+  const view = renderScreen('AlarmType', AlarmTypeScreen, { below: ['AlarmEditor'], draft });
   return { state, view };
 }
 
@@ -67,11 +65,28 @@ describe('AlarmTypeScreen', () => {
     expect(screen.getByTestId('module-movement')).not.toBeChecked();
   });
 
-  it('chooses another type for the alarm, and makes it the default for new ones', () => {
+  it('chooses the type of the alarm being edited, kept in the draft until Save', () => {
     const { state } = setup();
+    expect(testNavigation.getCurrentOptions()).toMatchObject({ title: 'Alarm type' });
+    expect(screen.getByText(/shared by every alarm of the same type/)).toBeOnTheScreen();
+
     fireEvent.press(screen.getByTestId('module-normal'));
-    expect(state.actions.updateAlarm).toHaveBeenCalledWith(FIRST_ALARM_ID, { module: 'normal' });
-    expect(state.actions.updateSettings).toHaveBeenCalledWith({ defaultModule: 'normal' });
+
+    expect(screen.getByTestId('module-normal')).toBeChecked();
+    expect(state.actions.updateAlarm).not.toHaveBeenCalled();
+    expect(state.actions.updateSettings).not.toHaveBeenCalled();
+    act(() => testNavigation.goBack());
+    expect(screen.getByTestId('placeholder-draft')).toHaveTextContent('Draft 07:00 normal');
+  });
+
+  it('chooses the default type when no alarm is being edited', () => {
+    const { state } = setup({ module: null, defaultModule: 'normal' });
+    expect(testNavigation.getCurrentOptions()).toMatchObject({ title: 'Default alarm type' });
+    expect(screen.getByText(/Test alarm plays it/)).toBeOnTheScreen();
+    expect(screen.getByTestId('module-normal')).toBeChecked();
+
+    fireEvent.press(screen.getByTestId('module-blubbels'));
+    expect(state.actions.updateSettings).toHaveBeenCalledWith({ defaultModule: 'blubbels' });
   });
 
   it("marks the alarm's own type, not the default", async () => {

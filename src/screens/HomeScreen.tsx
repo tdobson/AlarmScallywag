@@ -1,130 +1,172 @@
 /**
- * @fileoverview Home: the Wakedo card filling the screen. The front is the clock, showing the
- * soonest alarm; the bell corner turns it over to the alarm settings, a Material page for the
- * first alarm of the list (the time with the system time picker, the alarm switch, links to the
- * history and the alarm type). While the settings show, Android's
- * back button turns the card back. An overflow menu in the top right corner holds Play Blubbels,
- * Test alarm, Settings and About, and a slim strip on top says when something stops the alarm
- * from ringing properly.
+ * @fileoverview Home: the alarm list, in the style of the Samsung and Google clock apps. This
+ * replaces the original's Wakedo clock face, by the maintainer's choice. A top bar with the app's
+ * name and the overflow menu (Play Blubbels, Play Plop, Test alarm, Settings, About); a slim strip
+ * when something stops the alarms from ringing properly; a big header with the time left until
+ * the soonest alarm; the alarms as cards in order of their time of day, each with its switch; and
+ * a + button that opens the editor on a new alarm. A tap on a card opens that alarm in the editor,
+ * a long press offers to delete it.
  */
-import { useFocusEffect } from '@react-navigation/native';
-import { useCallback, useState } from 'react';
-import { BackHandler, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Appbar, FAB, useTheme } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AlarmSetupPanel } from '@/components/alarm-setup';
-import { FlipCard, useWallClock, WakedoFront } from '@/components/wakedo';
-import { useContainerSize } from '@/components/wakedo/useContainerSize';
-import { WAKEDO_COLORS } from '@/constants/theme';
-import { upcomingRing } from '@/core/alarm/schedule';
+import { DeleteAlarmDialog } from '@/components/alarm-editor';
+import {
+  AlarmCard,
+  EmptyAlarms,
+  type ListFormat,
+  NextAlarmHeader,
+  nextAlarmText,
+} from '@/components/alarm-list';
+import { alarmTimeText, useFirstWeekday, useIs24HourClock } from '@/components/alarm-time';
+import { APP_NAME } from '@/constants/brand';
+import { sortByTimeOfDay } from '@/core/alarm/alarms';
+import { useMinuteClock } from '@/hooks/useMinuteClock';
 import { useRootNavigation } from '@/navigation/use-root-navigation';
 import { useAlarmSession } from '@/state/AlarmSessionProvider';
 import { useAppState } from '@/state/AppStateProvider';
+import type { Alarm } from '@/types/alarm.types';
 import { AlarmBlockerBanner } from './home/AlarmBlockerBanner';
 import { HomeMenu } from './home/HomeMenu';
-import { alarmTypeName, untilTextFor } from './home/home-text';
-import { menuAnchor } from './home/menu-anchor';
 import { alarmBlockers } from './permissions';
 import { useCapabilitiesRefresh } from './use-capabilities-refresh';
-import { useFirstAlarm } from './use-first-alarm';
 import { usePermissionFix } from './use-permission-fix';
 
-/**
- * While the settings side shows and Home is the screen in front, the hardware back button turns
- * the card back to the clock instead of leaving the app. Only while focused, so Back on Previous
- * alarms (opened from the settings side) still goes back to Home.
- */
-function useBackFlipsToFront(flipped: boolean, showFront: () => void): void {
-  useFocusEffect(
-    useCallback(() => {
-      if (!flipped) {
-        return undefined;
-      }
-      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-        showFront();
-        return true;
-      });
-      return () => subscription.remove();
-    }, [flipped, showFront]),
+/** The same reading width as the other screens (ScreenScroll). */
+const MAX_WIDTH = 640;
+/** Room under the last card so the + button never covers its switch. */
+const FAB_ROOM = 96;
+/** Room either side of the list for the + button on a wide window: 56 px and a gap. */
+const FAB_SIDE = 88;
+
+interface DeleteAskProps {
+  alarm: Alarm | undefined;
+  uses24Hour: boolean;
+  onCancel: () => void;
+  onConfirm: (id: string) => void;
+}
+
+/** The delete question for the alarm that was long pressed. */
+function DeleteAsk({ alarm, uses24Hour, onCancel, onConfirm }: DeleteAskProps) {
+  return (
+    <DeleteAlarmDialog
+      visible={alarm !== undefined}
+      timeText={alarm === undefined ? '' : alarmTimeText(alarm.time, uses24Hour)}
+      label={alarm?.label}
+      onCancel={onCancel}
+      onConfirm={() => {
+        if (alarm !== undefined) {
+          onConfirm(alarm.id);
+        }
+      }}
+    />
   );
 }
 
 export default function HomeScreen() {
   const navigation = useRootNavigation();
-  const { data, capabilities, platform } = useAppState();
-  const first = useFirstAlarm();
+  const { colors } = useTheme();
+  const { data, actions, capabilities, platform } = useAppState();
   const { startTest } = useAlarmSession();
-  const now = useWallClock();
+  const now = useMinuteClock().getTime();
   const insets = useSafeAreaInsets();
   const fix = usePermissionFix();
-  const [flipped, setFlipped] = useState(false);
-  const card = useContainerSize();
   useCapabilitiesRefresh();
-  const showFront = useCallback(() => setFlipped(false), []);
-  useBackFlipsToFront(flipped, showFront);
+  const format: ListFormat = { uses24Hour: useIs24HourClock(), firstDay: useFirstWeekday() };
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  const { alarm } = first;
-  const next = upcomingRing(data.alarms, now.getTime());
-  const toggleFlipped = () => setFlipped((value) => !value);
-  const anyOn = data.alarms.some((candidate) => candidate.enabled);
+  const { alarms } = data;
+  const anyOn = alarms.some((alarm) => alarm.enabled);
   const blockers = alarmBlockers(capabilities, platform.kind, anyOn);
+  const sorted = sortByTimeOfDay(alarms);
+  const edit = (alarmId: string) => navigation.navigate('AlarmEditor', { alarmId });
+  const remove = (id: string) => {
+    setDeletingId(null);
+    actions.deleteAlarm(id);
+  };
 
   return (
     <View
       style={[
         styles.root,
         {
-          paddingTop: insets.top,
-          paddingBottom: insets.bottom,
+          backgroundColor: colors.background,
           paddingLeft: insets.left,
           paddingRight: insets.right,
         },
       ]}
       testID="home-screen"
     >
-      <AlarmBlockerBanner blockers={blockers} kind={platform.kind} onFix={fix} />
-      <View style={styles.card} onLayout={card.onLayout}>
-        <FlipCard
-          flipped={flipped}
-          testID="home-card"
-          front={
-            <WakedoFront
-              now={now}
-              alarm={next === null ? null : next.alarm.time}
-              onFlip={toggleFlipped}
-            />
-          }
-          back={
-            <AlarmSetupPanel
-              hours={alarm.time.hours}
-              minutes={alarm.time.minutes}
-              alarmOn={alarm.enabled}
-              untilText={untilTextFor(alarm, now)}
-              alarmTypeName={alarmTypeName(alarm.module)}
-              onChangeTime={first.setTime}
-              onToggleAlarm={first.setEnabled}
-              onPressHistory={() => navigation.navigate('History')}
-              onPressAlarmType={() => navigation.navigate('AlarmType')}
-              onFlip={showFront}
-            />
-          }
+      <Appbar.Header mode="small">
+        <Appbar.Content title={APP_NAME} />
+        <HomeMenu
+          onPlay={() => navigation.navigate('Play')}
+          onPlayPlop={() => navigation.navigate('Plop')}
+          onTestAlarm={startTest}
+          onSettings={() => navigation.navigate('Settings')}
+          onAbout={() => navigation.navigate('About')}
         />
-        <View style={[styles.menu, menuAnchor(card.size, flipped)]}>
-          <HomeMenu
-            onPlay={() => navigation.navigate('Play')}
-            onPlayPlop={() => navigation.navigate('Plop')}
-            onTestAlarm={startTest}
-            onSettings={() => navigation.navigate('Settings')}
-            onAbout={() => navigation.navigate('About')}
-            onBar={flipped}
+      </Appbar.Header>
+      <AlarmBlockerBanner blockers={blockers} kind={platform.kind} onFix={fix} />
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: FAB_ROOM + insets.bottom }]}
+        testID="alarm-list"
+      >
+        <NextAlarmHeader text={nextAlarmText(alarms, now, format.uses24Hour)} />
+        {sorted.length === 0 ? <EmptyAlarms /> : null}
+        <View style={styles.cards}>
+          {sorted.map((alarm) => (
+            <AlarmCard
+              key={alarm.id}
+              alarm={alarm}
+              now={now}
+              format={format}
+              onEdit={edit}
+              onDelete={setDeletingId}
+              onToggle={actions.setAlarmEnabled}
+            />
+          ))}
+        </View>
+      </ScrollView>
+      <View style={[styles.fabLane, { bottom: 16 + insets.bottom }]}>
+        <View style={styles.fabColumn}>
+          <FAB
+            icon="plus"
+            onPress={() => navigation.navigate('AlarmEditor', {})}
+            accessibilityLabel="Add alarm"
+            testID="add-alarm"
           />
         </View>
       </View>
+      <DeleteAsk
+        alarm={alarms.find((alarm) => alarm.id === deletingId)}
+        uses24Hour={format.uses24Hour}
+        onCancel={() => setDeletingId(null)}
+        onConfirm={remove}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: WAKEDO_COLORS.background },
-  card: { flex: 1 },
-  menu: { position: 'absolute' },
+  root: { flex: 1 },
+  content: { width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center' },
+  cards: { gap: 12, paddingHorizontal: 16 },
+  // The + button keeps to the right of the list's column: over its edge on a phone, beside the
+  // cards on a wide window, where it would otherwise sit on the last card's switch.
+  fabLane: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    pointerEvents: 'box-none',
+  },
+  fabColumn: {
+    width: '100%',
+    maxWidth: MAX_WIDTH + 2 * FAB_SIDE,
+    alignItems: 'flex-end',
+    paddingHorizontal: 16,
+    pointerEvents: 'box-none',
+  },
 });

@@ -93,4 +93,12 @@ describe('linking', () => {
     const state = getStateFromPath(path, linking.config);
     expect(state?.routes.at(-1)?.name).toBe(name);
   });
+
+  it('maps /alarm to the editor on a new alarm, and /alarm/<id> to that alarm', () => {
+    const fresh = getStateFromPath('/alarm', linking.config)?.routes.at(-1);
+    expect(fresh?.name).toBe('AlarmEditor');
+    expect(JSON.stringify(fresh?.params ?? {})).toBe('{}');
+    const existing = getStateFromPath('/alarm/mmk5w4g0-1x9zq3', linking.config)?.routes.at(-1);
+    expect(existing).toMatchObject({ name: 'AlarmEditor', params: { alarmId: 'mmk5w4g0-1x9zq3' } });
+  });
 });

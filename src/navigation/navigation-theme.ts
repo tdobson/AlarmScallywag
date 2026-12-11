@@ -1,5 +1,6 @@
 /**
- * @fileoverview React Navigation's dark theme in the Wakedo colours, and the web links.
+ * @fileoverview React Navigation's dark theme in the app's colours, the web links and the screen
+ * titles.
  */
 import { DarkTheme, type LinkingOptions, type Theme } from '@react-navigation/native';
 import { APP_NAME, APP_SCHEME } from '@/constants/brand';
@@ -20,12 +21,16 @@ export const navigationTheme: Theme = {
   },
 };
 
-/** '/', '/alarm-type', '/settings', '/history', '/about', '/play', '/plop' on the web. */
+/**
+ * '/', '/alarm' (a new alarm), '/alarm/<id>', '/alarm-type', '/settings', '/history', '/about',
+ * '/play', '/plop' on the web.
+ */
 export const linking: LinkingOptions<RootStackParamList> = {
   prefixes: [`${APP_SCHEME}://`],
   config: {
     screens: {
       Home: '',
+      AlarmEditor: 'alarm/:alarmId?',
       AlarmType: 'alarm-type',
       Settings: 'settings',
       History: 'history',
@@ -38,9 +43,13 @@ export const linking: LinkingOptions<RootStackParamList> = {
 };
 
 export const SCREEN_TITLES = {
+  AddAlarm: 'Add alarm',
+  EditAlarm: 'Edit alarm',
   AlarmType: 'Alarm type',
+  /** Alarm type opened from Settings: the type of new alarms and of Test alarm. */
+  DefaultAlarmType: 'Default alarm type',
   Settings: 'Settings',
-  History: 'Previous alarms',
+  History: 'Previous times',
   About: `About ${APP_NAME}`,
   Play: 'Blubbels',
   Plop: 'Plop',

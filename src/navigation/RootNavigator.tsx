@@ -1,13 +1,17 @@
 /**
  * @fileoverview The app's screens in a native stack. While an alarm session exists (ringing, or
  * dismissed but not yet closed) the stack contains only the Ring screen: the other screens are
- * not mounted, so there is no way back to them, and the swipe-back gesture is off.
+ * not mounted, so there is no way back to them, and the swipe-back gesture is off. The alarm
+ * editor's draft (AlarmDraftProvider) sits around the stack, so the screens the editor opens can
+ * work on it.
  */
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { APP_NAME } from '@/constants/brand';
 import AboutScreen from '@/screens/AboutScreen';
+import AlarmEditorScreen from '@/screens/AlarmEditorScreen';
 import AlarmTypeScreen from '@/screens/AlarmTypeScreen';
+import { AlarmDraftProvider } from '@/screens/alarm-editor/AlarmDraftProvider';
 import HistoryScreen from '@/screens/HistoryScreen';
 import HomeScreen from '@/screens/HomeScreen';
 import PlayScreen from '@/screens/PlayScreen';
@@ -37,6 +41,11 @@ function appScreens() {
         options={{ headerShown: false, title: APP_NAME }}
       />
       <Stack.Screen
+        name="AlarmEditor"
+        component={AlarmEditorScreen}
+        options={{ title: SCREEN_TITLES.EditAlarm }}
+      />
+      <Stack.Screen
         name="AlarmType"
         component={AlarmTypeScreen}
         options={{ title: SCREEN_TITLES.AlarmType }}
@@ -62,13 +71,15 @@ function appScreens() {
 export function RootStack() {
   const { session } = useAlarmSession();
   return (
-    <Stack.Navigator screenOptions={({ navigation }) => backButtonOptions(navigation.goBack)}>
-      {session === null ? (
-        appScreens()
-      ) : (
-        <Stack.Screen name="Ring" component={RingScreen} options={RING_OPTIONS} />
-      )}
-    </Stack.Navigator>
+    <AlarmDraftProvider>
+      <Stack.Navigator screenOptions={({ navigation }) => backButtonOptions(navigation.goBack)}>
+        {session === null ? (
+          appScreens()
+        ) : (
+          <Stack.Screen name="Ring" component={RingScreen} options={RING_OPTIONS} />
+        )}
+      </Stack.Navigator>
+    </AlarmDraftProvider>
   );
 }
 

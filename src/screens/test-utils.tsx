@@ -1,22 +1,32 @@
 /**
  * @fileoverview Test helpers for the screens: a fake AppStateValue with jest.fn actions, and a
- * render that puts a screen in a real native stack with Paper and safe areas around it. Other
- * routes are placeholders that show "<Name> placeholder", so tests can see where a screen went.
+ * render that puts a screen in a real native stack with Paper, safe areas and the alarm editor's
+ * draft around it. Other routes are placeholders that show "<Name> placeholder", so tests can see
+ * where a screen went.
  *
  * Tests mock the state hooks themselves (jest.mock is hoisted per file):
  *   jest.mock('@/state/AppStateProvider', () => ({ useAppState: jest.fn() }));
  */
-import { NavigationContainer, useRoute } from '@react-navigation/native';
+import {
+  createNavigationContainerRef,
+  type InitialState,
+  NavigationContainer,
+  useRoute,
+} from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { render } from '@testing-library/react-native';
+import type { Calendar } from 'expo-localization';
 import type { ComponentType } from 'react';
 import { Text } from 'react-native';
 import { PaperProvider } from 'react-native-paper';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { paperTheme } from '@/constants/theme';
 import { defaultAppData } from '@/core/alarm/settings';
+import { timeKey } from '@/core/alarm/time';
 import type { RootScreenName, RootStackParamList } from '@/navigation/navigation.types';
 import { navigationTheme } from '@/navigation/navigation-theme';
+import { AlarmDraftProvider, useAlarmDraft } from '@/screens/alarm-editor/AlarmDraftProvider';
+import type { EditorDraft } from '@/screens/alarm-editor/editor-draft';
 import { NOT_RINGING } from '@/services/alarm-platform-shared';
 import type { AlarmDraft } from '@/types/alarm.types';
 import type { AppData } from '@/types/app.types';
@@ -110,12 +120,31 @@ const METRICS = {
   insets: { top: 0, left: 0, right: 0, bottom: 0 },
 };
 
-/** Paper, safe areas and a navigation container, as App.tsx sets them up. */
-export function TestProviders({ children }: { children: React.ReactNode }) {
+/**
+ * The navigation container of the last render, for what the screen cannot show itself: the header
+ * title (testNavigation.getCurrentOptions()), and going back as the header's arrow would.
+ */
+export const testNavigation = createNavigationContainerRef<RootStackParamList>();
+
+interface TestProvidersProps {
+  children: React.ReactNode;
+  /** An alarm editor draft that is already open (as when the editor opened this screen). */
+  draft?: EditorDraft | null;
+  initialState?: InitialState;
+}
+
+/** Paper, safe areas, a navigation container and the editor's draft, as the app sets them up. */
+export function TestProviders({ children, draft = null, initialState }: TestProvidersProps) {
   return (
     <SafeAreaProvider initialMetrics={METRICS}>
       <PaperProvider theme={paperTheme} settings={PAPER_TEST_SETTINGS}>
-        <NavigationContainer theme={navigationTheme}>{children}</NavigationContainer>
+        <NavigationContainer
+          ref={testNavigation}
+          theme={navigationTheme}
+          initialState={initialState}
+        >
+          <AlarmDraftProvider initialDraft={draft}>{children}</AlarmDraftProvider>
+        </NavigationContainer>
       </PaperProvider>
     </SafeAreaProvider>
   );
@@ -125,6 +154,7 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 
 const ROUTES: readonly RootScreenName[] = [
   'Home',
+  'AlarmEditor',
   'AlarmType',
   'Settings',
   'History',
@@ -133,17 +163,47 @@ const ROUTES: readonly RootScreenName[] = [
   'Plop',
 ];
 
-/** Stands in for every route but the one under test: "History placeholder". */
+/**
+ * Stands in for every route but the one under test: "History placeholder", then its params and
+ * the editor's draft if there are any ("Draft 06:45 normal").
+ */
 function Placeholder() {
   const route = useRoute();
-  return <Text>{`${route.name} placeholder`}</Text>;
+  const { draft } = useAlarmDraft();
+  return (
+    <>
+      <Text>{`${route.name} placeholder`}</Text>
+      {route.params === undefined ? null : (
+        <Text testID="placeholder-params">{JSON.stringify(route.params)}</Text>
+      )}
+      {draft === null ? null : (
+        <Text testID="placeholder-draft">{`Draft ${timeKey(draft.time)} ${draft.module}`}</Text>
+      )}
+    </>
+  );
+}
+
+export interface RenderScreenOptions {
+  /** The params the screen's route starts with. */
+  params?: object;
+  /** Routes under the screen in the stack, so it can go back to them (placeholders). */
+  below?: readonly RootScreenName[];
+  draft?: EditorDraft | null;
 }
 
 /** Renders `screen` as route `name` in a stack whose other routes are placeholders. */
-export function renderScreen(name: RootScreenName, screen: ComponentType) {
+export function renderScreen(
+  name: RootScreenName,
+  screen: ComponentType,
+  { params, below = [], draft = null }: RenderScreenOptions = {},
+) {
+  const initialState: InitialState = {
+    index: below.length,
+    routes: [...below.map((route) => ({ name: route })), { name, params }],
+  };
   return render(
-    <TestProviders>
-      <Stack.Navigator initialRouteName={name}>
+    <TestProviders draft={draft} initialState={initialState}>
+      <Stack.Navigator>
         {ROUTES.map((route) => (
           <Stack.Screen
             key={route}
@@ -154,4 +214,41 @@ export function renderScreen(name: RootScreenName, screen: ComponentType) {
       </Stack.Navigator>
     </TestProviders>,
   );
+}
+
+/**
+ * What a mocked expo-localization's useCalendars reports: the clock format, and the first day of
+ * the week as Android counts it (1 is Sunday, 2 Monday).
+ */
+export function localeCalendar(
+  uses24hourClock: boolean | null = true,
+  firstWeekday: Calendar['firstWeekday'] = 2,
+): [Calendar] {
+  return [{ calendar: null, timeZone: 'Europe/London', uses24hourClock, firstWeekday }];
+}
+
+/**
+ * Fakes only Date (timers keep running for navigation and Paper), so text that depends on the
+ * day reads the same whenever the test runs. Undo with jest.useRealTimers().
+ */
+export function fixDate(now: Date): void {
+  jest.useFakeTimers({
+    now,
+    doNotFake: [
+      'setTimeout',
+      'clearTimeout',
+      'setInterval',
+      'clearInterval',
+      'setImmediate',
+      'clearImmediate',
+      'nextTick',
+      'queueMicrotask',
+      'requestAnimationFrame',
+      'cancelAnimationFrame',
+      'requestIdleCallback',
+      'cancelIdleCallback',
+      'hrtime',
+      'performance',
+    ],
+  });
 }

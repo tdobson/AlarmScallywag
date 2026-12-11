@@ -1,5 +1,5 @@
 /**
- * @fileoverview The one-line wording of the problems above the Home card.
+ * @fileoverview The one-line wording of the problems above the alarm list.
  */
 import { APP_NAME } from '@/constants/brand';
 import { alarmBlockers } from '../permissions';

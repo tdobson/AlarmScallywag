@@ -25,29 +25,21 @@ describe('AboutScreen', () => {
     expect(screen.getByText('Christian Pulvermacher')).toBeOnTheScreen();
     expect(screen.getByText(/the app, the alarm types and Blubbels/)).toBeOnTheScreen();
     expect(screen.getByText('Olli Savolainen (pilpi)')).toBeOnTheScreen();
-    expect(screen.getByText(/Wakedo clock interface/)).toBeOnTheScreen();
+    expect(screen.getByText(/the Wakedo interface \(2011\)/)).toBeOnTheScreen();
   });
 
-  it('credits the artwork with its licences', () => {
+  it('credits only the artwork the app still ships', () => {
     renderScreen('About', AboutScreen);
-    expect(screen.getByText(/Winter's Moon/)).toBeOnTheScreen();
-    expect(screen.getByText(/Drawn for this app in place of/)).toBeOnTheScreen();
-    expect(screen.queryByText(/Sprott|BY-NC/)).toBeNull();
-    expect(screen.getByText(/Benjamin Bois, public domain/)).toBeOnTheScreen();
     expect(screen.getByText(/clock made of bubbles, drawn for this app, CC0/)).toBeOnTheScreen();
+    expect(screen.queryByText(/Winter's Moon|Benjamin Bois|Sprott|BY-NC/)).toBeNull();
     expect(screen.queryByText(/Everaldo|Crystal/)).toBeNull();
-    expect(screen.getByText(/Nokia Corporation/)).toBeOnTheScreen();
     expect(screen.queryByText(/metal ball/i)).toBeNull();
   });
 
-  it('carries the full Qt clocks BSD notice, folded away until opened', () => {
+  it('credits the code from elsewhere, and no longer the Qt clocks example', () => {
     renderScreen('About', AboutScreen);
-    expect(screen.queryByText(/Redistributions in binary form must reproduce/)).toBeNull();
-
-    fireEvent.press(screen.getByText('Qt clocks example licence (BSD)'));
-
-    expect(screen.getByText(/Redistributions in binary form must reproduce/)).toBeOnTheScreen();
-    expect(screen.getByText(/EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE/)).toBeOnTheScreen();
+    expect(screen.getByText(/mulberry32 by Tommy Ettinger, public domain/)).toBeOnTheScreen();
+    expect(screen.queryByText(/Nokia Corporation|Qt clocks|BSD/)).toBeNull();
   });
 
   it('shows the licence and that libraries keep their own', () => {

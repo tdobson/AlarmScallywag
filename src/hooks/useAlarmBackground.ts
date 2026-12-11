@@ -10,7 +10,7 @@
  */
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
-import { useLatest } from '@/components/wakedo/useLatest';
+import { useLatest } from '@/hooks/useLatest';
 
 export function useAlarmBackground(active: boolean, onBackground: () => void) {
   const latest = useLatest(onBackground);

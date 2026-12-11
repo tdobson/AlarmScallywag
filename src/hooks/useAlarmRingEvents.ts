@@ -4,8 +4,8 @@
  * are told apart by their startedAt, so a ring reported both ways starts one session.
  */
 import { type RefObject, useEffect, useRef } from 'react';
-import { useLatest } from '@/components/wakedo/useLatest';
 import { APP_NAME } from '@/constants/brand';
+import { useLatest } from '@/hooks/useLatest';
 import { loadSession } from '@/services/storage';
 import type { Alarm, AlarmSettings, SessionState } from '@/types/alarm.types';
 import type { AlarmPlatform, RingEvent } from '@/types/platform.types';

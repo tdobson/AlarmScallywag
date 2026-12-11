@@ -1,6 +1,7 @@
 /**
  * @fileoverview Alarm time maths and the text the UI shows about time.
- * Ported from legacy/maemo/src/daemon.cpp and qml/AlarmSettings.qml (updateUntilAlarm).
+ * Ported from legacy/maemo/src/daemon.cpp; the time left until the alarm grew out of
+ * qml/AlarmSettings.qml (updateUntilAlarm).
  * All local-time maths goes through the JS Date constructor, so daylight saving changes
  * behave as they do on the phone: a time skipped in spring moves forward, and a time that
  * happens twice in autumn means the second one (as daemon.cpp decided).
@@ -13,6 +14,7 @@ import type { AlarmTime } from '@/types/alarm.types';
 
 const MS_PER_MINUTE = 60_000;
 const MS_PER_HOUR = 60 * MS_PER_MINUTE;
+const MINUTES_PER_DAY = 24 * 60;
 const TIME_KEY_PATTERN = /^(\d{2}):(\d{2})$/;
 
 function minutesOfDay(hours: number, minutes: number): number {
@@ -75,13 +77,27 @@ export function effectiveAlarmTime(time: AlarmTime, now: Date): AlarmTime {
   return { hours: trigger.getHours(), minutes: trigger.getMinutes() };
 }
 
-/** "9 hours 36 minutes", "1 hour 1 minute", "36 minutes" (hours omitted when 0). */
-export function untilAlarmText(triggerAt: number, now: number): string {
-  const ms = Math.max(0, triggerAt - now);
-  const hours = Math.floor(ms / MS_PER_HOUR);
-  const minutes = Math.floor(ms / MS_PER_MINUTE) % 60;
-  const minuteText = plural(minutes, 'minute');
-  return hours === 0 ? minuteText : `${plural(hours, 'hour')} ${minuteText}`;
+/**
+ * How long until `triggerAt`, as in "Alarm in 7 hours 12 minutes". The original said "Until
+ * alarm: 9 hours 36 minutes" (updateUntilAlarm, hours and minutes, rounded down). Alarms can now
+ * be days away, so this counts days too and, as Android's own clock app does, rounds up to the
+ * next whole minute, leaves out the parts that are zero, and says "less than a minute" at the end.
+ */
+export function timeLeftText(triggerAt: number, now: number): string {
+  const ms = triggerAt - now;
+  if (ms < MS_PER_MINUTE) {
+    return 'less than a minute';
+  }
+  const totalMinutes = Math.ceil(ms / MS_PER_MINUTE);
+  const parts: [number, string][] = [
+    [Math.floor(totalMinutes / MINUTES_PER_DAY), 'day'],
+    [Math.floor(totalMinutes / 60) % 24, 'hour'],
+    [totalMinutes % 60, 'minute'],
+  ];
+  return parts
+    .filter(([count]) => count > 0)
+    .map(([count, word]) => plural(count, word))
+    .join(' ');
 }
 
 /** "4 min, 59 s remaining", "Snooze: 9 min, 2 s remaining", "59 s remaining". */

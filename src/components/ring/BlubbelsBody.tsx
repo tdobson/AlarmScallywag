@@ -15,7 +15,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { BlubbelsGame, type BlubbelsGameProps } from '@/components/blubbels/BlubbelsGame';
 import { PlopGame } from '@/components/plop/PlopGame';
-import { useLatest } from '@/components/wakedo/useLatest';
+import { useLatest } from '@/hooks/useLatest';
 import type { SessionState } from '@/types/alarm.types';
 import type { SessionInput } from '@/types/state.types';
 
