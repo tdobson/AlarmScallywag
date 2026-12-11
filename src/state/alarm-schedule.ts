@@ -98,6 +98,11 @@ function isActive(alarm: Alarm, input: ReconcileInput): boolean {
   return input.activeAlarmIds.some((id) => id === null || id === alarm.id);
 }
 
+/** The alarm's own ring is in progress (a ring whose alarm is not known does not count). */
+function isRinging(alarm: Alarm, input: ReconcileInput): boolean {
+  return input.activeAlarmIds.some((id) => id === alarm.id);
+}
+
 /** One one-shot alarm that is on, checked against the clock (see reconcileAlarms). */
 function reconcileOneShot(alarm: Alarm, input: ReconcileInput): Alarm {
   const { now } = input;
@@ -107,7 +112,11 @@ function reconcileOneShot(alarm: Alarm, input: ReconcileInput): Alarm {
   }
   if (alarm.triggerAt > now) {
     const kept = alarm.triggerAt === expected || isOccurrenceOf(alarm.time, alarm.triggerAt, now);
-    return kept ? alarm : { ...alarm, triggerAt: expected };
+    if (kept) {
+      return alarm;
+    }
+    // Ringing already: the platform rang it at its time in a new time zone, so it is due now.
+    return { ...alarm, triggerAt: isRinging(alarm, input) ? now : expected };
   }
   const stale = now - alarm.triggerAt > STALE_ALARM_MS;
   return stale && !isActive(alarm, input) ? { ...alarm, enabled: false, triggerAt: null } : alarm;
@@ -116,7 +125,9 @@ function reconcileOneShot(alarm: Alarm, input: ReconcileInput): Alarm {
 /**
  * The one-shot alarms checked on launch or on returning to the foreground:
  * - a future trigger that no longer matches the wall-clock time (time zone or daylight saving
- *   change) moves to the alarm's next time;
+ *   change) moves to the alarm's next time, or to now while that alarm rings (the platform rang
+ *   it at its time in the new zone, so the ring in progress is the one it was set for, and it
+ *   goes off when that ring is over);
  * - a trigger well in the past, while that alarm is not the one ringing, was used or missed, so
  *   the alarm goes off (it stays counted in history, as a used alarm does);
  * - one that is on without a trigger time (a damaged save) gets one.

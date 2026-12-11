@@ -258,6 +258,22 @@ describeInLondon('daylight saving in Europe/London (2026)', () => {
     }
   });
 
+  it("keeps the day's ring when asked during the first pass of the repeated hour", () => {
+    const daily = alarmWith({ time: { hours: 1, minutes: 30 }, repeatDays: EVERY_DAY });
+    const firstPass = Date.UTC(2026, 9, 25, 0, 45); // 01:45 BST, before the clocks go back
+
+    expect(nextTrigger(daily, firstPass)).toBe(Date.UTC(2026, 9, 25, 1, 30));
+    expect(buildSchedule([daily], firstPass)[0].triggerAt).toBe(Date.UTC(2026, 9, 25, 1, 30));
+  });
+
+  it("keeps the day's moved ring when asked inside the skipped hour's place", () => {
+    const daily = alarmWith({ time: { hours: 1, minutes: 30 }, repeatDays: EVERY_DAY });
+    const afterJump = Date.UTC(2026, 2, 29, 1, 10); // 02:10 BST, the ring is at 02:30 BST
+
+    expect(nextTrigger(daily, afterJump)).toBe(Date.UTC(2026, 2, 29, 1, 30));
+    expect(buildSchedule([daily], afterJump)[0].triggerAt).toBe(Date.UTC(2026, 2, 29, 1, 30));
+  });
+
   it('counts real hours to a repeating ring across a change', () => {
     const alarm = alarmWith({ repeatDays: [SUN] });
     const now = at(10, 24, 22);

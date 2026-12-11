@@ -204,6 +204,19 @@ describe('reconcileAlarms', () => {
     expect(scheduled(result.effects)?.map((ring) => ring.alarmId)).toEqual(['a1']);
   });
 
+  it('lets a one-shot alarm rung at its time in a new time zone go off when its ring ends', () => {
+    // Its trigger is still 07:00 in the old zone, an hour later here; it rang at 07:00 here.
+    const moved = on({ triggerAt: AT_SEVEN + 60 * MINUTE });
+    const { data: next, effects } = reduce(
+      data([moved]),
+      { type: 'reconcileAlarms', now: AT_SEVEN + MINUTE / 2, activeAlarmIds: ['a1'] },
+      { type: 'alarmFinished', alarmId: 'a1', now: AT_SEVEN + 2 * MINUTE },
+    );
+
+    expect(next.alarms[0]).toMatchObject({ enabled: false, triggerAt: null });
+    expect(scheduled(effects)).toEqual([]);
+  });
+
   it('switches off a one-shot alarm used or missed while away, keeping its count', () => {
     const later = AT_SEVEN + STALE_ALARM_MS + MINUTE;
     const { data: next, effects } = reduce(data([on()], { '07:00': 2 }), {

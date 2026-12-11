@@ -9,7 +9,7 @@
  */
 import type { Alarm } from '@/types/alarm.types';
 import type { ScheduledRing } from '@/types/platform.types';
-import { firstDayOffset, nextTriggerAt, occurrenceOn, weekdayOn } from './time';
+import { nextTriggerAt, occurrenceOn, weekdayOn } from './time';
 
 /**
  * How many days of rings of a repeating alarm the platform gets, so a repeating alarm keeps
@@ -18,7 +18,7 @@ import { firstDayOffset, nextTriggerAt, occurrenceOn, weekdayOn } from './time';
 export const SCHEDULE_DAYS = 8;
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
-/** A week and a day: every weekday comes up at least once from either first day. */
+/** A week and a day: every weekday comes up, and today's again after its time today has passed. */
 const SEARCH_DAYS = 8;
 
 type AlarmTiming = Pick<Alarm, 'time' | 'repeatDays'>;
@@ -28,14 +28,15 @@ export function isRepeating(alarm: Pick<Alarm, 'repeatDays'>): boolean {
 }
 
 /**
- * The rings of a repeating alarm on the `days` days from the first one it can ring on (today
- * while its time is ahead, to the minute), in order. Never at or before `now`.
+ * The rings of a repeating alarm on the `days` days from today, in order, leaving out those at or
+ * before `now`. Today's ring is compared as a moment, not as a time of day, so on the nights the
+ * clocks change it still counts while it is ahead: the second pass of the repeated autumn hour,
+ * and a time skipped in spring that rings an hour later.
  */
 function repeatingTriggers(alarm: AlarmTiming, now: number, days: number): number[] {
   const today = new Date(now);
-  const first = firstDayOffset(alarm.time, today);
   const triggers: number[] = [];
-  for (let offset = first; offset < first + days; offset++) {
+  for (let offset = 0; offset < days; offset++) {
     const weekday = weekdayOn(today, offset);
     const at = occurrenceOn(today, offset, alarm.time);
     if (alarm.repeatDays.some((day) => day === weekday) && at > now) {

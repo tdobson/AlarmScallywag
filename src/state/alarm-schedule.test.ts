@@ -85,6 +85,17 @@ describe('reconcileAlarms', () => {
     expect(reconciled(alarm, { now: firstPass })).toBe(alarm);
   });
 
+  it('makes a moved trigger due now while that alarm rings (the platform moved its ring)', () => {
+    // Set an hour to the west: its 07:00 is 08:00 here, and the platform rang it at 07:00 here.
+    const ringing = AT_SEVEN + 30 * 1000;
+    const alarm = on(AT_SEVEN + 60 * MINUTE);
+
+    expect(reconciled(alarm, { now: ringing, activeAlarmIds: ['a1'] }).triggerAt).toBe(ringing);
+    expect(reconciled(alarm, { now: ringing, activeAlarmIds: [null] }).triggerAt).toBe(
+      AT_SEVEN + 24 * 60 * MINUTE,
+    );
+  });
+
   it('gives a one-shot alarm that is on without a trigger time one', () => {
     expect(reconciled(on(null)).triggerAt).toBe(AT_SEVEN);
   });
