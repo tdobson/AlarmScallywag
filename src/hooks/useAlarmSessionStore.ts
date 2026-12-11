@@ -98,12 +98,21 @@ function isOtherAlarm(current: SessionState, event: RingEvent): boolean {
 }
 
 /**
+ * A ring of an alarm that started well after the session's ring: a later occurrence (a repeating
+ * alarm a day on), not the ring the session is for. The same rule as a stored session on launch.
+ */
+function isLaterRing(current: SessionState, event: RingEvent): boolean {
+  return event.kind === 'alarm' && current.startedAt < event.startedAt - RING_MATCH_SLACK_MS;
+}
+
+/**
  * The session for a ring the platform reports (onRing). The caller commits it as fresh, so its
  * output is pushed again. A real ring that is still going on (ringing,
  * snoozing or given up) keeps its session, but the platform has just restarted its sound and
  * vibrator: a due snooze restarts from the ring's startedAt, and a sounding ring follows the
- * restarted vibrator pattern. Anything else (no session, a test, a finished one, or the ring of
- * another alarm) is replaced by a new session for the alarm that rang, of that alarm's type.
+ * restarted vibrator pattern. Anything else (no session, a test, a finished one, the ring of
+ * another alarm, or a later ring of the same alarm) is replaced by a new session for the alarm that
+ * rang, of that alarm's type.
  */
 export function sessionForRing(
   current: SessionState | null,
@@ -115,7 +124,8 @@ export function sessionForRing(
     current === null ||
     current.test ||
     current.phase === 'dismissed' ||
-    isOtherAlarm(current, event)
+    isOtherAlarm(current, event) ||
+    isLaterRing(current, event)
   ) {
     return newSession(event, event.startedAt, false, settings, alarms);
   }
@@ -205,8 +215,10 @@ export interface SessionStore {
   /**
    * Replace the session. `fresh`: it is a new (or restored) session, so its phase counts as just
    * entered and the platform output is pushed again. null forgets the stored session too.
+   * `replaced`: the session `next` replaces when that is not the current one (the stored session
+   * on launch); another ring taking over from it finishes it, as from the current one.
    */
-  commit(next: SessionState | null, fresh?: boolean): void;
+  commit(next: SessionState | null, fresh?: boolean, replaced?: SessionState | null): void;
 }
 
 /** The alarm a session rings for, as the platform wants it. */
@@ -262,15 +274,24 @@ function enterPhase(deps: SessionStoreDeps, previous: SessionState | null, next:
 }
 
 /**
- * Whether `next` is the ring of another alarm taking over from a real ring still in progress
- * (see sessionForRing): that ring is then over without being dismissed.
+ * Whether `next` is a new session, not `previous` carrying on: every change to a ring keeps its
+ * startedAt, except a snooze that rings again, which keeps its snooze count (at least 1).
+ */
+function isNewRing(previous: SessionState, next: SessionState): boolean {
+  return next.numSnooze === 0 && next.startedAt !== previous.startedAt;
+}
+
+/**
+ * Whether `next` is another ring taking over from a real ring still in progress (see
+ * sessionForRing): the ring of another alarm, or a later ring of the same one. The ring taken
+ * over is then over without being dismissed.
  */
 export function takesOver(previous: SessionState, next: SessionState): boolean {
   return (
     !previous.test &&
     previous.phase !== 'dismissed' &&
     next !== previous &&
-    next.alarmId !== previous.alarmId
+    (next.alarmId !== previous.alarmId || isNewRing(previous, next))
   );
 }
 
@@ -307,12 +328,17 @@ export function useAlarmSessionStore(deps: SessionStoreDeps): SessionStore {
 
   /** Everything a new session state sets off: platform calls and the save. */
   const followUp = useCallback(
-    (previous: SessionState | null, next: SessionState, fresh: boolean) => {
+    (
+      previous: SessionState | null,
+      next: SessionState,
+      fresh: boolean,
+      ended: SessionState | null,
+    ) => {
       if (fresh) {
         lastOutput.current = null;
       }
-      if (previous !== null && takesOver(previous, next)) {
-        finishTakenOver(depsRef.current, previous);
+      if (ended !== null && takesOver(ended, next)) {
+        finishTakenOver(depsRef.current, ended);
       }
       const before = fresh ? null : previous;
       if (before === null || before.phase !== next.phase) {
@@ -327,7 +353,7 @@ export function useAlarmSessionStore(deps: SessionStoreDeps): SessionStore {
   );
 
   const commit = useCallback(
-    (next: SessionState | null, fresh = false) => {
+    (next: SessionState | null, fresh = false, replaced: SessionState | null = null) => {
       const previous = sessionRef.current;
       if (next === previous && !fresh) {
         return;
@@ -339,7 +365,7 @@ export function useAlarmSessionStore(deps: SessionStoreDeps): SessionStore {
         persist(clearSession);
         return;
       }
-      followUp(previous, next, fresh);
+      followUp(previous, next, fresh, previous ?? replaced);
     },
     [followUp, persist],
   );

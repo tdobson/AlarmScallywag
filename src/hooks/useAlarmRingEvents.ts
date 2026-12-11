@@ -1,7 +1,9 @@
 /**
  * @fileoverview Where alarm sessions come from: on launch, the stored session and the platform's
  * ringing state (restoredSession); after that, every ring the platform reports (onRing). Rings
- * are told apart by their startedAt, so a ring reported both ways starts one session.
+ * are told apart by their startedAt, so a ring reported both ways starts one session. A ring that
+ * replaces an unfinished session (another alarm, or a later ring of the same one) finishes it,
+ * also when it rang while the app was not running.
  */
 import { type RefObject, useEffect, useRef } from 'react';
 import { APP_NAME } from '@/constants/brand';
@@ -17,7 +19,7 @@ export interface RingEventsDeps {
   /** The alarm list, for the type of the alarm that rings. */
   alarmsRef: RefObject<readonly Alarm[]>;
   sessionRef: RefObject<SessionState | null>;
-  commit(next: SessionState | null, fresh?: boolean): void;
+  commit(next: SessionState | null, fresh?: boolean, replaced?: SessionState | null): void;
   now(): number;
 }
 
@@ -56,7 +58,9 @@ export function useAlarmRingEvents(deps: RingEventsDeps): void {
       if (sessionRef.current !== null) {
         return;
       }
-      commit(restoredSession(stored, ringing, settingsRef.current, alarmsRef.current, now()), true);
+      const next = restoredSession(stored, ringing, settingsRef.current, alarmsRef.current, now());
+      // A ring that took over from the stored one while the app was not running finishes it.
+      commit(next, true, stored);
     };
     restore().catch((error: unknown) => {
       console.warn(`${APP_NAME}: could not restore the alarm`, error);

@@ -129,6 +129,33 @@ describe('sessionForRing', () => {
     expect(sessionForRing(stored, event, settings, ALARMS)).toBe(stored);
   });
 
+  it('starts afresh for a later ring of the same alarm, given up or still ringing', () => {
+    const day = 24 * 60 * MINUTE;
+    const event = { kind: 'alarm' as const, startedAt: T0 + day, alarmId: 'gym', module: null };
+    const rang = { ...ring('normal'), alarmId: 'gym' };
+    const gaveUp: SessionState = { ...rang, phase: 'gaveUp', playing: false, playingSince: null };
+    for (const current of [gaveUp, rang]) {
+      expect(sessionForRing(current, event, settings, ALARMS)).toMatchObject({
+        alarmId: 'gym',
+        module: 'movement',
+        phase: 'ringing',
+        playing: true,
+        startedAt: T0 + day,
+      });
+    }
+  });
+
+  it('keeps the session for a ring of the same alarm that started with it', () => {
+    const rang = { ...ring('normal'), alarmId: 'gym' };
+    const event = {
+      kind: 'alarm' as const,
+      startedAt: T0 + RING_MATCH_SLACK_MS,
+      alarmId: 'gym',
+      module: null,
+    };
+    expect(sessionForRing(rang, event, settings, ALARMS).startedAt).toBe(T0);
+  });
+
   it('replaces a test or a finished session', () => {
     const event = { kind: 'alarm' as const, startedAt: T0 + MINUTE, ...UNKNOWN };
     expect(sessionForRing(ring('normal', true), event, settings, ALARMS)?.test).toBe(false);
@@ -208,6 +235,17 @@ describe('takesOver', () => {
   it('is a real ring in progress replaced by the ring of another alarm', () => {
     expect(takesOver(work, gym)).toBe(true);
     expect(takesOver({ ...work, phase: 'snoozing', snoozeUntil: T0 + MINUTE }, gym)).toBe(true);
+  });
+
+  it('is a later ring of the same alarm', () => {
+    const tomorrow = { ...work, startedAt: T0 + 24 * 60 * MINUTE };
+    expect(takesOver({ ...work, phase: 'gaveUp', playing: false }, tomorrow)).toBe(true);
+  });
+
+  it('is not a snooze that rings again', () => {
+    const snoozed = snoozing(work, T0 + 10 * MINUTE);
+    const again = { ...snoozed, phase: 'ringing' as const, startedAt: T0 + 10 * MINUTE };
+    expect(takesOver(snoozed, again)).toBe(false);
   });
 
   it('is not a ring that carries on, a test, or a finished ring', () => {

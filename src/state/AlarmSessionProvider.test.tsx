@@ -258,6 +258,23 @@ describe('a Blubbels alarm', () => {
     expect(alarmFinished).toHaveBeenCalledWith('a1');
     expect(platform.cancelSnooze).toHaveBeenCalled();
   });
+
+  it('a later ring of the same alarm rings afresh, though the one before gave up', async () => {
+    const daily = alarmWith({ id: 'daily', module: 'normal', repeatDays: [0, 1, 2, 3, 4, 5, 6] });
+    await mount({}, [daily]);
+    act(() => platform.fire({ kind: 'alarm', startedAt: T0, alarmId: 'daily' }));
+    await advance(6 * MINUTE);
+    expect(session().phase).toBe('gaveUp');
+
+    const tomorrow = T0 + 24 * 60 * MINUTE;
+    jest.setSystemTime(tomorrow);
+    act(() => platform.fire({ kind: 'alarm', startedAt: tomorrow, alarmId: 'daily' }));
+    await advance(SECOND);
+
+    expect(session()).toMatchObject({ alarmId: 'daily', phase: 'ringing', startedAt: tomorrow });
+    expect(lastOutput()?.playing).toBe(true);
+    expect(alarmFinished).toHaveBeenCalledWith('daily');
+  });
 });
 
 describe('snoozing', () => {
@@ -402,6 +419,33 @@ describe('on launch', () => {
       startedAt: T0 - SECOND,
       test: false,
     });
+  });
+
+  it('finishes a stored session that a ring of another alarm took over while away', async () => {
+    const wake = alarmWith({ id: 'wake', module: 'normal' });
+    const ringing = startSession('blubbels', T0 - 10 * MINUTE, { test: false, alarmId: 'a1' });
+    await saveSession({
+      ...ringing,
+      phase: 'snoozing',
+      numSnooze: 1,
+      playing: false,
+      playingSince: null,
+      snoozeUntil: T0 + MINUTE,
+    });
+    platform.ringing = {
+      ringing: true,
+      startedAt: T0 - SECOND,
+      kind: 'alarm',
+      test: false,
+      alarmId: 'wake',
+      module: 'normal',
+    };
+
+    await mount({}, [A1, wake]);
+
+    expect(session()).toMatchObject({ alarmId: 'wake', phase: 'ringing' });
+    expect(platform.cancelSnooze).toHaveBeenCalled();
+    expect(alarmFinished).toHaveBeenCalledWith('a1');
   });
 
   it('keeps a snooze in progress and schedules it again', async () => {
