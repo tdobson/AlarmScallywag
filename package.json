@@ -52,7 +52,8 @@
     "export:android": "scripts/low expo export --platform android --output-dir dist-android",
     "e2e": "npm run export:web && scripts/low playwright test",
     "doctor": "expo-doctor",
-    "gen:sound": "node scripts/gen-alarm-sound.mjs"
+    "gen:sound": "node scripts/gen-alarm-sound.mjs",
+    "gen:icons": "scripts/low node scripts/render-icons.mjs"
   },
   "private": true,
   "license": "GPL-2.0-or-later",

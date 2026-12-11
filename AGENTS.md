@@ -27,10 +27,11 @@ plugging in the charger can stop it).
 | `src/state/`                                                       | App state provider: persisted data, alarm orchestration.                                                                                                                           |
 | `src/hooks/`, `src/components/`, `src/screens/`, `src/navigation/` | UI. `components/wakedo` is the clock UI (front of the Home card), `components/alarm-setup` the Material alarm settings page on its back, `components/blubbels` the game board.     |
 | `modules/alarm-scallywag-native/`                                  | Local Expo module (Kotlin): exact alarms (`AlarmManager.setAlarmClock`), the foreground ringing service, the full-screen alarm notification, re-arming after reboot. Android only. |
-| `assets/`                                                          | App icons, the Wakedo images (from `legacy/maemo/qml`), the alarm sound.                                                                                                           |
+| `assets/`                                                          | The app icon PNGs (rendered from the SVG sources in `assets/icon/`), the Wakedo images (from `legacy/maemo/qml`), the alarm sound.                                                 |
 | `e2e/`                                                             | Playwright smoke tests against the web export.                                                                                                                                     |
 | `scripts/low`                                                      | Runs a command at the lowest CPU and IO priority.                                                                                                                                  |
 | `scripts/android-compile.sh`                                       | Compiles the Android app, locally or on a build host (see Machine rules).                                                                                                          |
+| `scripts/render-icons.mjs`                                         | Renders `assets/icon/*.svg` to the icon PNGs (`npm run gen:icons`).                                                                                                                |
 | `CREDITS.md`                                                       | Who made EvilAlarm and its artwork, with licences. Keep it in step with the About screen (`src/screens/about/credits.ts`).                                                         |
 
 ## Commands
@@ -47,6 +48,7 @@ npm run web                 # dev server, web
 npm run export:web          # static web build into dist/
 npm run export:android      # JS bundle for Android (proves Metro can bundle it, no SDK needed)
 npm run e2e                 # export web, then Playwright smoke tests
+npm run gen:icons           # render assets/icon/*.svg to the icon PNGs (Playwright's Chromium)
 npx expo-doctor             # dependency and config sanity
 scripts/android-compile.sh  # prebuild + Gradle assembleRelease (local), APK into dist-android/
 ```

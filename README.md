@@ -89,7 +89,8 @@ AlarmScallywag is a port of that app to React Native and TypeScript, done with E
 Blubbels are the same, down to how fast the bubbles fall, and the alarms behave as they did on
 the N900. The clock face is still Wakedo's. The settings side of it is now a standard Android
 page with the system time picker, and the bell on the page corner has been redrawn so that
-everything in the app can be used commercially.
+everything in the app can be used commercially. The icon is new as well: an alarm clock built
+out of the game's bubbles.
 
 The original Qt source is kept in [`legacy/maemo/`](legacy/maemo/), and the full EvilAlarm
 history is in this repository's git log.
@@ -99,8 +100,8 @@ history is in this repository's git log.
 - Christian Pulvermacher: EvilAlarm, its alarm types and Blubbels.
 - Olli Savolainen (pilpi): the Wakedo design.
 - The clock photo is used with permission from Julia at Winter's Moon. The page corner is public
-  domain (Benjamin Bois), the icon comes from Everaldo Coelho's Crystal Project icons (LGPL), and
-  the clock animation builds on Nokia's Qt clocks example (BSD).
+  domain (Benjamin Bois), and the clock animation builds on Nokia's Qt clocks example (BSD). The
+  app icon and the bell were drawn for this app and are public domain (CC0).
 
 [CREDITS.md](CREDITS.md) has the details and the licence of every piece, and the app's About
 screen shows the same.

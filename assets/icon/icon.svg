@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- The app icon, a clock made of bubbles: the full square with its background and the ringing
+       arcs. Our own artwork, CC0 1.0 (public domain dedication). Render with npm run gen:icons. -->
+  <title>App icon: a clock made of bubbles</title>
+  <defs>
+    <radialGradient id="bg" cx="0.5" cy="0.42" r="0.62">
+      <stop offset="0" stop-color="#3a3d4b"/>
+      <stop offset="1" stop-color="#1f2128"/>
+    </radialGradient>
+    <radialGradient id="body" cx="0.3" cy="0.3" fx="0.3" fy="0.3" r="0.8">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.4" stop-color="#ffb400"/>
+      <stop offset="1" stop-color="#402d00"/>
+    </radialGradient>
+    <radialGradient id="bellL" cx="0.3" cy="0.3" fx="0.3" fy="0.3" r="0.8">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.4" stop-color="#ff2d2d"/>
+      <stop offset="1" stop-color="#400808"/>
+    </radialGradient>
+    <radialGradient id="bellR" cx="0.3" cy="0.3" fx="0.3" fy="0.3" r="0.8">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.4" stop-color="#3d6bff"/>
+      <stop offset="1" stop-color="#1c3392"/>
+    </radialGradient>
+    <radialGradient id="metal" cx="0.3" cy="0.3" fx="0.3" fy="0.3" r="0.8">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.4" stop-color="#a0a0a4"/>
+      <stop offset="1" stop-color="#262628"/>
+    </radialGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <g transform="translate(512 512) scale(13.2) translate(-54 -55.5)">
+  <g transform="rotate(-10 54 57)">
+    <!-- ringing -->
+    <path d="M26.93 32.58 A12.6 12.6 0 0 1 33.48 25.79" fill="none" stroke="#c8c95e" stroke-width="2.8" stroke-linecap="round"/>
+    <path d="M23.6 29.32 A17 17 0 0 1 30.11 22.58" fill="none" stroke="#c8c95e" stroke-width="2.8" stroke-linecap="round"/>
+    <path d="M74.52 25.79 A12.6 12.6 0 0 1 81.07 32.58" fill="none" stroke="#c8c95e" stroke-width="2.8" stroke-linecap="round"/>
+    <path d="M77.89 22.58 A17 17 0 0 1 84.4 29.32" fill="none" stroke="#c8c95e" stroke-width="2.8" stroke-linecap="round"/>
+    <!-- legs with little bubble feet -->
+    <line x1="45.61" y1="69.44" x2="40.3" y2="77.31" stroke="#8c8c92" stroke-width="4.2" stroke-linecap="round"/>
+    <line x1="62.39" y1="69.44" x2="67.7" y2="77.31" stroke="#8c8c92" stroke-width="4.2" stroke-linecap="round"/>
+    <circle cx="39.78" cy="78.89" r="3.1" fill="url(#metal)"/>
+    <circle cx="68.22" cy="78.89" r="3.1" fill="url(#metal)"/>
+    <!-- the hammer between the bells, swinging -->
+    <line x1="54" y1="37" x2="57.77" y2="29.27" stroke="#8c8c92" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="57.77" cy="29.27" r="3.2" fill="url(#metal)"/>
+    <!-- bells: two small bubbles -->
+    <circle cx="38.61" cy="37.3" r="9" fill="url(#bellL)"/>
+    <circle cx="69.39" cy="37.3" r="9" fill="url(#bellR)"/>
+    <!-- body: one big bubble, outlined in the background colour so it stands clear of the bells -->
+    <circle cx="54" cy="57" r="21" fill="url(#body)" stroke="#141518" stroke-width="1.4"/>
+    <!-- hands at four o'clock -->
+    <line x1="54" y1="57" x2="62.66" y2="62" stroke="#141518" stroke-width="4.4" stroke-linecap="round"/>
+    <line x1="54" y1="57" x2="54" y2="42.5" stroke="#141518" stroke-width="3.6" stroke-linecap="round"/>
+    <circle cx="54" cy="57" r="2.6" fill="#141518"/>
+  </g>
+  </g>
+</svg>

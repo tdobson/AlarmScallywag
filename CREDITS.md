@@ -33,20 +33,19 @@ These are the images from EvilAlarm that are still in use, as listed in
 `legacy/maemo/debian/copyright`. Where each file in `assets/images/wakedo/` came from is in
 [its README](assets/images/wakedo/README.md).
 
-| Artwork                                            | By                                                                              | Licence                                      | Source                                                           | Used in                                                                                                    |
-| -------------------------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Alarm clock photo, "Vintage Oversized Alarm Clock" | Julia at Winter's Moon                                                          | Permission granted to place it under the GPL | <http://www.wintersmoon.bigcartel.com/>                          | `clock-face.png`, cut out of Wakedo's `time-display-bg.png`                                                |
-| Paper corner                                       | Benjamin Bois                                                                   | Public domain                                | <http://www.openclipart.org/detail/7660/paper-corner-by-benbois> | `page-corner.png`                                                                                          |
-| Program icon                                       | Derived from the Crystal Project Icons, Copyright (c) 2006-2007 Everaldo Coelho | LGPL                                         | <http://www.everaldo.com/crystal/>                               | The app icons in `assets/` (see below)                                                                     |
-| Clock hands, background, Wakedo icon               | Olli Savolainen (pilpi), for Wakedo                                             | GPL-2.0-or-later, as EvilAlarm               | `legacy/maemo/qml/`                                              | `hour-hand.png`, `minute-hand.png`, `second-hand.png`, `alarm-hand.png`, `plain-bg.png`, `wakedo-icon.png` |
+| Artwork                                            | By                                  | Licence                                      | Source                                                           | Used in                                                                                                    |
+| -------------------------------------------------- | ----------------------------------- | -------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Alarm clock photo, "Vintage Oversized Alarm Clock" | Julia at Winter's Moon              | Permission granted to place it under the GPL | <http://www.wintersmoon.bigcartel.com/>                          | `clock-face.png`, cut out of Wakedo's `time-display-bg.png`                                                |
+| Paper corner                                       | Benjamin Bois                       | Public domain                                | <http://www.openclipart.org/detail/7660/paper-corner-by-benbois> | `page-corner.png`                                                                                          |
+| Clock hands, background, Wakedo icon               | Olli Savolainen (pilpi), for Wakedo | GPL-2.0-or-later, as EvilAlarm               | `legacy/maemo/qml/`                                              | `hour-hand.png`, `minute-hand.png`, `second-hand.png`, `alarm-hand.png`, `plain-bg.png`, `wakedo-icon.png` |
 
 ### The app icon
 
-`assets/icon.png`, `assets/favicon.png`, `assets/splash-icon.png`,
-`assets/android-icon-foreground.png` and `assets/android-icon-monochrome.png` were made from
-EvilAlarm's own icon, `legacy/maemo/icons/evilalarm.png` (the adaptive icon's background layer is
-just the app's background colour). That icon was derived from the Crystal Project Icons by
-Everaldo Coelho (Copyright (c) 2006-2007, LGPL), so ours are too.
+The app icon is a clock made of the game's bubbles: an amber bubble for the body, a red and a
+blue one for the bells, grey ones for the hammer and the feet. It was drawn for this app and is
+dedicated to the public domain under CC0 1.0. The sources are the SVG files in
+[`assets/icon/`](assets/icon/); `scripts/render-icons.mjs` renders them to `assets/icon.png`,
+`assets/favicon.png`, `assets/splash-icon.png` and the three `assets/android-icon-*.png` layers.
 
 ### The bell
 
@@ -61,6 +60,10 @@ clause would have tied the app's hands. Nothing in this list now restricts comme
   (<http://www.flickr.com/photos/dugspr/5207065253/>), replaced by the drawn bell above.
 - Metal ball of the original alarm settings switch, Alexandre Duret-Lutz, CC BY-SA 2.0: the
   settings side of the card is a standard Material page in this port.
+- EvilAlarm's program icon (`legacy/maemo/icons/evilalarm.png`), derived from the Crystal Project
+  Icons, Copyright (c) 2006-2007 Everaldo Coelho, LGPL (<http://www.everaldo.com/crystal/>). The
+  app icons were made from it until the bubble clock above replaced them; it stays in
+  `legacy/maemo/` with the rest of the original.
 
 ## Code from elsewhere
 

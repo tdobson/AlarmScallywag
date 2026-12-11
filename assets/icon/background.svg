@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+  <!-- The app icon's Android adaptive background layer (108 unit grid). Our own artwork, CC0 1.0
+       (public domain dedication). -->
+  <title>App icon, background layer</title>
+  <defs>
+    <radialGradient id="bg" cx="0.5" cy="0.42" r="0.62">
+      <stop offset="0" stop-color="#3a3d4b"/>
+      <stop offset="1" stop-color="#1f2128"/>
+    </radialGradient>
+  </defs>
+  <rect width="108" height="108" fill="url(#bg)"/>
+</svg>

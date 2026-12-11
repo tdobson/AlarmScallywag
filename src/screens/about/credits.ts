@@ -70,11 +70,8 @@ export const ARTWORK: readonly CreditEntry[] = [
   {
     id: 'app-icon',
     title: 'App icon',
-    description:
-      "EvilAlarm's icon, derived from the Crystal Project icons, Copyright (c) 2006-2007 Everaldo " +
-      'Coelho, LGPL.',
+    description: 'A clock made of bubbles, drawn for this app, CC0 (public domain).',
     icon: 'image-outline',
-    url: 'http://www.everaldo.com/crystal/',
   },
 ];
 

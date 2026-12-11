@@ -31,7 +31,8 @@ describe('AboutScreen', () => {
     expect(screen.getByText(/Drawn for AlarmScallywag/)).toBeOnTheScreen();
     expect(screen.queryByText(/Sprott|BY-NC/)).toBeNull();
     expect(screen.getByText(/Benjamin Bois, public domain/)).toBeOnTheScreen();
-    expect(screen.getByText(/Everaldo Coelho, LGPL/)).toBeOnTheScreen();
+    expect(screen.getByText(/clock made of bubbles, drawn for this app, CC0/)).toBeOnTheScreen();
+    expect(screen.queryByText(/Everaldo|Crystal/)).toBeNull();
     expect(screen.getByText(/Nokia Corporation/)).toBeOnTheScreen();
     expect(screen.queryByText(/metal ball/i)).toBeNull();
   });
