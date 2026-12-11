@@ -136,10 +136,8 @@ Then grep for the old name, case-insensitive and also run together or with hyphe
 `node_modules`, `dist`, `legacy` and `prototypes`. Only the legacy prefix list, the old sound ids
 and their tests should still have it.
 
-Still open from the rename to Wakeypop, for the maintainer: step 9 (rename the GitHub repo and
-set the `github` remote), a new EAS project for the new slug before the next EAS build (step 2),
-and on the test phone, switching off the old app's alarms and uninstalling it (step 2). Delete
-this paragraph once they are done.
+Still open from the rename to Wakeypop, for the maintainer: on the test phone, switch off the old
+app's alarms and uninstall it (step 2). Delete this paragraph once that is done.
 
 ## Faithful port notes
 
