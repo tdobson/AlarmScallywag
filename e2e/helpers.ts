@@ -72,13 +72,13 @@ export async function seedAppData(page: Page, data: Record<string, unknown>): Pr
         window.localStorage.setItem(key, value);
       }
     },
-    { key: DATA_KEY, value: JSON.stringify({ version: 1, ...data }) },
+    { key: DATA_KEY, value: JSON.stringify({ version: 2, ...data }) },
   );
 }
 
 /** The parts of the saved AppData the tests look at. */
 export interface SavedData {
-  alarm?: { enabled?: boolean; time?: { hours: number; minutes: number } };
+  alarms?: { id?: string; enabled?: boolean; time?: { hours: number; minutes: number } }[];
   settings?: Record<string, unknown>;
   history?: { used?: Record<string, number>; favorites?: string[] };
 }

@@ -35,7 +35,7 @@ test('switching the alarm on shows the time left, and it survives a reload', asy
   await toggleAlarm(page);
   await expect(alarmSwitch(page)).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByTestId('until-alarm')).toContainText('Rings in');
-  await waitForSave(page, (data) => data.alarm?.enabled === true);
+  await waitForSave(page, (data) => data.alarms?.[0]?.enabled === true);
 
   await page.reload();
   await expect(page.getByTestId('clock-alarm-at')).toHaveText('Alarm at 07:00');
@@ -51,7 +51,7 @@ test('a time typed into the time input is kept across a reload', async ({ page }
   await alarmTimeInput(page).fill('08:15');
   await waitForSave(
     page,
-    (data) => data.alarm?.time?.hours === 8 && data.alarm.time.minutes === 15,
+    (data) => data.alarms?.[0]?.time?.hours === 8 && data.alarms[0].time.minutes === 15,
   );
 
   await page.reload();
@@ -72,7 +72,7 @@ test('the time input works from the keyboard', async ({ page }) => {
   await expect(alarmTimeInput(page)).toBeFocused();
   await page.keyboard.press('ArrowUp');
   await expect(alarmTimeInput(page)).toHaveValue('08:00');
-  await waitForSave(page, (data) => data.alarm?.time?.hours === 8);
+  await waitForSave(page, (data) => data.alarms?.[0]?.time?.hours === 8);
 });
 
 test('the keep-this-tab-open hint is one slim line and can be put away', async ({ page }) => {
@@ -152,5 +152,12 @@ for (const legacy of LEGACY_DATA) {
     await page.reload();
     await flipToBack(page);
     await expect(alarmTimeInput(page)).toHaveValue('06:45');
+
+    // The one alarm of the old data is now the only alarm of the list.
+    await alarmTimeInput(page).fill('06:50');
+    await waitForSave(
+      page,
+      (data) => data.alarms?.length === 1 && data.alarms[0]?.time?.minutes === 50,
+    );
   });
 }

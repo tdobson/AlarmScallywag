@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { chooseMenu, flipToBack, openHome, seedAppData, toggleAlarm } from './helpers';
+import { chooseMenu, flipToBack, openHome, seedAppData, toggleAlarm, waitForSave } from './helpers';
 
 test('Test alarm opens the Ring screen, and Stop goes back home', async ({ page }) => {
   // The game alarm picks a game at random: keep only Blubbels on so the test knows which.
@@ -49,5 +49,43 @@ test.describe('a real alarm', () => {
     await expect(page.getByTestId('ring-test-tag')).toHaveCount(0);
     // A real Blubbels alarm has no Stop until the game is won or the alarm gives up.
     await expect(page.getByTestId('ring-stop')).toHaveCount(0);
+  });
+
+  test('of several alarms, the one that is due rings with its own type', async ({ page }) => {
+    const alarm = { enabled: true, label: '', triggerAt: null };
+    await seedAppData(page, {
+      settings: { defaultModule: 'blubbels' },
+      alarms: [
+        {
+          ...alarm,
+          id: 'late',
+          time: { hours: 9, minutes: 0 },
+          repeatDays: [],
+          module: 'blubbels',
+        },
+        // Every day at 07:00, a Normal alarm.
+        {
+          ...alarm,
+          id: 'daily',
+          time: { hours: 7, minutes: 0 },
+          repeatDays: [0, 1, 2, 3, 4, 5, 6],
+          module: 'normal',
+        },
+      ],
+    });
+    await page.clock.install({ time: Date.UTC(2026, 11, 10, 6, 58, 30) });
+    await openHome(page);
+    await expect(page.getByTestId('clock-alarm-at')).toHaveText('Alarm at 07:00');
+
+    await page.clock.fastForward('02:00');
+
+    await expect(page.getByTestId('ring-screen')).toBeVisible();
+    await expect(page.getByTestId('ring-blubbels')).toHaveCount(0);
+    await page.getByTestId('ring-stop').click();
+
+    // The daily alarm stays on for tomorrow; the 09:00 one is next.
+    await expect(page.getByTestId('home-screen')).toBeVisible();
+    await expect(page.getByTestId('clock-alarm-at')).toHaveText('Alarm at 09:00');
+    await waitForSave(page, (data) => data.alarms?.every((saved) => saved.enabled) === true);
   });
 });
