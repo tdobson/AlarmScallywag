@@ -284,11 +284,12 @@ function isNewRing(previous: SessionState, next: SessionState): boolean {
 /**
  * Whether `next` is another ring taking over from a real ring still in progress (see
  * sessionForRing): the ring of another alarm, or a later ring of the same one. The ring taken
- * over is then over without being dismissed.
+ * over is then over without being dismissed. A test ring never takes over.
  */
 export function takesOver(previous: SessionState, next: SessionState): boolean {
   return (
     !previous.test &&
+    !next.test &&
     previous.phase !== 'dismissed' &&
     next !== previous &&
     (next.alarmId !== previous.alarmId || isNewRing(previous, next))

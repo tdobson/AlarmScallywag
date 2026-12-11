@@ -254,6 +254,10 @@ describe('takesOver', () => {
     expect(takesOver({ ...work, test: true }, gym)).toBe(false);
     expect(takesOver({ ...work, phase: 'dismissed' }, gym)).toBe(false);
   });
+
+  it('is never a test ring, which is no alarm of the list', () => {
+    expect(takesOver(work, { ...ring('normal', true), startedAt: T0 + MINUTE })).toBe(false);
+  });
 });
 
 describe('Stop without a motion sensor', () => {
