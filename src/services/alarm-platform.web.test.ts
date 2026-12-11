@@ -18,7 +18,7 @@ const SOURCE = { alarmId: 'a1', module: 'normal' } as const;
 
 /** One ring of the schedule, for the alarm in SOURCE. */
 function ringAt(triggerAt: number): ScheduledRing[] {
-  return [{ ...SOURCE, triggerAt, repeating: false }];
+  return [{ ...SOURCE, triggerAt, repeating: false, label: '' }];
 }
 
 describe('web AlarmPlatform', () => {

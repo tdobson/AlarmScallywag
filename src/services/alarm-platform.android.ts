@@ -46,11 +46,12 @@ export function createAndroidAlarmPlatform(native: WakeypopNativeLike): AlarmPla
     },
     async scheduleAlarms(rings) {
       native.scheduleAlarms(
-        rings.map(({ alarmId, triggerAt, module, repeating }) => ({
+        rings.map(({ alarmId, triggerAt, module, repeating, label }) => ({
           alarmId,
           triggerAt,
           module,
           repeating,
+          label,
         })),
       );
     },

@@ -54,7 +54,7 @@ class RingService : Service() {
     val gaveUp = if (ring === current) RingState.gaveUp else ring?.isPastTimeout(now) == true
     // A service started with startForegroundService() must call startForeground() within a few
     // seconds, even if it is about to stop, or Android crashes the app.
-    if (!goForeground(ring?.request?.test ?: true, gaveUp)) {
+    if (!goForeground(ring?.request?.test ?: true, ring?.request?.label ?: "", gaveUp)) {
       ring?.let { couldNotRing(it, fresh != null) }
       stopSelf()
       return START_NOT_STICKY
@@ -191,7 +191,7 @@ class RingService : Service() {
     cancelWatchdog()
     RingState.giveUp()
     output?.giveUp()
-    RingNotification.showGaveUp(this, ring.request.test)
+    RingNotification.showGaveUp(this, ring.request.test, ring.request.label)
     releaseWakeLock()
   }
 
@@ -207,12 +207,12 @@ class RingService : Service() {
     return if (store.snoozePending(now)) null else ring
   }
 
-  private fun goForeground(test: Boolean, gaveUp: Boolean): Boolean =
+  private fun goForeground(test: Boolean, label: String, gaveUp: Boolean): Boolean =
     try {
       ServiceCompat.startForeground(
         this,
         AlarmContract.NOTIFICATION_ID,
-        RingNotification.build(this, test, gaveUp = gaveUp),
+        RingNotification.build(this, test, label, gaveUp = gaveUp),
         ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
       )
       true

@@ -18,5 +18,9 @@ class ScheduledRingRecord : Record {
   @Field
   val repeating: Boolean = false
 
-  internal fun toEntry() = ScheduleEntry(alarmId, triggerAt.toLong(), module, repeating)
+  /** The alarm's label, '' for none. */
+  @Field
+  val label: String = ""
+
+  internal fun toEntry() = ScheduleEntry(alarmId, triggerAt.toLong(), module, repeating, label)
 }

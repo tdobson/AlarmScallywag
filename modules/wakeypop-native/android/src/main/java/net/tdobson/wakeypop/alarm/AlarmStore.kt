@@ -59,6 +59,7 @@ internal class AlarmStore(context: Context) {
       putString(KEY_SINGLE_KIND, ring.kind)
       putString(KEY_SINGLE_ALARM_ID, ring.alarmId)
       putString(KEY_SINGLE_MODULE, ring.module)
+      putString(KEY_SINGLE_LABEL, ring.label)
     }
 
   /** The snooze, or a ring armed a second ahead, if there is one. */
@@ -71,6 +72,7 @@ internal class AlarmStore(context: Context) {
       kind = prefs.getString(KEY_SINGLE_KIND, null) ?: AlarmContract.KIND_ALARM,
       alarmId = prefs.getString(KEY_SINGLE_ALARM_ID, null) ?: "",
       module = prefs.getString(KEY_SINGLE_MODULE, null) ?: "",
+      label = prefs.getString(KEY_SINGLE_LABEL, null) ?: "",
     )
   }
 
@@ -86,6 +88,7 @@ internal class AlarmStore(context: Context) {
       remove(KEY_SINGLE_KIND)
       remove(KEY_SINGLE_ALARM_ID)
       remove(KEY_SINGLE_MODULE)
+      remove(KEY_SINGLE_LABEL)
     }
 
   /**
@@ -117,6 +120,7 @@ internal class AlarmStore(context: Context) {
       putString(KEY_RING_KIND, ring.request.kind)
       putString(KEY_RING_ALARM_ID, ring.request.alarmId)
       putString(KEY_RING_MODULE, ring.request.module)
+      putString(KEY_RING_LABEL, ring.request.label)
       putFloat(KEY_RING_VOLUME, ring.request.volume.toFloat())
       putBoolean(KEY_RING_VIBRATE, ring.request.vibrate)
       putString(KEY_RING_SOUND, ring.request.sound)
@@ -139,6 +143,7 @@ internal class AlarmStore(context: Context) {
         timeoutMs = prefs.getLong(KEY_RING_TIMEOUT, defaults.timeoutMs),
         alarmId = prefs.getString(KEY_RING_ALARM_ID, null) ?: "",
         module = prefs.getString(KEY_RING_MODULE, null) ?: "",
+        label = prefs.getString(KEY_RING_LABEL, null) ?: "",
       )
     return ActiveRing(request, prefs.getLong(KEY_RING_STARTED_AT, 0L))
   }
@@ -149,6 +154,7 @@ internal class AlarmStore(context: Context) {
       remove(KEY_RING_KIND)
       remove(KEY_RING_ALARM_ID)
       remove(KEY_RING_MODULE)
+      remove(KEY_RING_LABEL)
       remove(KEY_RING_VOLUME)
       remove(KEY_RING_VIBRATE)
       remove(KEY_RING_SOUND)
@@ -195,6 +201,7 @@ internal class AlarmStore(context: Context) {
     const val KEY_SINGLE_KIND = "single.kind"
     const val KEY_SINGLE_ALARM_ID = "single.alarmId"
     const val KEY_SINGLE_MODULE = "single.module"
+    const val KEY_SINGLE_LABEL = "single.label"
     const val OLD_KEY_TRIGGER_AT = "scheduled.triggerAt"
     const val OLD_KEY_KIND = "scheduled.kind"
     const val OLD_KEY_ZONE = "scheduled.zone"
@@ -202,6 +209,7 @@ internal class AlarmStore(context: Context) {
     const val KEY_RING_KIND = "ring.kind"
     const val KEY_RING_ALARM_ID = "ring.alarmId"
     const val KEY_RING_MODULE = "ring.module"
+    const val KEY_RING_LABEL = "ring.label"
     const val KEY_RING_VOLUME = "ring.volume"
     const val KEY_RING_VIBRATE = "ring.vibrate"
     const val KEY_RING_SOUND = "ring.sound"

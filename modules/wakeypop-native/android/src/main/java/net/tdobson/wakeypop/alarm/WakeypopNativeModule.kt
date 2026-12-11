@@ -46,7 +46,9 @@ class WakeypopNativeModule : Module() {
       }
 
       Function("scheduleSnooze") { triggerAtMs: Double, alarmId: String, module: String ->
-        val ring = SingleRing(triggerAtMs.toLong(), AlarmContract.KIND_SNOOZE, alarmId, module)
+        // The snooze of the ring in progress keeps its label for the notification.
+        val label = RingState.current?.request?.takeIf { it.alarmId == alarmId }?.label ?: ""
+        val ring = SingleRing(triggerAtMs.toLong(), AlarmContract.KIND_SNOOZE, alarmId, module, label)
         AlarmScheduler(context).scheduleSingle(AlarmStore(context), ring)
       }
 

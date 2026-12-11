@@ -95,7 +95,13 @@ export function upcomingRing(alarms: readonly Alarm[], now: number): UpcomingRin
 }
 
 function ringOf(alarm: Alarm, triggerAt: number): ScheduledRing {
-  return { alarmId: alarm.id, triggerAt, module: alarm.module, repeating: isRepeating(alarm) };
+  return {
+    alarmId: alarm.id,
+    triggerAt,
+    module: alarm.module,
+    repeating: isRepeating(alarm),
+    label: alarm.label,
+  };
 }
 
 function ringsOf(alarm: Alarm, now: number, days: number): ScheduledRing[] {

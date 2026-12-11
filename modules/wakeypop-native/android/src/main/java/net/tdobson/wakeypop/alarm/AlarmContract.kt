@@ -29,6 +29,7 @@ internal object AlarmContract {
   const val EXTRA_NOTIFY_JS = "$NAME_PREFIX.NOTIFY_JS"
   const val EXTRA_ALARM_ID = "$NAME_PREFIX.ALARM_ID"
   const val EXTRA_MODULE = "$NAME_PREFIX.MODULE"
+  const val EXTRA_LABEL = "$NAME_PREFIX.LABEL"
 
   /** Marks an app launch that came from a ringing alarm (the full-screen intent). */
   const val EXTRA_ALARM_LAUNCH = "$NAME_PREFIX.ALARM_LAUNCH"

@@ -24,6 +24,8 @@ import { gaveUpNote, ringRemaining, ringTitle, stopPlacement } from './ring-text
 export interface RingViewProps {
   session: SessionState;
   settings: AlarmSettings;
+  /** The label of the alarm that rings ('' or left out for none). */
+  label?: string;
   /** Epoch ms of the last tick. */
   now: number;
   motion: AlarmMotion;
@@ -72,7 +74,7 @@ function RingBody(props: BodyProps) {
 }
 
 export function RingView(props: RingViewProps) {
-  const { session, settings, now, motion, send } = props;
+  const { session, settings, now, motion, send, label = '' } = props;
   const { width, height } = useWindowDimensions();
   const wide = width > height * 1.2;
   const placement = stopPlacement(session, settings, motion.available);
@@ -83,6 +85,7 @@ export function RingView(props: RingViewProps) {
         <View style={wide ? styles.sideWide : undefined}>
           <RingHeader
             now={now}
+            label={label}
             title={ringTitle(session)}
             remaining={ringRemaining(session, settings, now)}
             test={session.test}

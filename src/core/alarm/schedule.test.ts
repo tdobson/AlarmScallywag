@@ -173,7 +173,7 @@ describe('buildSchedule', () => {
     const alarm = alarmWith({ id: 'once', module: 'normal', triggerAt: at(3, 9, 7) });
 
     expect(buildSchedule([alarm], at(3, 9, 6))).toEqual([
-      { alarmId: 'once', triggerAt: at(3, 9, 7), module: 'normal', repeating: false },
+      { alarmId: 'once', triggerAt: at(3, 9, 7), module: 'normal', repeating: false, label: '' },
     ]);
   });
 

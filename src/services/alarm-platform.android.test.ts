@@ -16,6 +16,7 @@ const RING = {
   triggerAt: 1_765_000_000_000,
   module: 'blubbels',
   repeating: true,
+  label: 'Bins out',
 } as const;
 
 const CAPABILITIES: NativeCapabilities = {

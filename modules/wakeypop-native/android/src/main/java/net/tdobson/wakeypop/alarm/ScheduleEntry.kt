@@ -16,6 +16,8 @@ internal data class ScheduleEntry(
   val module: String,
   /** A ring of a repeating alarm (one with repeat days). */
   val repeating: Boolean,
+  /** The alarm's label for the notification, '' for none. */
+  val label: String = "",
 ) {
   fun toJson(): JSONObject =
     JSONObject()
@@ -23,6 +25,7 @@ internal data class ScheduleEntry(
       .put(KEY_TRIGGER_AT, triggerAt)
       .put(KEY_MODULE, module)
       .put(KEY_REPEATING, repeating)
+      .put(KEY_LABEL, label)
 
   /**
    * The same ring after the time zone changed from [oldZone] to [zone], or null if that puts it in
@@ -64,6 +67,7 @@ internal data class ScheduleEntry(
     private const val KEY_TRIGGER_AT = "triggerAt"
     private const val KEY_MODULE = "module"
     private const val KEY_REPEATING = "repeating"
+    private const val KEY_LABEL = "label"
 
     fun listToJson(entries: List<ScheduleEntry>): String =
       JSONArray().apply { entries.forEach { put(it.toJson()) } }.toString()
@@ -90,6 +94,7 @@ internal data class ScheduleEntry(
         triggerAt = json.optLong(KEY_TRIGGER_AT),
         module = json.optString(KEY_MODULE, ""),
         repeating = json.optBoolean(KEY_REPEATING, false),
+        label = json.optString(KEY_LABEL, ""),
       )
     }
   }

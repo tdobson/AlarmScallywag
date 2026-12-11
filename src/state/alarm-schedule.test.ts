@@ -29,6 +29,7 @@ const RING: ScheduledRing = {
   triggerAt: AT_SEVEN,
   module: 'blubbels',
   repeating: false,
+  label: '',
 };
 
 const input = (patch: Partial<ReconcileInput> = {}): ReconcileInput => ({

@@ -22,6 +22,8 @@ export interface NativeScheduledRing {
   module: NativeAlarmModule;
   /** A time zone change keeps a repeating ring's date and time; a one-shot moves to the next. */
   repeating: boolean;
+  /** The alarm's label for the notification, '' for none. */
+  label: string;
 }
 
 /** alarmId and module are null for a test ring and for one whose alarm is not known. */

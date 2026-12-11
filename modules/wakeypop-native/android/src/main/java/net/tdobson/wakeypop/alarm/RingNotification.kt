@@ -22,11 +22,14 @@ import androidx.core.app.NotificationManagerCompat
  *
  * [gaveUp]: the ring is past its timeout and silent (see [RingService]). It says so, does not pop
  * up again and has no full-screen intent; tapping it still opens the alarm screen with Stop.
+ *
+ * [label]: the label of the alarm that rings, its title; without one the title is the app's name.
  */
 internal object RingNotification {
   fun build(
     context: Context,
     test: Boolean,
+    label: String = "",
     fallback: Boolean = false,
     gaveUp: Boolean = false,
   ): Notification {
@@ -37,7 +40,7 @@ internal object RingNotification {
       NotificationCompat
         .Builder(context, channel)
         .setSmallIcon(R.drawable.alarm_notification)
-        .setContentTitle(app)
+        .setContentTitle(label.ifBlank { app })
         .setContentText(contentText(app, test, gaveUp))
         .setOnlyAlertOnce(gaveUp)
         .setCategory(NotificationCompat.CATEGORY_ALARM)
@@ -69,11 +72,11 @@ internal object RingNotification {
    * Replaces the ring service's notification with the given-up one. Without the notification
    * permission Android drops it (the ring service keeps running either way).
    */
-  fun showGaveUp(context: Context, test: Boolean) {
+  fun showGaveUp(context: Context, test: Boolean, label: String) {
     try {
       NotificationManagerCompat
         .from(context)
-        .notify(AlarmContract.NOTIFICATION_ID, build(context, test, gaveUp = true))
+        .notify(AlarmContract.NOTIFICATION_ID, build(context, test, label, gaveUp = true))
     } catch (e: SecurityException) {
       Log.w(AlarmContract.TAG, "Could not update the alarm notification", e)
     }

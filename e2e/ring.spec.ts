@@ -53,6 +53,7 @@ test.describe('a real alarm', () => {
 
     await expect(page.getByTestId('ring-screen')).toBeVisible();
     await expect(page.getByTestId('ring-title')).toHaveText('Alarm');
+    await expect(page.getByTestId('ring-label')).toHaveCount(0);
     await expect(page.getByTestId('ring-blubbels')).toBeVisible();
     await expect(page.getByTestId('ring-test-tag')).toHaveCount(0);
     // A real Blubbels alarm has no Stop until the game is won or the alarm gives up.
@@ -64,8 +65,12 @@ test.describe('a real alarm', () => {
       settings: { defaultModule: 'blubbels' },
       alarms: [
         seedAlarm('late', 9, 0),
-        // Every day at 07:00, a Normal alarm.
-        seedAlarm('daily', 7, 0, { repeatDays: [0, 1, 2, 3, 4, 5, 6], module: 'normal' }),
+        // Every day at 07:00, a Normal alarm with a label.
+        seedAlarm('daily', 7, 0, {
+          repeatDays: [0, 1, 2, 3, 4, 5, 6],
+          module: 'normal',
+          label: 'Bins out',
+        }),
       ],
     });
     await page.clock.install({ time: Date.UTC(2026, 11, 10, 6, 58, 30) });
@@ -75,6 +80,7 @@ test.describe('a real alarm', () => {
     await page.clock.fastForward('02:00');
 
     await expect(page.getByTestId('ring-screen')).toBeVisible();
+    await expect(page.getByTestId('ring-label')).toHaveText('Bins out');
     await expect(page.getByTestId('ring-blubbels')).toHaveCount(0);
     await page.getByTestId('ring-stop').click();
 

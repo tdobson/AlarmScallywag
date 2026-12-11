@@ -10,10 +10,10 @@ import { PaperProvider } from 'react-native-paper';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { paperTheme } from '@/constants/theme';
 import { defaultAppData } from '@/core/alarm/settings';
-import { ring, T0 } from '@/core/alarm/test-utils';
+import { alarmWith, ring, T0 } from '@/core/alarm/test-utils';
 import { useAlarmMotion, useAlarmSession } from '@/state/AlarmSessionProvider';
 import { useAppState } from '@/state/AppStateProvider';
-import type { SessionState } from '@/types/alarm.types';
+import type { Alarm, SessionState } from '@/types/alarm.types';
 import type { AlarmSessionValue, AppStateValue } from '@/types/state.types';
 import RingScreen from './RingScreen';
 
@@ -31,7 +31,7 @@ const METRICS = {
   insets: { top: 0, left: 0, right: 0, bottom: 0 },
 };
 
-function show(session: SessionState | null): AlarmSessionValue {
+function show(session: SessionState | null, alarms: Alarm[] = []): AlarmSessionValue {
   const value: AlarmSessionValue = {
     session,
     now: T0,
@@ -41,9 +41,9 @@ function show(session: SessionState | null): AlarmSessionValue {
   };
   jest.mocked(useAlarmSession).mockReturnValue(value);
   jest.mocked(useAlarmMotion).mockReturnValue({ available: null, level: 0 });
-  jest
-    .mocked(useAppState)
-    .mockReturnValue({ data: defaultAppData() } as Partial<AppStateValue> as AppStateValue);
+  jest.mocked(useAppState).mockReturnValue({
+    data: { ...defaultAppData(), alarms },
+  } as Partial<AppStateValue> as AppStateValue);
   render(
     <SafeAreaProvider initialMetrics={METRICS}>
       <PaperProvider theme={paperTheme}>
@@ -70,6 +70,18 @@ describe('RingScreen', () => {
     expect(handler({ type: 'hardwareBackPress', timeStamp: 0 })).toBe(true);
     expect(value.close).not.toHaveBeenCalled();
     backPress.mockRestore();
+  });
+
+  it('shows the label of the alarm that rings, and none for an alarm without one', () => {
+    const bins = alarmWith({ id: 'bins', label: 'Bins out' });
+    const plain = alarmWith({ id: 'plain' });
+    show({ ...ring('normal'), alarmId: 'bins' }, [plain, bins]);
+    expect(screen.getByTestId('ring-label')).toHaveTextContent('Bins out');
+    expect(screen.getByTestId('ring-title')).toHaveTextContent('Alarm');
+    screen.unmount();
+
+    show({ ...ring('normal'), alarmId: 'plain' }, [plain, bins]);
+    expect(screen.queryByTestId('ring-label')).toBeNull();
   });
 
   it('leaves by itself once the alarm is stopped', () => {

@@ -23,9 +23,8 @@ internal object RingFallback {
       return
     }
     try {
-      NotificationManagerCompat
-        .from(context)
-        .notify(AlarmContract.NOTIFICATION_ID, RingNotification.build(context, test = false, fallback = true))
+      val notification = RingNotification.build(context, test = false, label = ring.request.label, fallback = true)
+      NotificationManagerCompat.from(context).notify(AlarmContract.NOTIFICATION_ID, notification)
     } catch (e: SecurityException) {
       Log.w(AlarmContract.TAG, "Could not post the alarm notification", e)
     }

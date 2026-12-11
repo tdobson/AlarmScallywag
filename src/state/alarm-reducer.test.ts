@@ -45,7 +45,13 @@ describe('addAlarm', () => {
       {
         type: 'schedule',
         rings: [
-          { alarmId: 'new', triggerAt: AT_EIGHT_THIRTY, module: 'blubbels', repeating: false },
+          {
+            alarmId: 'new',
+            triggerAt: AT_EIGHT_THIRTY,
+            module: 'blubbels',
+            repeating: false,
+            label: '',
+          },
         ],
       },
     ]);
@@ -70,6 +76,7 @@ describe('addAlarm', () => {
       triggerAt: AT_SEVEN,
       module: 'movement',
       repeating: true,
+      label: 'Work',
     });
   });
 
@@ -123,7 +130,7 @@ describe('setAlarmEnabled', () => {
     expect(next.alarms[0]).toMatchObject({ enabled: true, triggerAt: AT_SEVEN });
     expect(next.history.used).toEqual({ '07:00': 1 });
     expect(scheduled(effects)).toEqual([
-      { alarmId: 'a1', triggerAt: AT_SEVEN, module: 'blubbels', repeating: false },
+      { alarmId: 'a1', triggerAt: AT_SEVEN, module: 'blubbels', repeating: false, label: '' },
     ]);
   });
 

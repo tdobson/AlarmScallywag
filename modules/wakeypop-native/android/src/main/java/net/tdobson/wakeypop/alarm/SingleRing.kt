@@ -14,4 +14,6 @@ internal data class SingleRing(
   val alarmId: String = "",
   /** That alarm's type, '' when not known. */
   val module: String = "",
+  /** That alarm's label, '' for none or when not known. */
+  val label: String = "",
 )

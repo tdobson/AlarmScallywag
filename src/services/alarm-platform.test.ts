@@ -40,7 +40,7 @@ describe('fallback AlarmPlatform', () => {
     await platform.configure({ volume: 1, vibrate: true, sound: 'classic' });
 
     await platform.scheduleAlarms([
-      { alarmId: 'a1', triggerAt: START + 2000, module: 'movement', repeating: true },
+      { alarmId: 'a1', triggerAt: START + 2000, module: 'movement', repeating: true, label: '' },
     ]);
     jest.advanceTimersByTime(2000);
 
@@ -104,7 +104,7 @@ describe('fallback AlarmPlatform', () => {
     platform.onRing(onRing);
 
     await platform.scheduleAlarms([
-      { alarmId: 'a1', triggerAt: START + 1000, module: 'normal', repeating: false },
+      { alarmId: 'a1', triggerAt: START + 1000, module: 'normal', repeating: false, label: '' },
     ]);
     await platform.scheduleAlarms([]);
     jest.advanceTimersByTime(5000);

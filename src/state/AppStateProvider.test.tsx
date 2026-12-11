@@ -24,6 +24,7 @@ const RING_AT_SEVEN = {
   triggerAt: AT_SEVEN,
   module: 'blubbels',
   repeating: false,
+  label: '',
 };
 
 let latest: AppStateValue | null = null;
@@ -149,7 +150,7 @@ describe('AppStateProvider', () => {
     const atHalfSix = new Date(2026, 2, 10, 6, 30).getTime();
     await waitFor(() =>
       expect(platform.scheduleAlarms).toHaveBeenLastCalledWith([
-        { alarmId: id, triggerAt: atHalfSix, module: 'normal', repeating: false },
+        { alarmId: id, triggerAt: atHalfSix, module: 'normal', repeating: false, label: '' },
         RING_AT_SEVEN,
       ]),
     );

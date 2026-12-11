@@ -18,6 +18,8 @@ internal data class RingRequest(
   val alarmId: String = "",
   /** That alarm's type, '' when not known. */
   val module: String = "",
+  /** That alarm's label, shown in the notification; '' for none. */
+  val label: String = "",
 ) {
   fun writeTo(intent: Intent): Intent =
     intent
@@ -29,11 +31,17 @@ internal data class RingRequest(
       .putExtra(AlarmContract.EXTRA_TIMEOUT, timeoutMs)
       .putExtra(AlarmContract.EXTRA_ALARM_ID, alarmId)
       .putExtra(AlarmContract.EXTRA_MODULE, module)
+      .putExtra(AlarmContract.EXTRA_LABEL, label)
 
   companion object {
     /** A scheduled ring of [kind] for alarm [alarmId] (of type [module]), rung with [defaults]. */
-    fun fromDefaults(kind: String, alarmId: String, module: String, defaults: RingDefaults) =
-      RingRequest(
+    fun fromDefaults(
+      kind: String,
+      alarmId: String,
+      module: String,
+      defaults: RingDefaults,
+      label: String = "",
+    ) = RingRequest(
         kind,
         defaults.volume,
         defaults.vibrate,
@@ -42,6 +50,7 @@ internal data class RingRequest(
         timeoutMs = defaults.timeoutMs,
         alarmId = alarmId,
         module = module,
+        label = label,
       )
 
     /** Reads a request written by [writeTo], or null when the intent is not a ring request. */
@@ -59,6 +68,7 @@ internal data class RingRequest(
         timeoutMs = intent.getLongExtra(AlarmContract.EXTRA_TIMEOUT, defaults.timeoutMs),
         alarmId = intent.getStringExtra(AlarmContract.EXTRA_ALARM_ID) ?: "",
         module = intent.getStringExtra(AlarmContract.EXTRA_MODULE) ?: "",
+        label = intent.getStringExtra(AlarmContract.EXTRA_LABEL) ?: "",
       )
     }
   }

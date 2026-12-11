@@ -14,7 +14,7 @@ import { MISSED_GRACE_MS } from './alarm-platform-shared';
 const START = Date.UTC(2026, 11, 10, 6, 0, 0);
 
 function ringAt(triggerAt: number, alarmId = 'a1'): ScheduledRing {
-  return { alarmId, triggerAt, module: 'normal', repeating: false };
+  return { alarmId, triggerAt, module: 'normal', repeating: false, label: '' };
 }
 
 function pendingAt(triggerAt: number, alarmId = 'a1'): PendingAlarm {

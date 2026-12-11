@@ -73,7 +73,8 @@ internal class AlarmScheduler(private val context: Context) {
    * may.
    */
   fun ringSoon(store: AlarmStore, request: RingRequest, now: Long = System.currentTimeMillis()) {
-    scheduleSingle(store, SingleRing(now + RING_SOON_DELAY_MS, request.kind, request.alarmId, request.module))
+    val ring = SingleRing(now + RING_SOON_DELAY_MS, request.kind, request.alarmId, request.module, request.label)
+    scheduleSingle(store, ring)
   }
 
   /**
@@ -95,8 +96,9 @@ internal class AlarmScheduler(private val context: Context) {
     val defaults = store.defaults()
     val entry = due.maxByOrNull { it.triggerAt }
     return when {
-      entry != null -> RingRequest.fromDefaults(AlarmContract.KIND_ALARM, entry.alarmId, entry.module, defaults)
-      single != null -> RingRequest.fromDefaults(single.kind, single.alarmId, single.module, defaults)
+      entry != null ->
+        RingRequest.fromDefaults(AlarmContract.KIND_ALARM, entry.alarmId, entry.module, defaults, entry.label)
+      single != null -> RingRequest.fromDefaults(single.kind, single.alarmId, single.module, defaults, single.label)
       else -> null
     }
   }

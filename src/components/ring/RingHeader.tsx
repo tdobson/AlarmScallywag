@@ -1,6 +1,7 @@
 /**
- * @fileoverview The top of the Ring screen, like the label of the alarm dialogs: the time, what is
- * happening, how long is left, and the Snooze (and, where it belongs up here, Stop) buttons.
+ * @fileoverview The top of the Ring screen, like the label of the alarm dialogs: the time, the
+ * label of the alarm that rings (new), what is happening, how long is left, and the Snooze (and,
+ * where it belongs up here, Stop) buttons.
  *
  * Ported from EvilAlarm's src/modules/alarm.cpp, Copyright (C) 2010 Christian Pulvermacher,
  * GPL-2.0-or-later.
@@ -17,6 +18,8 @@ export const STOP_LABEL = 'Stop alarm';
 
 export interface RingHeaderProps {
   now: number;
+  /** The label of the alarm that rings; '' for none. */
+  label: string;
   title: string;
   remaining: string;
   test: boolean;
@@ -29,12 +32,17 @@ export interface RingHeaderProps {
 }
 
 export function RingHeader(props: RingHeaderProps) {
-  const { now, title, remaining, test, note, snooze, showStop } = props;
+  const { now, label, title, remaining, test, note, snooze, showStop } = props;
   return (
     <View style={styles.header}>
       <Text style={styles.time} testID="ring-time" accessibilityRole="header">
         {formatClock(new Date(now))}
       </Text>
+      {label !== '' && (
+        <Text variant="headlineMedium" style={styles.label} testID="ring-label" numberOfLines={2}>
+          {label}
+        </Text>
+      )}
       <View style={styles.titleRow}>
         <Text variant="headlineSmall" style={styles.title} testID="ring-title">
           {title}
@@ -93,6 +101,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     fontVariant: ['tabular-nums'],
   },
+  label: { color: WAKEDO_COLORS.timeText, textAlign: 'center' },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   title: { color: WAKEDO_COLORS.alarmText },
   tag: {

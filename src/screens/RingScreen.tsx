@@ -3,6 +3,7 @@
  * navigator shows it, and only it, while there is a session. It keeps the display on, blocks the
  * Android back button while the alarm is live, and leaves by itself once the session is
  * dismissed, except after a winning Blubbels game, which waits for OK under "Congratulations!".
+ * It shows the label of the alarm that rings, so with several alarms you can tell which it is.
  */
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -29,10 +30,12 @@ export default function RingScreen() {
   if (session === null) {
     return <View style={styles.empty} />;
   }
+  const alarm = data.alarms.find((candidate) => candidate.id === session.alarmId);
   return (
     <RingView
       session={session}
       settings={data.settings}
+      label={alarm?.label ?? ''}
       now={now}
       motion={motion}
       send={send}

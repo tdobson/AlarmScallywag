@@ -36,6 +36,8 @@ export interface ScheduledRing {
    * one-shot alarm moves to the next time the clock shows its time (as nextTriggerAt does).
    */
   repeating: boolean;
+  /** The alarm's label ('' for none), so the Android notification can say which alarm rings. */
+  label: string;
 }
 
 export interface RingOptions {
