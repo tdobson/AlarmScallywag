@@ -1,16 +1,18 @@
 /**
- * @fileoverview What the web alarm keeps in localStorage so a reload does not lose it: the pending
- * alarm, the ring defaults from configure(), and a real ring in progress (reloading the page does
- * not silence the alarm). Everything read back is checked, so a corrupt blob cannot crash the app.
+ * @fileoverview What the web alarm keeps in localStorage so a reload does not lose it: the alarm
+ * schedule and the snooze, the ring defaults from configure(), and a real ring in progress
+ * (reloading the page does not silence the alarm). Everything read back is checked, so a corrupt
+ * blob cannot crash the app. A blob from before there were several alarms held one pending ring
+ * (`pending`): it is read as the snooze or as a schedule of one.
  * A blob saved by an earlier build under another key is moved to the current key the first time
  * it is read (src/core/storage-keys.ts).
  */
 import { sanitizeSound } from '@/core/alarm/settings';
 import { findStored, legacyStorageKeys, storageKey } from '@/core/storage-keys';
-import type { AlarmKind, RingOptions } from '@/types/platform.types';
+import type { AlarmKind, RingOptions, RingSource } from '@/types/platform.types';
 
 import type { PendingAlarm } from './alarm-platform-scheduler';
-import { DEFAULT_RING_OPTIONS, isAlarmKind } from './alarm-platform-shared';
+import { DEFAULT_RING_OPTIONS, isAlarmKind, readRingSource } from './alarm-platform-shared';
 
 /** The part of the Web Storage API we use (localStorage, or a fake in tests). */
 export interface KeyValueStore {
@@ -19,14 +21,16 @@ export interface KeyValueStore {
   removeItem(key: string): void;
 }
 
-export interface StoredRing {
+export interface StoredRing extends RingSource {
   startedAt: number;
   kind: AlarmKind;
 }
 
 export interface WebPlatformData {
-  pending: PendingAlarm | null;
-  defaults: Omit<RingOptions, 'test'>;
+  /** The alarm schedule, sorted by time. */
+  alarms: PendingAlarm[];
+  snooze: PendingAlarm | null;
+  defaults: Omit<RingOptions, 'test' | 'source'>;
   ring: StoredRing | null;
 }
 
@@ -49,17 +53,47 @@ function readPending(value: unknown): PendingAlarm | null {
   if (!isRecord(value) || !isTime(value.triggerAt) || !isAlarmKind(value.kind)) {
     return null;
   }
-  return { triggerAt: value.triggerAt, kind: value.kind };
+  return {
+    triggerAt: value.triggerAt,
+    kind: value.kind,
+    ...readRingSource(value.alarmId, value.module),
+  };
+}
+
+function isPending(value: PendingAlarm | null): value is PendingAlarm {
+  return value !== null;
+}
+
+/** The schedule and the snooze, or the one pending ring of an older blob as either. */
+function readSchedule(data: Loose): Pick<WebPlatformData, 'alarms' | 'snooze'> {
+  if (Array.isArray(data.alarms)) {
+    const alarms = data.alarms.map(readPending).filter(isPending);
+    return {
+      alarms: alarms
+        .filter((alarm) => alarm.kind === 'alarm')
+        .sort((a, b) => a.triggerAt - b.triggerAt),
+      snooze: readPending(data.snooze),
+    };
+  }
+  const old = readPending(data.pending);
+  if (old?.kind === 'snooze') {
+    return { alarms: [], snooze: old };
+  }
+  return { alarms: old === null ? [] : [old], snooze: null };
 }
 
 function readRing(value: unknown): StoredRing | null {
   if (!isRecord(value) || !isTime(value.startedAt) || !isAlarmKind(value.kind)) {
     return null;
   }
-  return { startedAt: value.startedAt, kind: value.kind };
+  return {
+    startedAt: value.startedAt,
+    kind: value.kind,
+    ...readRingSource(value.alarmId, value.module),
+  };
 }
 
-function readDefaults(value: unknown): Omit<RingOptions, 'test'> {
+function readDefaults(value: unknown): Omit<RingOptions, 'test' | 'source'> {
   if (!isRecord(value)) {
     return { ...DEFAULT_RING_OPTIONS };
   }
@@ -80,7 +114,7 @@ export function parseWebPlatformData(raw: string | null): WebPlatformData {
   }
   const data: Loose = isRecord(parsed) ? parsed : {};
   return {
-    pending: readPending(data.pending),
+    ...readSchedule(data),
     defaults: readDefaults(data.defaults),
     ring: readRing(data.ring),
   };

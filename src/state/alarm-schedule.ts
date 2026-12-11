@@ -1,34 +1,45 @@
 /**
  * @fileoverview Alarm scheduling decisions, kept pure so they can be tested without a platform.
  *
- * The app data is the source of truth for the one-shot alarm. The platform (native AlarmManager,
- * the web tab or in-app timers) only holds a copy, so every change to the alarm comes out of the
- * reducer as a list of PlatformEffects, run in order by runEffects. On launch and whenever the app
- * comes back to the foreground, reconcileAlarm compares the data with the clock and the platform.
+ * The app data is the source of truth for the alarms. The platform (native AlarmManager, the web
+ * tab or in-app timers) only holds a copy: the schedule from buildSchedule, every ring of every
+ * alarm that is on over the next days. Every change to the alarms comes out of the reducer as a
+ * list of PlatformEffects, run in order by runEffects, and each one hands the whole schedule over
+ * again. On launch and whenever the app comes back to the foreground, reconcileAlarms checks the
+ * one-shot alarms against the clock (and the schedule is handed over again, which also renews
+ * the days ahead of a repeating alarm).
  */
 
 import { APP_NAME } from '@/constants/brand';
+import { buildSchedule, isRepeating, nextTrigger } from '@/core/alarm/schedule';
 import { giveUpAfterMs } from '@/core/alarm/session';
-import { nextTriggerAt } from '@/core/alarm/time';
 import { MAX_RESUME_AGE_MS, MISSED_GRACE_MS } from '@/services/alarm-platform-shared';
-import type { AlarmSettings, AlarmTime, SessionState } from '@/types/alarm.types';
+import type { Alarm, AlarmSettings, AlarmTime, SessionState } from '@/types/alarm.types';
 import type { AppData } from '@/types/app.types';
-import type { AlarmPlatform, RingOptions } from '@/types/platform.types';
+import type { AlarmPlatform, RingOptions, ScheduledRing } from '@/types/platform.types';
+
+/** How a scheduled ring rings: the settings the platform remembers (configure()). */
+export type RingConfig = Omit<RingOptions, 'test' | 'source'>;
 
 /** What the platform has to do after a change to the app data. Run in list order. */
 export type PlatformEffect =
-  | { type: 'configure'; options: Omit<RingOptions, 'test'> }
-  | { type: 'schedule'; triggerAt: number }
-  | { type: 'cancel' };
+  | { type: 'configure'; options: RingConfig }
+  | { type: 'schedule'; rings: ScheduledRing[] };
+
+/** The result of a change to the app data: the new data and what the platform has to do. */
+export interface Transition {
+  data: AppData;
+  effects: PlatformEffect[];
+}
 
 /**
- * A one-shot alarm whose trigger time is further in the past than this, while nothing rings, was
- * used or missed. Same limit as the platforms use for dropping missed alarms.
+ * A one-shot alarm whose trigger time is further in the past than this, while it is not the one
+ * ringing, was used or missed. Same limit as the platforms use for dropping missed alarms.
  */
 export const STALE_ALARM_MS = MISSED_GRACE_MS;
 
 /** How a scheduled alarm rings: the settings the platform needs to remember. */
-export function ringOptionsFor(settings: AlarmSettings): Omit<RingOptions, 'test'> {
+export function ringOptionsFor(settings: AlarmSettings): RingConfig {
   return {
     volume: settings.maxVolumePct / 100,
     vibrate: settings.useVibration,
@@ -37,17 +48,20 @@ export function ringOptionsFor(settings: AlarmSettings): Omit<RingOptions, 'test
   };
 }
 
-/** Configure first, so the alarm rings with the current settings, then schedule. */
-export function scheduleEffects(settings: AlarmSettings, triggerAt: number): PlatformEffect[] {
+/** Configure first, so the alarms ring with the current settings, then hand over the schedule. */
+export function scheduleEffects(
+  data: Pick<AppData, 'settings' | 'alarms'>,
+  now: number,
+): PlatformEffect[] {
   return [
-    { type: 'configure', options: ringOptionsFor(settings) },
-    { type: 'schedule', triggerAt },
+    { type: 'configure', options: ringOptionsFor(data.settings) },
+    { type: 'schedule', rings: buildSchedule(data.alarms, now) },
   ];
 }
 
 /**
  * A real (not test) ring that is still going on or snoozing, as saved by the session provider.
- * Very old leftovers do not count, so a stale blob can never keep the alarm on forever.
+ * Very old leftovers do not count, so a stale blob can never keep an alarm on forever.
  */
 export function isUnfinishedSession(session: SessionState | null, now: number): boolean {
   if (session === null || session.test || session.phase === 'dismissed') {
@@ -58,12 +72,12 @@ export function isUnfinishedSession(session: SessionState | null, now: number): 
 
 export interface ReconcileInput {
   now: number;
-  /** platform.getRingingState().ringing */
-  ringing: boolean;
-  /** isUnfinishedSession(loadSession()) */
-  sessionActive: boolean;
-  /** App launch: hand a future alarm to the platform again (in-app timers do not survive). */
-  launch: boolean;
+  /**
+   * The alarms whose ring is in progress: the platform's real ring and the unfinished stored
+   * session. A null id (a ring from an older build, whose alarm is not known) keeps every
+   * one-shot alarm from expiring.
+   */
+  activeAlarmIds: readonly (string | null)[];
 }
 
 /** Longest wait for a one-shot alarm: a day, plus the hour the clocks go back in autumn. */
@@ -80,38 +94,46 @@ function isOccurrenceOf(time: AlarmTime, triggerAt: number, now: number): boolea
   return sameTime && triggerAt - now <= MAX_LEAD_MS;
 }
 
-export type ReconcileAction =
-  | { type: 'rescheduleAlarm'; triggerAt: number }
-  | { type: 'alarmExpired' };
+function isActive(alarm: Alarm, input: ReconcileInput): boolean {
+  return input.activeAlarmIds.some((id) => id === null || id === alarm.id);
+}
+
+/** One one-shot alarm that is on, checked against the clock (see reconcileAlarms). */
+function reconcileOneShot(alarm: Alarm, input: ReconcileInput): Alarm {
+  const { now } = input;
+  const expected = nextTrigger(alarm, now);
+  if (alarm.triggerAt === null) {
+    return { ...alarm, triggerAt: expected };
+  }
+  if (alarm.triggerAt > now) {
+    const kept = alarm.triggerAt === expected || isOccurrenceOf(alarm.time, alarm.triggerAt, now);
+    return kept ? alarm : { ...alarm, triggerAt: expected };
+  }
+  const stale = now - alarm.triggerAt > STALE_ALARM_MS;
+  return stale && !isActive(alarm, input) ? { ...alarm, enabled: false, triggerAt: null } : alarm;
+}
 
 /**
- * What to do with the alarm on launch or on returning to the foreground:
- * - a future alarm whose trigger no longer matches the wall-clock time (time zone or daylight
- *   saving change) is rescheduled; on launch it is handed to the platform again anyway;
- * - an alarm well in the past with nothing ringing has been used or missed, so it goes off;
- * - an alarm that is on without a trigger time (a damaged save) gets one.
- * Returns null when nothing needs doing.
+ * The one-shot alarms checked on launch or on returning to the foreground:
+ * - a future trigger that no longer matches the wall-clock time (time zone or daylight saving
+ *   change) moves to the alarm's next time;
+ * - a trigger well in the past, while that alarm is not the one ringing, was used or missed, so
+ *   the alarm goes off (it stays counted in history, as a used alarm does);
+ * - one that is on without a trigger time (a damaged save) gets one.
+ * Repeating alarms need nothing: their rings come from the clock. Returns `alarms` itself when
+ * nothing changes.
  */
-export function reconcileAlarm(data: AppData, input: ReconcileInput): ReconcileAction | null {
-  const { alarm } = data;
-  if (!alarm.enabled) {
-    return null;
-  }
-  const expected = nextTriggerAt(alarm.time, new Date(input.now));
-  if (alarm.triggerAt === null) {
-    return { type: 'rescheduleAlarm', triggerAt: expected };
-  }
-  if (alarm.triggerAt > input.now) {
-    const kept =
-      alarm.triggerAt === expected || isOccurrenceOf(alarm.time, alarm.triggerAt, input.now);
-    const triggerAt = kept ? alarm.triggerAt : expected;
-    return !kept || input.launch ? { type: 'rescheduleAlarm', triggerAt } : null;
-  }
-  const stale = input.now - alarm.triggerAt > STALE_ALARM_MS;
-  if (stale && !input.ringing && !input.sessionActive) {
-    return { type: 'alarmExpired' };
-  }
-  return null;
+export function reconcileAlarms(alarms: Alarm[], input: ReconcileInput): Alarm[] {
+  let changed = false;
+  const next = alarms.map((alarm) => {
+    if (!alarm.enabled || isRepeating(alarm)) {
+      return alarm;
+    }
+    const checked = reconcileOneShot(alarm, input);
+    changed ||= checked !== alarm;
+    return checked;
+  });
+  return changed ? next : alarms;
 }
 
 async function runEffect(platform: AlarmPlatform, effect: PlatformEffect): Promise<void> {
@@ -119,9 +141,7 @@ async function runEffect(platform: AlarmPlatform, effect: PlatformEffect): Promi
     case 'configure':
       return platform.configure(effect.options);
     case 'schedule':
-      return platform.scheduleAlarm(effect.triggerAt, 'alarm');
-    case 'cancel':
-      return platform.cancelAlarm();
+      return platform.scheduleAlarms(effect.rings);
   }
 }
 

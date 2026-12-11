@@ -1,8 +1,8 @@
 /**
  * @fileoverview "Previous alarms" (legacy/maemo/src/alarmhistory.cpp): favourites and the most
- * used times. Tapping a time sets the alarm to it, switches it on and goes back to Home; a long
- * press (or a right click in a browser) offers Remove. The current alarm time can be added to the
- * favourites.
+ * used times. Tapping a time sets the alarm Home shows (the first one) to it, switches it on and
+ * goes back to Home; a long press (or a right click in a browser) offers Remove. That alarm's time
+ * can be added to the favourites.
  *
  * Ported from EvilAlarm's src/alarmhistory.cpp by Christian Pulvermacher, GPL-2.0-or-later.
  * SPDX-License-Identifier: GPL-2.0-or-later
@@ -16,6 +16,7 @@ import { useRootNavigation } from '@/navigation/use-root-navigation';
 import { useAppState } from '@/state/AppStateProvider';
 import type { HistoryItem } from '@/types/alarm.types';
 import { HistoryGroup } from './history/HistoryGroup';
+import { useFirstAlarm } from './use-first-alarm';
 
 const HELP =
   Platform.OS === 'web'
@@ -26,11 +27,12 @@ export default function HistoryScreen() {
   const navigation = useRootNavigation();
   const theme = useTheme();
   const { data, actions } = useAppState();
-  const { history, alarm } = data;
+  const { alarm, pickFromHistory } = useFirstAlarm();
+  const { history } = data;
   const addLabel = `Add ${timeKey(alarm.time)} to favourites`;
 
   const select = (item: HistoryItem) => {
-    actions.setAlarmFromHistory(item.time);
+    pickFromHistory(item.time);
     navigation.popTo('Home');
   };
 

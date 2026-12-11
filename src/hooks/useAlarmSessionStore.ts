@@ -9,12 +9,19 @@
  */
 import { type RefObject, useCallback, useMemo, useRef, useState } from 'react';
 import { APP_NAME } from '@/constants/brand';
+import { moduleForRing } from '@/core/alarm/alarms';
 import { pickGame } from '@/core/alarm/games';
 import { audioOutput, giveUpAfterMs, reduceSession, startSession } from '@/core/alarm/session';
 import { MAX_RESUME_AGE_MS } from '@/services/alarm-platform-shared';
 import { clearSession, saveSession } from '@/services/storage';
-import type { AlarmSettings, AudioOutput, SessionEvent, SessionState } from '@/types/alarm.types';
-import type { AlarmPlatform, RingEvent, RingingState } from '@/types/platform.types';
+import type {
+  Alarm,
+  AlarmSettings,
+  AudioOutput,
+  SessionEvent,
+  SessionState,
+} from '@/types/alarm.types';
+import type { AlarmPlatform, RingEvent, RingingState, RingSource } from '@/types/platform.types';
 import type { SessionInput } from '@/types/state.types';
 
 /** A stored session counts as this ring when it started no more than this before the ring. */
@@ -70,24 +77,47 @@ function snoozeRung(
   return reduceSession(state, { type: 'tick', now: startedAt }, settings);
 }
 
+/** A new session for a ring of `source`'s alarm (of its type), starting at `startedAt`. */
+function newSession(
+  source: RingSource,
+  startedAt: number,
+  test: boolean,
+  settings: AlarmSettings,
+  alarms: readonly Alarm[],
+): SessionState {
+  return startSession(moduleForRing(alarms, source, settings.defaultModule), startedAt, {
+    test,
+    game: pickGame(settings.games, startedAt),
+    alarmId: test ? null : source.alarmId,
+  });
+}
+
+/** A ring of another alarm than the session's: it takes over (the later alarm wins). */
+function isOtherAlarm(current: SessionState, event: RingEvent): boolean {
+  return event.kind === 'alarm' && event.alarmId !== null && event.alarmId !== current.alarmId;
+}
+
 /**
  * The session for a ring the platform reports (onRing). The caller commits it as fresh, so its
  * output is pushed again. A real ring that is still going on (ringing,
  * snoozing or given up) keeps its session, but the platform has just restarted its sound and
  * vibrator: a due snooze restarts from the ring's startedAt, and a sounding ring follows the
- * restarted vibrator pattern. Anything else (no session, a test, a finished one) is replaced by
- * a new session for the current alarm type.
+ * restarted vibrator pattern. Anything else (no session, a test, a finished one, or the ring of
+ * another alarm) is replaced by a new session for the alarm that rang, of that alarm's type.
  */
 export function sessionForRing(
   current: SessionState | null,
   event: RingEvent,
   settings: AlarmSettings,
+  alarms: readonly Alarm[],
 ): SessionState {
-  if (current === null || current.test || current.phase === 'dismissed') {
-    return startSession(settings.module, event.startedAt, {
-      test: false,
-      game: pickGame(settings.games, event.startedAt),
-    });
+  if (
+    current === null ||
+    current.test ||
+    current.phase === 'dismissed' ||
+    isOtherAlarm(current, event)
+  ) {
+    return newSession(event, event.startedAt, false, settings, alarms);
   }
   const restarted = snoozeRung(current, event.startedAt, settings);
   if (restarted !== null) {
@@ -101,6 +131,10 @@ function belongsToRing(stored: SessionState, ringing: RingingState): boolean {
   if (stored.phase === 'dismissed' || stored.test !== ringing.test) {
     return false;
   }
+  const known = stored.alarmId !== null && ringing.alarmId !== null;
+  if (known && stored.alarmId !== ringing.alarmId) {
+    return false;
+  }
   if (ringing.kind === 'snooze' || ringing.startedAt === null) {
     return true;
   }
@@ -109,8 +143,8 @@ function belongsToRing(stored: SessionState, ringing: RingingState): boolean {
 
 /**
  * What to show on launch, from the stored session and what the platform is doing:
- * - ringing: the stored session if it is this ring (it keeps its snoozes and game; a snooze the
- *   platform has rung again restarts), else a new one;
+ * - ringing: the stored session if it is this ring (same alarm; it keeps its snoozes and game;
+ *   a snooze the platform has rung again restarts), else a new one for the alarm that rings;
  * - not ringing: only a snooze in progress survives (the platform rings again when it ends);
  *   a finished, stale or orphaned session is dropped.
  */
@@ -118,17 +152,14 @@ export function restoredSession(
   stored: SessionState | null,
   ringing: RingingState,
   settings: AlarmSettings,
+  alarms: readonly Alarm[],
   now: number,
 ): SessionState | null {
   if (ringing.ringing) {
     if (stored !== null && belongsToRing(stored, ringing)) {
       return snoozeRung(stored, ringing.startedAt, settings) ?? stored;
     }
-    const startedAt = ringing.startedAt ?? now;
-    return startSession(settings.module, startedAt, {
-      test: ringing.test,
-      game: pickGame(settings.games, startedAt),
-    });
+    return newSession(ringing, ringing.startedAt ?? now, ringing.test, settings, alarms);
   }
   const snoozing = stored !== null && stored.phase === 'snoozing' && !stored.test;
   return snoozing && now - stored.startedAt <= MAX_RESUME_AGE_MS ? stored : null;
@@ -163,7 +194,7 @@ export interface SessionStoreDeps {
   platform: AlarmPlatform;
   settingsRef: RefObject<AlarmSettings>;
   /** actions.alarmFinished() of the app state. */
-  onFinished: RefObject<() => void>;
+  onFinished: RefObject<(alarmId: string | null) => void>;
   now: () => number;
 }
 
@@ -178,6 +209,11 @@ export interface SessionStore {
   commit(next: SessionState | null, fresh?: boolean): void;
 }
 
+/** The alarm a session rings for, as the platform wants it. */
+function sourceOf(state: SessionState): RingSource {
+  return { alarmId: state.alarmId, module: state.module };
+}
+
 /** Restarted after a snooze: make sure the platform rings (a missed snooze, an app restart). */
 function ensureRinging(platform: AlarmPlatform, settings: AlarmSettings, state: SessionState) {
   attempt('checking the ring', async () => {
@@ -190,6 +226,7 @@ function ensureRinging(platform: AlarmPlatform, settings: AlarmSettings, state: 
         sound: settings.sound,
         test: state.test,
         timeoutMs: giveUpAfterMs(settings),
+        source: sourceOf(state),
       });
     }
   });
@@ -204,7 +241,7 @@ function enterPhase(deps: SessionStoreDeps, previous: SessionState | null, next:
       // A test must not replace the real alarm (the platform holds one): the tick restarts it.
       if (!next.test && next.snoozeUntil !== null) {
         const until = next.snoozeUntil;
-        attempt('scheduling the snooze', () => platform.scheduleAlarm(until, 'snooze'));
+        attempt('scheduling the snooze', () => platform.scheduleSnooze(until, sourceOf(next)));
       }
       return;
     case 'ringing':
@@ -215,13 +252,32 @@ function enterPhase(deps: SessionStoreDeps, previous: SessionState | null, next:
     case 'dismissed':
       attempt('stopping the ring', () => platform.stopRinging());
       if (!next.test) {
-        attempt('cancelling the snooze', () => platform.cancelAlarm());
-        deps.onFinished.current();
+        attempt('cancelling the snooze', () => platform.cancelSnooze());
+        deps.onFinished.current(next.alarmId);
       }
       return;
     case 'gaveUp':
       return;
   }
+}
+
+/**
+ * Whether `next` is the ring of another alarm taking over from a real ring still in progress
+ * (see sessionForRing): that ring is then over without being dismissed.
+ */
+export function takesOver(previous: SessionState, next: SessionState): boolean {
+  return (
+    !previous.test &&
+    previous.phase !== 'dismissed' &&
+    next !== previous &&
+    next.alarmId !== previous.alarmId
+  );
+}
+
+/** The ring taken over is over: its snooze goes, and its alarm finishes (a one-shot goes off). */
+function finishTakenOver(deps: SessionStoreDeps, previous: SessionState) {
+  attempt('cancelling the snooze', () => deps.platform.cancelSnooze());
+  deps.onFinished.current(previous.alarmId);
 }
 
 export function useAlarmSessionStore(deps: SessionStoreDeps): SessionStore {
@@ -249,6 +305,27 @@ export function useAlarmSessionStore(deps: SessionStoreDeps): SessionStore {
     attempt('updating the ring', () => platform.updateRinging(output));
   }, []);
 
+  /** Everything a new session state sets off: platform calls and the save. */
+  const followUp = useCallback(
+    (previous: SessionState | null, next: SessionState, fresh: boolean) => {
+      if (fresh) {
+        lastOutput.current = null;
+      }
+      if (previous !== null && takesOver(previous, next)) {
+        finishTakenOver(depsRef.current, previous);
+      }
+      const before = fresh ? null : previous;
+      if (before === null || before.phase !== next.phase) {
+        enterPhase(depsRef.current, before, next);
+      }
+      pushOutput(next);
+      if (saveNeeded(before, next)) {
+        persist(() => saveSession(next));
+      }
+    },
+    [pushOutput, persist],
+  );
+
   const commit = useCallback(
     (next: SessionState | null, fresh = false) => {
       const previous = sessionRef.current;
@@ -262,19 +339,9 @@ export function useAlarmSessionStore(deps: SessionStoreDeps): SessionStore {
         persist(clearSession);
         return;
       }
-      if (fresh) {
-        lastOutput.current = null;
-      }
-      const before = fresh ? null : previous;
-      if (before === null || before.phase !== next.phase) {
-        enterPhase(depsRef.current, before, next);
-      }
-      pushOutput(next);
-      if (saveNeeded(before, next)) {
-        persist(() => saveSession(next));
-      }
+      followUp(previous, next, fresh);
     },
-    [pushOutput, persist],
+    [followUp, persist],
   );
 
   return useMemo(() => ({ session, sessionRef, commit }), [session, commit]);

@@ -17,6 +17,8 @@ import { paperTheme } from '@/constants/theme';
 import { defaultAppData } from '@/core/alarm/settings';
 import type { RootScreenName, RootStackParamList } from '@/navigation/navigation.types';
 import { navigationTheme } from '@/navigation/navigation-theme';
+import { NOT_RINGING } from '@/services/alarm-platform-shared';
+import type { AlarmDraft } from '@/types/alarm.types';
 import type { AppData } from '@/types/app.types';
 import type {
   AlarmPlatform,
@@ -50,13 +52,13 @@ function fakePlatform(kind: AlarmPlatform['kind']): AlarmPlatform {
   return {
     kind,
     configure: done,
-    scheduleAlarm: done,
-    cancelAlarm: done,
+    scheduleAlarms: done,
+    scheduleSnooze: done,
+    cancelSnooze: done,
     startRinging: done,
     updateRinging: done,
     stopRinging: done,
-    getRingingState: () =>
-      Promise.resolve({ ringing: false, startedAt: null, kind: null, test: false }),
+    getRingingState: () => Promise.resolve({ ...NOT_RINGING }),
     onRing: () => () => undefined,
     getCapabilities: () => Promise.resolve(ALL_GRANTED),
     requestPermissions: () => Promise.resolve(ALL_GRANTED),
@@ -68,8 +70,10 @@ export function fakeAppState(options: FakeAppStateOptions = {}): FakeAppState {
   return {
     data: { ...defaultAppData(), ...options.data },
     actions: {
-      setAlarmTime: jest.fn(),
+      addAlarm: jest.fn((_draft: AlarmDraft) => 'new-alarm'),
+      updateAlarm: jest.fn(),
       setAlarmEnabled: jest.fn(),
+      deleteAlarm: jest.fn(),
       setAlarmFromHistory: jest.fn(),
       updateSettings: jest.fn(),
       addFavorite: jest.fn(),

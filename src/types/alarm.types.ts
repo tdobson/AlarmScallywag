@@ -18,9 +18,13 @@ export type GameId = 'blubbels' | 'plop';
 /** The alarm sound: 'classic' (bundled) or 'system' (the phone's alarm tone, Android only). */
 export type AlarmSoundId = 'classic' | 'system';
 
-/** All user settings. Defaults and ranges live in src/constants/defaults.ts. */
+/**
+ * All user settings. Defaults and ranges live in src/constants/defaults.ts. Every alarm has its
+ * own type (Alarm.module); the settings for each type are shared by all alarms.
+ */
 export interface AlarmSettings {
-  module: AlarmModuleId;
+  /** The type a new alarm starts with, and the type a test ring plays. Was `module` in data v1. */
+  defaultModule: AlarmModuleId;
   /** "Snooze time", minutes, 1..60, default 10 (SNOOZE_TIME). */
   snoozeTimeMin: number;
   /** "Max. number of snoozes (0 to disable snooze)", 0..99, default 1 (NUM_SNOOZE_MAX). */
@@ -50,13 +54,45 @@ export interface AlarmTime {
   minutes: number;
 }
 
-/** The single (one-shot) alarm, as on the N900. */
-export interface AlarmState {
+/** A day of the week as Date.getDay() counts them: 0 is Sunday, 6 is Saturday. */
+export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+
+/**
+ * One alarm of the list, as in Samsung or Google Clock. Several can be on at once.
+ * A one-shot alarm (no repeat days) switches itself off once it has rung; a repeating alarm rings
+ * on each of its days and stays on. Sanitised by sanitizeAlarm in src/core/alarm/alarms.ts.
+ */
+export interface Alarm {
+  /** Unique within the list. Never reused for another alarm while it may still be scheduled. */
+  id: string;
   time: AlarmTime;
   enabled: boolean;
-  /** Epoch ms the alarm will ring at, or null when disabled. */
+  /** The days it rings on, sorted, no repeats. Empty: it rings once. */
+  repeatDays: Weekday[];
+  /** Its alarm type: how it has to be turned off. */
+  module: AlarmModuleId;
+  /** A short name the user gave it, or '' for none. At most MAX_LABEL_LENGTH characters. */
+  label: string;
+  /**
+   * One-shot alarms that are on: the epoch ms it is set to ring at (it may be just past while it
+   * rings). null when off or repeating; a repeating alarm's next ring is worked out from the clock.
+   */
   triggerAt: number | null;
 }
+
+/** What a new alarm needs; everything left out gets its default (on, once, the default type). */
+export interface AlarmDraft {
+  time: AlarmTime;
+  enabled?: boolean;
+  repeatDays?: readonly Weekday[];
+  module?: AlarmModuleId;
+  label?: string;
+}
+
+/** The fields of an alarm the user can change. */
+export type AlarmPatch = Partial<
+  Pick<Alarm, 'time' | 'enabled' | 'repeatDays' | 'module' | 'label'>
+>;
 
 /**
  * Alarm history, as in QSettings groups "history" and "favorites".
@@ -88,7 +124,13 @@ export interface GameOverInfo {
 }
 
 export interface SessionState {
+  /** The alarm type of this ring: the type of the alarm that rang, or the default for a test. */
   module: AlarmModuleId;
+  /**
+   * The alarm that rang (Alarm.id), so it can be switched off or rescheduled when the ring ends.
+   * null for a test ring, and for a ring whose alarm is not known (one armed by an older build).
+   */
+  alarmId: string | null;
   /** The game this ring plays (module 'blubbels' only), picked when the ring starts. */
   game: GameId;
   /** Test alarms ("Test alarm" in the menu) can always be closed. */

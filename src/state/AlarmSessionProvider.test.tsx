@@ -9,8 +9,10 @@ import { AppState, type AppStateStatus } from 'react-native';
 import { DEFAULT_SETTINGS } from '@/constants/defaults';
 import { startSession } from '@/core/alarm/session';
 import { defaultAppData } from '@/core/alarm/settings';
+import { alarmWith } from '@/core/alarm/test-utils';
+import { NOT_RINGING } from '@/services/alarm-platform-shared';
 import { loadSession, saveSession } from '@/services/storage';
-import type { AlarmSettings, SessionState } from '@/types/alarm.types';
+import type { Alarm, AlarmSettings, SessionState } from '@/types/alarm.types';
 import type { AlarmSessionValue, AppStateValue } from '@/types/state.types';
 import {
   type AlarmMotion,
@@ -33,6 +35,8 @@ jest.mock('./AppStateProvider', () => ({ useAppState: jest.fn() }));
 const T0 = Date.UTC(2026, 11, 10, 6, 30);
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
+const A1 = alarmWith({ id: 'a1', module: 'blubbels' });
+const RINGS_A1 = { alarmId: 'a1', module: 'blubbels' } as const;
 
 let platform: RingPlatform;
 let motionSource: FakeMotion;
@@ -47,8 +51,8 @@ function Probe() {
   return null;
 }
 
-function provideSettings(patch: Partial<AlarmSettings> = {}) {
-  const data = { ...defaultAppData(), settings: { ...DEFAULT_SETTINGS, ...patch } };
+function provideSettings(patch: Partial<AlarmSettings>, alarms: Alarm[]) {
+  const data = { ...defaultAppData(), settings: { ...DEFAULT_SETTINGS, ...patch }, alarms };
   const state: Partial<AppStateValue> = {
     data,
     platform,
@@ -64,8 +68,9 @@ async function flush() {
   });
 }
 
-async function mount(patch: Partial<AlarmSettings> = {}) {
-  provideSettings(patch);
+/** Mounts the provider with these settings and alarms (by default the one alarm A1). */
+async function mount(patch: Partial<AlarmSettings> = {}, alarms: Alarm[] = [A1]) {
+  provideSettings(patch, alarms);
   render(
     <AlarmSessionProvider motionSource={motionSource} powerSource={powerSource}>
       <Probe />
@@ -110,8 +115,13 @@ describe('a Blubbels alarm', () => {
     await mount();
     expect(value.session).toBeNull();
 
-    act(() => platform.fire({ kind: 'alarm', startedAt: T0 }));
-    expect(session()).toMatchObject({ module: 'blubbels', phase: 'ringing', test: false });
+    act(() => platform.fire({ kind: 'alarm', startedAt: T0, ...RINGS_A1 }));
+    expect(session()).toMatchObject({
+      module: 'blubbels',
+      alarmId: 'a1',
+      phase: 'ringing',
+      test: false,
+    });
     expect(lastOutput()).toEqual({ playing: true, volume: 0.8, vibrate: false });
 
     act(() => value.send({ type: 'activity' }));
@@ -133,8 +143,8 @@ describe('a Blubbels alarm', () => {
     act(() => value.send({ type: 'gameOver', score: 520 }));
     expect(session()).toMatchObject({ phase: 'dismissed', dismissReason: 'score' });
     expect(platform.stopRinging).toHaveBeenCalledTimes(1);
-    expect(platform.cancelAlarm).toHaveBeenCalledTimes(1);
-    expect(alarmFinished).toHaveBeenCalledTimes(1);
+    expect(platform.cancelSnooze).toHaveBeenCalledTimes(1);
+    expect(alarmFinished).toHaveBeenCalledWith('a1');
     await flush();
     expect((await loadSession())?.phase).toBe('dismissed');
 
@@ -160,7 +170,7 @@ describe('a Blubbels alarm', () => {
 
     act(() => value.send({ type: 'stop' }));
     expect(session()).toMatchObject({ phase: 'dismissed', dismissReason: 'stopped' });
-    expect(alarmFinished).toHaveBeenCalledTimes(1);
+    expect(alarmFinished).toHaveBeenCalledWith(null);
   });
 
   it('rings again at once when the app goes to the background after a move', async () => {
@@ -215,22 +225,55 @@ describe('a Blubbels alarm', () => {
     act(() => platform.fire({ kind: 'alarm', startedAt: T0 + 5 }));
     expect(value.session).toBe(first);
   });
+
+  it('rings with the type of the alarm that rang, the default type for a ring with no alarm', async () => {
+    const wake = alarmWith({ id: 'wake', module: 'normal' });
+    await mount({ defaultModule: 'movement' }, [A1, wake]);
+
+    act(() => platform.fire({ kind: 'alarm', startedAt: T0, alarmId: 'wake', module: 'blubbels' }));
+    expect(session()).toMatchObject({ alarmId: 'wake', module: 'normal' });
+    act(() => value.send({ type: 'stop' }));
+    act(() => value.close());
+
+    act(() => platform.fire({ kind: 'alarm', startedAt: T0 + MINUTE }));
+    expect(session()).toMatchObject({ alarmId: null, module: 'movement' });
+    await flush();
+  });
+
+  it('uses the type the ring carries when its alarm has been deleted', async () => {
+    await mount({ defaultModule: 'movement' }, []);
+    act(() => platform.fire({ kind: 'alarm', startedAt: T0, alarmId: 'gone', module: 'normal' }));
+    expect(session()).toMatchObject({ alarmId: 'gone', module: 'normal' });
+  });
+
+  it('a ring of another alarm takes over: the first one finishes and its snooze goes', async () => {
+    const wake = alarmWith({ id: 'wake', module: 'normal' });
+    await mount({}, [A1, wake]);
+    act(() => platform.fire({ kind: 'alarm', startedAt: T0, ...RINGS_A1 }));
+    act(() => value.send({ type: 'snooze' }));
+
+    act(() => platform.fire({ kind: 'alarm', startedAt: T0 + MINUTE, alarmId: 'wake' }));
+
+    expect(session()).toMatchObject({ alarmId: 'wake', module: 'normal', phase: 'ringing' });
+    expect(alarmFinished).toHaveBeenCalledWith('a1');
+    expect(platform.cancelSnooze).toHaveBeenCalled();
+  });
 });
 
 describe('snoozing', () => {
   it('schedules the snooze, keeps the session, and rings again when the snooze fires', async () => {
     await mount();
-    act(() => platform.fire({ kind: 'alarm', startedAt: T0 }));
+    act(() => platform.fire({ kind: 'alarm', startedAt: T0, ...RINGS_A1 }));
     act(() => value.send({ type: 'snooze' }));
 
     const until = T0 + 10 * MINUTE;
     expect(session()).toMatchObject({ phase: 'snoozing', numSnooze: 1, snoozeUntil: until });
-    expect(platform.scheduleAlarm).toHaveBeenCalledWith(until, 'snooze');
+    expect(platform.scheduleSnooze).toHaveBeenCalledWith(until, RINGS_A1);
     expect(lastOutput()?.playing).toBe(false);
 
     await advance(10 * MINUTE - 2 * SECOND);
     expect(session().phase).toBe('snoozing');
-    act(() => platform.fire({ kind: 'snooze', startedAt: until }));
+    act(() => platform.fire({ kind: 'snooze', startedAt: until, ...RINGS_A1 }));
     expect(session()).toMatchObject({ phase: 'ringing', numSnooze: 1, startedAt: until });
     expect(session().playingSince).toBe(until);
     expect(lastOutput()).toEqual({ playing: true, volume: 0.8, vibrate: false });
@@ -260,7 +303,7 @@ describe('snoozing', () => {
     await mount();
     act(() => platform.fire({ kind: 'alarm', startedAt: T0 }));
     act(() => value.send({ type: 'snooze' }));
-    platform.ringing = { ringing: false, startedAt: null, kind: null, test: false };
+    platform.ringing = { ...NOT_RINGING };
     await advance(10 * MINUTE);
     await flush();
     expect(platform.startRinging).toHaveBeenCalledWith({
@@ -269,13 +312,19 @@ describe('snoozing', () => {
       sound: 'classic',
       test: false,
       timeoutMs: 5 * MINUTE,
+      source: { alarmId: null, module: 'blubbels' },
     });
   });
 });
 
 describe('a test alarm', () => {
-  it('rings the current alarm type, can always be stopped, and leaves the real alarm alone', async () => {
-    await mount({ module: 'movement', useVibration: true, maxVolumePct: 50, alarmTimeoutMin: 2 });
+  it('rings the default alarm type, can always be stopped, and leaves the real alarm alone', async () => {
+    await mount({
+      defaultModule: 'movement',
+      useVibration: true,
+      maxVolumePct: 50,
+      alarmTimeoutMin: 2,
+    });
     act(() => value.startTest());
 
     expect(platform.startRinging).toHaveBeenCalledWith({
@@ -285,14 +334,19 @@ describe('a test alarm', () => {
       test: true,
       timeoutMs: 2 * MINUTE,
     });
-    expect(session()).toMatchObject({ module: 'movement', test: true, phase: 'ringing' });
+    expect(session()).toMatchObject({
+      module: 'movement',
+      alarmId: null,
+      test: true,
+      phase: 'ringing',
+    });
 
     act(() => value.send({ type: 'snooze' }));
-    expect(platform.scheduleAlarm).not.toHaveBeenCalled();
+    expect(platform.scheduleSnooze).not.toHaveBeenCalled();
     act(() => value.send({ type: 'stop' }));
     expect(session()).toMatchObject({ phase: 'dismissed', dismissReason: 'test' });
     expect(platform.stopRinging).toHaveBeenCalledTimes(1);
-    expect(platform.cancelAlarm).not.toHaveBeenCalled();
+    expect(platform.cancelSnooze).not.toHaveBeenCalled();
     expect(alarmFinished).not.toHaveBeenCalled();
   });
 
@@ -310,29 +364,48 @@ describe('a test alarm', () => {
 });
 
 describe('on launch', () => {
-  it('picks up a stored session for the ring in progress, once', async () => {
+  it('picks up a stored session for the ring in progress, once, keeping its alarm and type', async () => {
     const stored = {
-      ...startSession('blubbels', T0 - MINUTE, { test: false }),
+      ...startSession('normal', T0 - MINUTE, { test: false, alarmId: 'a1' }),
       volume: 0.5,
       lastActiveAt: T0,
     };
     await saveSession(stored);
-    platform.ringing = { ringing: true, startedAt: T0 - MINUTE, kind: 'alarm', test: false };
+    platform.ringing = {
+      ringing: true,
+      startedAt: T0 - MINUTE,
+      kind: 'alarm',
+      test: false,
+      ...RINGS_A1,
+    };
 
     await mount();
     expect(value.session).toEqual(stored);
-    act(() => platform.fire({ kind: 'alarm', startedAt: T0 - MINUTE }));
+    act(() => platform.fire({ kind: 'alarm', startedAt: T0 - MINUTE, ...RINGS_A1 }));
     expect(value.session).toEqual(stored);
   });
 
-  it('starts a session for a ring it has no record of', async () => {
-    platform.ringing = { ringing: true, startedAt: T0 - SECOND, kind: 'alarm', test: false };
-    await mount({ module: 'normal' });
-    expect(session()).toMatchObject({ module: 'normal', startedAt: T0 - SECOND, test: false });
+  it("starts a session for a ring it has no record of, with that alarm's type", async () => {
+    const wake = alarmWith({ id: 'wake', module: 'normal' });
+    platform.ringing = {
+      ringing: true,
+      startedAt: T0 - SECOND,
+      kind: 'alarm',
+      test: false,
+      alarmId: 'wake',
+      module: 'movement',
+    };
+    await mount({}, [A1, wake]);
+    expect(session()).toMatchObject({
+      module: 'normal',
+      alarmId: 'wake',
+      startedAt: T0 - SECOND,
+      test: false,
+    });
   });
 
   it('keeps a snooze in progress and schedules it again', async () => {
-    const ringing = startSession('normal', T0 - MINUTE, { test: false });
+    const ringing = startSession('normal', T0 - MINUTE, { test: false, alarmId: 'a1' });
     const snoozing: SessionState = {
       ...ringing,
       phase: 'snoozing',
@@ -345,7 +418,10 @@ describe('on launch', () => {
 
     await mount();
     expect(value.session).toEqual(snoozing);
-    expect(platform.scheduleAlarm).toHaveBeenCalledWith(T0 + 5 * MINUTE, 'snooze');
+    expect(platform.scheduleSnooze).toHaveBeenCalledWith(T0 + 5 * MINUTE, {
+      alarmId: 'a1',
+      module: 'normal',
+    });
   });
 
   it('drops a finished session', async () => {
@@ -364,7 +440,7 @@ describe('on launch', () => {
 
 describe('a Movement alarm', () => {
   it('feeds the accelerometer in while it rings and shows how much the phone moves', async () => {
-    await mount({ module: 'movement' });
+    await mount({ defaultModule: 'movement' });
     act(() => platform.fire({ kind: 'alarm', startedAt: T0 }));
     await flush();
     expect(motion.available).toBe(true);
@@ -380,16 +456,16 @@ describe('a Movement alarm', () => {
   });
 
   it('stops when the charger is plugged in, if the setting says so', async () => {
-    await mount({ module: 'movement', turnOffViaCharger: true });
+    await mount({ defaultModule: 'movement', turnOffViaCharger: true });
     act(() => platform.fire({ kind: 'alarm', startedAt: T0 }));
     await flush();
     act(() => powerSource.emit(true));
     expect(session()).toMatchObject({ phase: 'dismissed', dismissReason: 'charger' });
-    expect(alarmFinished).toHaveBeenCalledTimes(1);
+    expect(alarmFinished).toHaveBeenCalledWith(null);
   });
 
   it('ignores the charger when the setting is off', async () => {
-    await mount({ module: 'movement' });
+    await mount({ defaultModule: 'movement' });
     act(() => platform.fire({ kind: 'alarm', startedAt: T0 }));
     await flush();
     act(() => powerSource.emit(true));
@@ -398,13 +474,13 @@ describe('a Movement alarm', () => {
 
   it('can be stopped when there is no motion sensor', async () => {
     motionSource.available = false;
-    await mount({ module: 'movement' });
+    await mount({ defaultModule: 'movement' });
     act(() => platform.fire({ kind: 'alarm', startedAt: T0 }));
     await flush();
     expect(motion.available).toBe(false);
 
     act(() => value.send({ type: 'stop' }));
     expect(session()).toMatchObject({ phase: 'dismissed', dismissReason: 'stopped' });
-    expect(alarmFinished).toHaveBeenCalledTimes(1);
+    expect(alarmFinished).toHaveBeenCalledWith(null);
   });
 });

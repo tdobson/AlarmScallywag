@@ -8,17 +8,18 @@
  * GPL-2.0-or-later.
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
-import { DEFAULT_SETTINGS, type NumberRange, SETTING_RANGES } from '@/constants/defaults';
+import { DEFAULT_SETTINGS, SETTING_RANGES } from '@/constants/defaults';
 import type {
+  Alarm,
   AlarmHistory,
   AlarmModuleId,
   AlarmSettings,
   AlarmSoundId,
-  AlarmState,
-  AlarmTime,
   GameId,
 } from '@/types/alarm.types';
 import { APP_DATA_VERSION, type AppData } from '@/types/app.types';
+import { defaultAlarms, migrateSingleAlarm, sanitizeAlarms } from './alarms';
+import { asFields, type Fields, readBoolean, readChoice, readInt } from './read-fields';
 import { parseTimeKey, timeKey } from './time';
 
 export interface ModuleInfo {
@@ -75,41 +76,9 @@ export const GAME_IDS: readonly GameId[] = GAMES.map((g) => g.id);
 const SOUND_IDS: readonly AlarmSoundId[] = ['classic', 'system'];
 /** Ids the bundled sound had in earlier builds of this port. */
 const LEGACY_SOUND_IDS: readonly string[] = ['evil', 'scallywag'];
-const DEFAULT_ALARM_TIME: AlarmTime = { hours: 7, minutes: 0 };
-const HOURS_RANGE = { min: 0, max: 23 };
-const MINUTES_RANGE = { min: 0, max: 59 };
 const SCORE_RANGE = { min: 0, max: Number.MAX_SAFE_INTEGER };
 
-type Fields = Record<string, unknown>;
 type NumericSetting = keyof typeof SETTING_RANGES;
-
-function isFields(value: unknown): value is Fields {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function asFields(value: unknown): Fields {
-  return isFields(value) ? value : {};
-}
-
-/** A finite number rounded and clamped into the range, else the fallback. */
-function readInt(
-  value: unknown,
-  range: Pick<NumberRange, 'min' | 'max'>,
-  fallback: number,
-): number {
-  if (typeof value !== 'number' || !Number.isFinite(value)) {
-    return fallback;
-  }
-  return Math.min(range.max, Math.max(range.min, Math.round(value)));
-}
-
-function readBoolean(value: unknown, fallback: boolean): boolean {
-  return typeof value === 'boolean' ? value : fallback;
-}
-
-function readChoice<T extends string>(value: unknown, choices: readonly T[], fallback: T): T {
-  return choices.find((choice) => choice === value) ?? fallback;
-}
 
 function readSetting(fields: Fields, key: NumericSetting): number {
   return readInt(fields[key], SETTING_RANGES[key], DEFAULT_SETTINGS[key]);
@@ -131,7 +100,12 @@ function readGames(value: unknown): GameId[] {
 function buildSettings(input: unknown): AlarmSettings {
   const fields = asFields(input);
   return {
-    module: readChoice(fields.module, MODULE_IDS, DEFAULT_SETTINGS.module),
+    // Data version 1 called it module: the type of its one alarm.
+    defaultModule: readChoice(
+      fields.defaultModule,
+      MODULE_IDS,
+      readChoice(fields.module, MODULE_IDS, DEFAULT_SETTINGS.defaultModule),
+    ),
     snoozeTimeMin: readSetting(fields, 'snoozeTimeMin'),
     numSnoozeMax: readSetting(fields, 'numSnoozeMax'),
     maxVolumePct: readSetting(fields, 'maxVolumePct'),
@@ -146,25 +120,18 @@ function buildSettings(input: unknown): AlarmSettings {
   };
 }
 
-function sanitizeAlarmTime(input: unknown): AlarmTime {
-  const fields = asFields(input);
-  return {
-    hours: readInt(fields.hours, HOURS_RANGE, DEFAULT_ALARM_TIME.hours),
-    minutes: readInt(fields.minutes, MINUTES_RANGE, DEFAULT_ALARM_TIME.minutes),
-  };
-}
-
-/** A trigger time only makes sense while the alarm is on. */
-function sanitizeAlarm(input: unknown): AlarmState {
-  const fields = asFields(input);
-  const enabled = readBoolean(fields.enabled, false);
-  const trigger = fields.triggerAt;
-  const validTrigger = typeof trigger === 'number' && Number.isFinite(trigger) && trigger >= 0;
-  return {
-    time: sanitizeAlarmTime(fields.time),
-    enabled,
-    triggerAt: enabled && validTrigger ? Math.round(trigger) : null,
-  };
+/**
+ * The alarm list. Data version 1 had one alarm (`alarm`), whose type was the settings' module:
+ * it becomes the first alarm of the list. With neither, a new install's one alarm.
+ */
+function readAlarms(fields: Fields, settings: AlarmSettings): Alarm[] {
+  if (Array.isArray(fields.alarms)) {
+    return sanitizeAlarms(fields.alarms, settings.defaultModule);
+  }
+  if (fields.alarm !== undefined) {
+    return migrateSingleAlarm(fields.alarm, settings.defaultModule);
+  }
+  return defaultAlarms(settings.defaultModule);
 }
 
 function sanitizeUsed(input: unknown): Record<string, number> {
@@ -203,14 +170,18 @@ export function sanitizeSettings(input: unknown): AlarmSettings {
   }
 }
 
-/** Validate a stored AppData blob (any shape, any version). Falls back to defaults. Never throws. */
+/**
+ * Validate a stored AppData blob (any shape, any version; version 1 is moved over). Falls back to
+ * defaults. Never throws.
+ */
 export function sanitizeAppData(input: unknown): AppData {
   try {
     const fields = asFields(input);
+    const settings = sanitizeSettings(fields.settings);
     return {
       version: APP_DATA_VERSION,
-      settings: sanitizeSettings(fields.settings),
-      alarm: sanitizeAlarm(fields.alarm),
+      settings,
+      alarms: readAlarms(fields, settings),
       history: sanitizeHistory(fields.history),
       blubbelsHighScore: readInt(fields.blubbelsHighScore, SCORE_RANGE, 0),
       plopHighScore: readInt(fields.plopHighScore, SCORE_RANGE, 0),
@@ -224,7 +195,7 @@ export function defaultAppData(): AppData {
   return {
     version: APP_DATA_VERSION,
     settings: { ...DEFAULT_SETTINGS, games: [...DEFAULT_SETTINGS.games] },
-    alarm: { time: { ...DEFAULT_ALARM_TIME }, enabled: false, triggerAt: null },
+    alarms: defaultAlarms(DEFAULT_SETTINGS.defaultModule),
     history: { used: {}, favorites: [] },
     blubbelsHighScore: 0,
     plopHighScore: 0,

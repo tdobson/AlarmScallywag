@@ -39,16 +39,25 @@ describe('fallback AlarmPlatform', () => {
     platform.onRing(onRing);
     await platform.configure({ volume: 1, vibrate: true, sound: 'classic' });
 
-    await platform.scheduleAlarm(START + 2000, 'alarm');
+    await platform.scheduleAlarms([
+      { alarmId: 'a1', triggerAt: START + 2000, module: 'movement', repeating: true },
+    ]);
     jest.advanceTimersByTime(2000);
 
-    expect(onRing).toHaveBeenCalledWith({ kind: 'alarm', startedAt: START + 2000 });
+    expect(onRing).toHaveBeenCalledWith({
+      kind: 'alarm',
+      startedAt: START + 2000,
+      alarmId: 'a1',
+      module: 'movement',
+    });
     expect(vibration.start).toHaveBeenCalled();
     await expect(platform.getRingingState()).resolves.toEqual({
       ringing: true,
       startedAt: START + 2000,
       kind: 'alarm',
       test: false,
+      alarmId: 'a1',
+      module: 'movement',
     });
   });
 
@@ -67,7 +76,26 @@ describe('fallback AlarmPlatform', () => {
     await expect(platform.getRingingState()).resolves.toMatchObject({ ringing: false });
   });
 
-  it('cancels a pending alarm', async () => {
+  it('rings a snooze for its alarm, and cancels one', async () => {
+    const platform = createFallbackAlarmPlatform({
+      now: () => Date.now(),
+      vibration: fakeVibration(),
+    });
+    const onRing = jest.fn();
+    platform.onRing(onRing);
+    const source = { alarmId: 'a1', module: 'normal' } as const;
+
+    await platform.scheduleSnooze(START + 1000, source);
+    jest.advanceTimersByTime(1000);
+    expect(onRing).toHaveBeenCalledWith({ kind: 'snooze', startedAt: START + 1000, ...source });
+    await platform.scheduleSnooze(START + 9000, source);
+    await platform.cancelSnooze();
+    jest.advanceTimersByTime(10_000);
+
+    expect(onRing).toHaveBeenCalledTimes(1);
+  });
+
+  it('an empty schedule cancels every alarm', async () => {
     const platform = createFallbackAlarmPlatform({
       now: () => Date.now(),
       vibration: fakeVibration(),
@@ -75,11 +103,41 @@ describe('fallback AlarmPlatform', () => {
     const onRing = jest.fn();
     platform.onRing(onRing);
 
-    await platform.scheduleAlarm(START + 1000, 'snooze');
-    await platform.cancelAlarm();
+    await platform.scheduleAlarms([
+      { alarmId: 'a1', triggerAt: START + 1000, module: 'normal', repeating: false },
+    ]);
+    await platform.scheduleAlarms([]);
     jest.advanceTimersByTime(5000);
 
     expect(onRing).not.toHaveBeenCalled();
+  });
+
+  it('a ring started for an alarm says which, a test never does', async () => {
+    const platform = createFallbackAlarmPlatform({
+      now: () => Date.now(),
+      vibration: fakeVibration(),
+    });
+    const source = { alarmId: 'a1', module: 'normal' } as const;
+
+    await platform.startRinging({
+      volume: 1,
+      vibrate: false,
+      sound: 'classic',
+      test: false,
+      source,
+    });
+    await expect(platform.getRingingState()).resolves.toMatchObject(source);
+    await platform.startRinging({
+      volume: 1,
+      vibrate: false,
+      sound: 'classic',
+      test: true,
+      source,
+    });
+    await expect(platform.getRingingState()).resolves.toMatchObject({
+      alarmId: null,
+      module: null,
+    });
   });
 
   it('says alarms only work with the app open', async () => {

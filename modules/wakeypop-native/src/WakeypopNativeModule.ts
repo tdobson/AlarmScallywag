@@ -5,12 +5,11 @@
 import { NativeModule, requireOptionalNativeModule } from 'expo';
 
 import type {
-  NativeAlarmKind,
   NativeAlarmSound,
   NativeCapabilities,
   NativePermissionResponse,
   NativeRingingState,
-  NativeScheduledAlarm,
+  NativeScheduledRing,
   NativeSettingsPage,
   WakeypopNativeEvents,
   WakeypopNativeFunctions,
@@ -21,15 +20,17 @@ declare class WakeypopNativeModule
   implements WakeypopNativeFunctions
 {
   configure(volume: number, vibrate: boolean, sound: NativeAlarmSound, timeoutMs: number): void;
-  scheduleAlarm(triggerAtMs: number, kind: NativeAlarmKind): void;
-  cancelAlarm(): void;
-  getScheduledAlarm(): NativeScheduledAlarm | null;
+  scheduleAlarms(rings: NativeScheduledRing[]): void;
+  scheduleSnooze(triggerAtMs: number, alarmId: string, module: string): void;
+  cancelSnooze(): void;
   startRinging(
     volume: number,
     vibrate: boolean,
     sound: NativeAlarmSound,
     test: boolean,
     timeoutMs: number,
+    alarmId: string,
+    module: string,
   ): void;
   updateRinging(playing: boolean, volume: number, vibrate: boolean): void;
   stopRinging(): void;

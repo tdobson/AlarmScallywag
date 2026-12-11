@@ -11,6 +11,13 @@ import type {
 } from '../../modules/wakeypop-native';
 import { createAndroidAlarmPlatform, getAlarmPlatform } from './alarm-platform.android';
 
+const RING = {
+  alarmId: 'a1',
+  triggerAt: 1_765_000_000_000,
+  module: 'blubbels',
+  repeating: true,
+} as const;
+
 const CAPABILITIES: NativeCapabilities = {
   backgroundAlarms: true,
   exactAlarms: true,
@@ -23,14 +30,21 @@ function fakeNative() {
   const remove = jest.fn();
   const native = {
     configure: jest.fn(),
-    scheduleAlarm: jest.fn(),
-    cancelAlarm: jest.fn(),
-    getScheduledAlarm: jest.fn(() => null),
+    scheduleAlarms: jest.fn(),
+    scheduleSnooze: jest.fn(),
+    cancelSnooze: jest.fn(),
     startRinging: jest.fn(),
     updateRinging: jest.fn(),
     stopRinging: jest.fn(),
     getRingingState: jest.fn(
-      (): NativeRingingState => ({ ringing: false, startedAt: null, kind: null, test: false }),
+      (): NativeRingingState => ({
+        ringing: false,
+        startedAt: null,
+        kind: null,
+        test: false,
+        alarmId: null,
+        module: null,
+      }),
     ),
     getCapabilities: jest.fn(() => CAPABILITIES),
     requestNotificationPermission: jest.fn(async () => ({
@@ -54,13 +68,15 @@ function fakeNative() {
 }
 
 describe('Android AlarmPlatform', () => {
-  it('passes ring defaults, alarms and rings to the native module', async () => {
+  it('passes ring defaults, the schedule, the snooze and rings to the native module', async () => {
     const { native } = fakeNative();
     const platform = createAndroidAlarmPlatform(native);
 
     await platform.configure({ volume: 0.8, vibrate: true, sound: 'system', timeoutMs: 300_000 });
-    await platform.scheduleAlarm(1_765_000_000_000, 'snooze');
-    await platform.cancelAlarm();
+    await platform.scheduleAlarms([RING]);
+    await platform.scheduleSnooze(1_765_000_000_000, { alarmId: 'a1', module: 'normal' });
+    await platform.scheduleSnooze(1_765_000_600_000, { alarmId: null, module: null });
+    await platform.cancelSnooze();
     await platform.startRinging({
       volume: 0.5,
       vibrate: false,
@@ -74,9 +90,11 @@ describe('Android AlarmPlatform', () => {
 
     expect(platform.kind).toBe('android');
     expect(native.configure).toHaveBeenCalledWith(0.8, true, 'system', 300_000);
-    expect(native.scheduleAlarm).toHaveBeenCalledWith(1_765_000_000_000, 'snooze');
-    expect(native.cancelAlarm).toHaveBeenCalled();
-    expect(native.startRinging).toHaveBeenCalledWith(0.5, false, 'classic', true, 120_000);
+    expect(native.scheduleAlarms).toHaveBeenCalledWith([RING]);
+    expect(native.scheduleSnooze).toHaveBeenNthCalledWith(1, 1_765_000_000_000, 'a1', 'normal');
+    expect(native.scheduleSnooze).toHaveBeenNthCalledWith(2, 1_765_000_600_000, '', '');
+    expect(native.cancelSnooze).toHaveBeenCalled();
+    expect(native.startRinging).toHaveBeenCalledWith(0.5, false, 'classic', true, 120_000, '', '');
     expect(native.updateRinging).toHaveBeenCalledWith(false, 0.25, true);
     expect(native.stopRinging).toHaveBeenCalled();
     expect(native.openSettings).toHaveBeenCalledWith('exactAlarm');
@@ -90,7 +108,40 @@ describe('Android AlarmPlatform', () => {
     await platform.startRinging({ volume: 1, vibrate: false, sound: 'classic', test: false });
 
     expect(native.configure).toHaveBeenCalledWith(1, false, 'classic', 0);
-    expect(native.startRinging).toHaveBeenCalledWith(1, false, 'classic', false, 0);
+    expect(native.startRinging).toHaveBeenCalledWith(1, false, 'classic', false, 0, '', '');
+  });
+
+  it('tells the native ring which alarm it rings for, but never for a test', async () => {
+    const { native } = fakeNative();
+    const platform = createAndroidAlarmPlatform(native);
+    const source = { alarmId: 'a1', module: 'movement' } as const;
+
+    await platform.startRinging({
+      volume: 1,
+      vibrate: false,
+      sound: 'classic',
+      test: false,
+      source,
+    });
+    await platform.startRinging({
+      volume: 1,
+      vibrate: false,
+      sound: 'classic',
+      test: true,
+      source,
+    });
+
+    expect(native.startRinging).toHaveBeenNthCalledWith(
+      1,
+      1,
+      false,
+      'classic',
+      false,
+      0,
+      'a1',
+      'movement',
+    );
+    expect(native.startRinging).toHaveBeenNthCalledWith(2, 1, false, 'classic', true, 0, '', '');
   });
 
   it('reports the ringing state', async () => {
@@ -102,18 +153,36 @@ describe('Android AlarmPlatform', () => {
       startedAt: null,
       kind: null,
       test: false,
+      alarmId: null,
+      module: null,
     });
     native.getRingingState.mockReturnValue({
       ringing: true,
       startedAt: 1234,
       kind: 'snooze',
       test: false,
+      alarmId: 'a1',
+      module: 'movement',
     });
     await expect(platform.getRingingState()).resolves.toEqual({
       ringing: true,
       startedAt: 1234,
       kind: 'snooze',
       test: false,
+      alarmId: 'a1',
+      module: 'movement',
+    });
+    native.getRingingState.mockReturnValue({
+      ringing: true,
+      startedAt: 1234,
+      kind: 'alarm',
+      test: false,
+      alarmId: '',
+      module: 'bogus',
+    });
+    await expect(platform.getRingingState()).resolves.toMatchObject({
+      alarmId: null,
+      module: null,
     });
   });
 
@@ -123,11 +192,16 @@ describe('Android AlarmPlatform', () => {
     const listener = jest.fn();
 
     const unsubscribe = platform.onRing(listener);
-    emitRing({ kind: 'alarm', startedAt: 99 });
+    emitRing({ kind: 'alarm', startedAt: 99, alarmId: 'a1', module: 'normal' });
     unsubscribe();
 
     expect(native.addListener).toHaveBeenCalledWith('onRing', expect.any(Function));
-    expect(listener).toHaveBeenCalledWith({ kind: 'alarm', startedAt: 99 });
+    expect(listener).toHaveBeenCalledWith({
+      kind: 'alarm',
+      startedAt: 99,
+      alarmId: 'a1',
+      module: 'normal',
+    });
     expect(remove).toHaveBeenCalled();
   });
 
@@ -142,12 +216,12 @@ describe('Android AlarmPlatform', () => {
 
   it('turns native errors into rejections', async () => {
     const { native } = fakeNative();
-    native.scheduleAlarm.mockImplementation(() => {
+    native.scheduleAlarms.mockImplementation(() => {
       throw new Error('The react context has been lost');
     });
     const platform = createAndroidAlarmPlatform(native);
 
-    await expect(platform.scheduleAlarm(1, 'alarm')).rejects.toThrow('react context');
+    await expect(platform.scheduleAlarms([RING])).rejects.toThrow('react context');
   });
 
   it('falls back to in-app timers without the native module (Expo Go, Jest)', () => {

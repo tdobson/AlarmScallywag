@@ -1,7 +1,14 @@
 /**
  * @fileoverview The app state contract used by every screen (src/state/AppStateProvider.tsx).
  */
-import type { AlarmSettings, AlarmTime, SessionEvent, SessionState } from '@/types/alarm.types';
+import type {
+  AlarmDraft,
+  AlarmPatch,
+  AlarmSettings,
+  AlarmTime,
+  SessionEvent,
+  SessionState,
+} from '@/types/alarm.types';
 import type { AppData } from '@/types/app.types';
 import type {
   AlarmPlatform,
@@ -9,13 +16,21 @@ import type {
   PlatformSettingsPage,
 } from '@/types/platform.types';
 
+/**
+ * Changes to the app data. Every change to an alarm reschedules all of them on the platform.
+ * History follows mainwindow.cpp: switching an alarm on counts its time, switching it off (or
+ * deleting it while on) uncounts it, and a new time while on moves the count.
+ */
 export interface AppActions {
-  /** A new alarm time was picked. Reschedules when the alarm is on (history moves too). */
-  setAlarmTime(time: AlarmTime): void;
-  /** The alarm switch. On: schedule the next occurrence and count it in history. Off: cancel and uncount. */
-  setAlarmEnabled(enabled: boolean): void;
-  /** Tapping a time in "Previous alarms": set that time and switch the alarm on. */
-  setAlarmFromHistory(time: AlarmTime): void;
+  /** Adds an alarm (on, once and of the default type unless the draft says so). Returns its id. */
+  addAlarm(draft: AlarmDraft): string;
+  /** Changes an alarm. Does nothing for an unknown id or a patch that changes nothing. */
+  updateAlarm(id: string, patch: AlarmPatch): void;
+  /** An alarm's switch. */
+  setAlarmEnabled(id: string, enabled: boolean): void;
+  deleteAlarm(id: string): void;
+  /** Tapping a time in "Previous alarms": put that time on alarm `id` and switch it on. */
+  setAlarmFromHistory(id: string, time: AlarmTime): void;
   updateSettings(patch: Partial<AlarmSettings>): void;
   addFavorite(time: AlarmTime): void;
   removeHistoryItem(list: 'used' | 'favorites', key: string): void;
@@ -24,8 +39,12 @@ export interface AppActions {
   recordBlubbelsScore(score: number): boolean;
   /** Free-play Plop result. Returns true when it is a new best. */
   recordPlopScore(score: number): boolean;
-  /** The ringing alarm was dismissed: the one-shot alarm is now off. */
-  alarmFinished(): void;
+  /**
+   * A real ring is over (dismissed, or taken over by another alarm's ring): a one-shot alarm is
+   * now off, and the schedule is handed to the platform again. alarmId null: a ring whose alarm
+   * is not known, which finishes every one-shot alarm that is due.
+   */
+  alarmFinished(alarmId: string | null): void;
 }
 
 export interface AppStateValue {
@@ -60,7 +79,7 @@ export interface AlarmSessionValue {
   now: number;
   /** Send an event to the session; the provider adds `now` and drives the platform. */
   send(event: SessionInput): void;
-  /** "Test alarm" in the Home menu: ring the current alarm type as a test (always closable). */
+  /** "Test alarm" in the Home menu: ring the default alarm type as a test (always closable). */
   startTest(): void;
   /** Leave the Ring screen once the session is dismissed. Does nothing while it still rings. */
   close(): void;

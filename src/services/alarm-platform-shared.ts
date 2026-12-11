@@ -1,10 +1,18 @@
 /**
  * @fileoverview Pieces shared by the alarm platform adapters: the onRing listener set, the
- * "not ringing" state, the repeating vibration and the time limits for missed alarms. The same
- * limits are used by the Android native code (AlarmContract.kt).
+ * "not ringing" state, reading which alarm a ring belongs to, the repeating vibration and the
+ * time limits for missed alarms. The same limits are used by the Android native code
+ * (AlarmContract.kt).
  */
 import { BACKEND, DEFAULT_SETTINGS } from '@/constants/defaults';
-import type { AlarmKind, RingEvent, RingingState, RingOptions } from '@/types/platform.types';
+import type { AlarmModuleId } from '@/types/alarm.types';
+import type {
+  AlarmKind,
+  RingEvent,
+  RingingState,
+  RingOptions,
+  RingSource,
+} from '@/types/platform.types';
 
 /** A pending alarm missed (phone off, laptop asleep, tab closed) by less than this still rings. */
 export const MISSED_GRACE_MS = 15 * 60 * 1000;
@@ -24,10 +32,28 @@ export const NOT_RINGING: Readonly<RingingState> = Object.freeze({
   startedAt: null,
   kind: null,
   test: false,
+  alarmId: null,
+  module: null,
 });
+
+/** A ring that belongs to no alarm: a test, or one whose alarm is not known. */
+export const NO_SOURCE: Readonly<RingSource> = Object.freeze({ alarmId: null, module: null });
+
+const MODULE_IDS: readonly AlarmModuleId[] = ['normal', 'blubbels', 'movement'];
 
 export function isAlarmKind(value: unknown): value is AlarmKind {
   return value === 'alarm' || value === 'snooze';
+}
+
+/**
+ * Which alarm a ring belongs to, from loose values (storage, the native module): an alarm id is
+ * non-empty text, a type one of the alarm types; anything else reads as not known (null).
+ */
+export function readRingSource(alarmId: unknown, module: unknown): RingSource {
+  return {
+    alarmId: typeof alarmId === 'string' && alarmId !== '' ? alarmId : null,
+    module: MODULE_IDS.find((id) => id === module) ?? null,
+  };
 }
 
 export interface RingListeners {

@@ -4,9 +4,11 @@
  */
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { DEFAULT_SETTINGS } from '@/constants/defaults';
+import { FIRST_ALARM_ID } from '@/core/alarm/alarms';
+import { alarmWith } from '@/core/alarm/test-utils';
 import { getMotionSource } from '@/services/motion';
 import { useAppState } from '@/state/AppStateProvider';
-import type { AlarmSettings } from '@/types/alarm.types';
+import type { AlarmModuleId, AlarmSettings } from '@/types/alarm.types';
 import AlarmTypeScreen from './AlarmTypeScreen';
 import { fakeAppState, renderScreen } from './test-utils';
 
@@ -36,8 +38,18 @@ function fakeMotion(available = true) {
   };
 }
 
-function setup(settings: Partial<AlarmSettings> = {}) {
-  const state = fakeAppState({ data: { settings: { ...DEFAULT_SETTINGS, ...settings } } });
+interface SetupOptions extends Partial<AlarmSettings> {
+  /** The type of the first alarm, the one the page shows. */
+  module?: AlarmModuleId;
+}
+
+function setup({ module = 'blubbels', ...settings }: SetupOptions = {}) {
+  const state = fakeAppState({
+    data: {
+      settings: { ...DEFAULT_SETTINGS, ...settings },
+      alarms: [alarmWith({ id: FIRST_ALARM_ID, module })],
+    },
+  });
   jest.mocked(useAppState).mockReturnValue(state);
   const view = renderScreen('AlarmType', AlarmTypeScreen);
   return { state, view };
@@ -55,10 +67,19 @@ describe('AlarmTypeScreen', () => {
     expect(screen.getByTestId('module-movement')).not.toBeChecked();
   });
 
-  it('chooses another type', () => {
+  it('chooses another type for the alarm, and makes it the default for new ones', () => {
     const { state } = setup();
     fireEvent.press(screen.getByTestId('module-normal'));
-    expect(state.actions.updateSettings).toHaveBeenCalledWith({ module: 'normal' });
+    expect(state.actions.updateAlarm).toHaveBeenCalledWith(FIRST_ALARM_ID, { module: 'normal' });
+    expect(state.actions.updateSettings).toHaveBeenCalledWith({ defaultModule: 'normal' });
+  });
+
+  it("marks the alarm's own type, not the default", async () => {
+    fakeMotion();
+    setup({ module: 'movement', defaultModule: 'normal' });
+    expect(await screen.findByText(/Current value/)).toBeOnTheScreen();
+    expect(screen.getByTestId('module-movement')).toBeChecked();
+    expect(screen.getByTestId('module-normal')).not.toBeChecked();
   });
 
   it('sets the Blubbels score and the inactivity timeout', () => {

@@ -7,13 +7,15 @@ import { type RefObject, useEffect, useRef } from 'react';
 import { useLatest } from '@/components/wakedo/useLatest';
 import { APP_NAME } from '@/constants/brand';
 import { loadSession } from '@/services/storage';
-import type { AlarmSettings, SessionState } from '@/types/alarm.types';
+import type { Alarm, AlarmSettings, SessionState } from '@/types/alarm.types';
 import type { AlarmPlatform, RingEvent } from '@/types/platform.types';
 import { restoredSession, sessionForRing } from './useAlarmSessionStore';
 
 export interface RingEventsDeps {
   platform: AlarmPlatform;
   settingsRef: RefObject<AlarmSettings>;
+  /** The alarm list, for the type of the alarm that rings. */
+  alarmsRef: RefObject<readonly Alarm[]>;
   sessionRef: RefObject<SessionState | null>;
   commit(next: SessionState | null, fresh?: boolean): void;
   now(): number;
@@ -30,8 +32,11 @@ export function useAlarmRingEvents(deps: RingEventsDeps): void {
         return;
       }
       seen.current.add(event.startedAt);
-      const { sessionRef, settingsRef, commit } = latest.current;
-      commit(sessionForRing(sessionRef.current, event, settingsRef.current), true);
+      const { sessionRef, settingsRef, alarmsRef, commit } = latest.current;
+      commit(
+        sessionForRing(sessionRef.current, event, settingsRef.current, alarmsRef.current),
+        true,
+      );
     };
     return platform.onRing(onRing);
   }, [platform, latest]);
@@ -46,12 +51,12 @@ export function useAlarmRingEvents(deps: RingEventsDeps): void {
       if (ringing.ringing && ringing.startedAt !== null) {
         seen.current.add(ringing.startedAt);
       }
-      const { sessionRef, settingsRef, commit, now } = latest.current;
+      const { sessionRef, settingsRef, alarmsRef, commit, now } = latest.current;
       // A ring that arrived (or a test that started) while this was loading wins.
       if (sessionRef.current !== null) {
         return;
       }
-      commit(restoredSession(stored, ringing, settingsRef.current, now()), true);
+      commit(restoredSession(stored, ringing, settingsRef.current, alarmsRef.current, now()), true);
     };
     restore().catch((error: unknown) => {
       console.warn(`${APP_NAME}: could not restore the alarm`, error);

@@ -1,7 +1,8 @@
 /**
- * @fileoverview Home: the Wakedo card filling the screen. The front is the clock; the bell corner
- * turns it over to the alarm settings, a Material page (the time with the system time picker,
- * the alarm switch, links to the history and the alarm type). While the settings show, Android's
+ * @fileoverview Home: the Wakedo card filling the screen. The front is the clock, showing the
+ * soonest alarm; the bell corner turns it over to the alarm settings, a Material page for the
+ * first alarm of the list (the time with the system time picker, the alarm switch, links to the
+ * history and the alarm type). While the settings show, Android's
  * back button turns the card back. An overflow menu in the top right corner holds Play Blubbels,
  * Test alarm, Settings and About, and a slim strip on top says when something stops the alarm
  * from ringing properly.
@@ -14,6 +15,7 @@ import { AlarmSetupPanel } from '@/components/alarm-setup';
 import { FlipCard, useWallClock, WakedoFront } from '@/components/wakedo';
 import { useContainerSize } from '@/components/wakedo/useContainerSize';
 import { WAKEDO_COLORS } from '@/constants/theme';
+import { upcomingRing } from '@/core/alarm/schedule';
 import { useRootNavigation } from '@/navigation/use-root-navigation';
 import { useAlarmSession } from '@/state/AlarmSessionProvider';
 import { useAppState } from '@/state/AppStateProvider';
@@ -23,6 +25,7 @@ import { alarmTypeName, untilTextFor } from './home/home-text';
 import { menuAnchor } from './home/menu-anchor';
 import { alarmBlockers } from './permissions';
 import { useCapabilitiesRefresh } from './use-capabilities-refresh';
+import { useFirstAlarm } from './use-first-alarm';
 import { usePermissionFix } from './use-permission-fix';
 
 /**
@@ -47,7 +50,8 @@ function useBackFlipsToFront(flipped: boolean, showFront: () => void): void {
 
 export default function HomeScreen() {
   const navigation = useRootNavigation();
-  const { data, actions, capabilities, platform } = useAppState();
+  const { data, capabilities, platform } = useAppState();
+  const first = useFirstAlarm();
   const { startTest } = useAlarmSession();
   const now = useWallClock();
   const insets = useSafeAreaInsets();
@@ -58,9 +62,11 @@ export default function HomeScreen() {
   const showFront = useCallback(() => setFlipped(false), []);
   useBackFlipsToFront(flipped, showFront);
 
-  const { alarm } = data;
+  const { alarm } = first;
+  const next = upcomingRing(data.alarms, now.getTime());
   const toggleFlipped = () => setFlipped((value) => !value);
-  const blockers = alarmBlockers(capabilities, platform.kind, alarm.enabled);
+  const anyOn = data.alarms.some((candidate) => candidate.enabled);
+  const blockers = alarmBlockers(capabilities, platform.kind, anyOn);
 
   return (
     <View
@@ -83,7 +89,7 @@ export default function HomeScreen() {
           front={
             <WakedoFront
               now={now}
-              alarm={alarm.enabled ? alarm.time : null}
+              alarm={next === null ? null : next.alarm.time}
               onFlip={toggleFlipped}
             />
           }
@@ -93,9 +99,9 @@ export default function HomeScreen() {
               minutes={alarm.time.minutes}
               alarmOn={alarm.enabled}
               untilText={untilTextFor(alarm, now)}
-              alarmTypeName={alarmTypeName(data.settings.module)}
-              onChangeTime={actions.setAlarmTime}
-              onToggleAlarm={actions.setAlarmEnabled}
+              alarmTypeName={alarmTypeName(alarm.module)}
+              onChangeTime={first.setTime}
+              onToggleAlarm={first.setEnabled}
               onPressHistory={() => navigation.navigate('History')}
               onPressAlarmType={() => navigation.navigate('AlarmType')}
               onFlip={showFront}

@@ -11,21 +11,34 @@ export type NativeAlarmSound = 'classic' | 'system';
 
 export type NativeSettingsPage = 'exactAlarm' | 'fullScreenIntent' | 'notifications' | 'app';
 
-export interface NativeScheduledAlarm {
+/** The alarm types, as the app names them ('blubbels' is the bubble game). */
+export type NativeAlarmModule = 'normal' | 'blubbels' | 'movement';
+
+/** One ring of the alarm schedule. */
+export interface NativeScheduledRing {
+  /** The app's id for the alarm, handed back with the ring. */
+  alarmId: string;
   triggerAt: number;
-  kind: NativeAlarmKind;
+  module: NativeAlarmModule;
+  /** A time zone change keeps a repeating ring's date and time; a one-shot moves to the next. */
+  repeating: boolean;
 }
 
+/** alarmId and module are null for a test ring and for one whose alarm is not known. */
 export interface NativeRingingState {
   ringing: boolean;
   startedAt: number | null;
   kind: NativeAlarmKind | null;
   test: boolean;
+  alarmId: string | null;
+  module: string | null;
 }
 
 export interface NativeRingEvent {
   kind: NativeAlarmKind;
   startedAt: number;
+  alarmId: string | null;
+  module: string | null;
 }
 
 export interface NativeCapabilities {
@@ -55,17 +68,27 @@ export interface WakeypopNativeFunctions {
    * (sound and vibration pause, the notification says so) this long after it starts; 0 never.
    */
   configure(volume: number, vibrate: boolean, sound: NativeAlarmSound, timeoutMs: number): void;
-  /** Schedule (or replace) the single pending alarm. */
-  scheduleAlarm(triggerAtMs: number, kind: NativeAlarmKind): void;
-  cancelAlarm(): void;
-  getScheduledAlarm(): NativeScheduledAlarm | null;
-  /** Rings now. Does not send onRing. timeoutMs as for configure (test rings never give up). */
+  /**
+   * Replace the alarm schedule ([] clears it). Rings not in the future are dropped; one already
+   * due that has not fired yet is kept. The earliest is armed with setAlarmClock, and each one
+   * that fires arms the next. The snooze is not touched.
+   */
+  scheduleAlarms(rings: NativeScheduledRing[]): void;
+  /** Schedule (or replace) the snooze of the ring in progress. '' for an unknown id or module. */
+  scheduleSnooze(triggerAtMs: number, alarmId: string, module: string): void;
+  cancelSnooze(): void;
+  /**
+   * Rings now. Does not send onRing. timeoutMs as for configure (test rings never give up).
+   * alarmId and module: the alarm it rings for, '' for none (a test).
+   */
   startRinging(
     volume: number,
     vibrate: boolean,
     sound: NativeAlarmSound,
     test: boolean,
     timeoutMs: number,
+    alarmId: string,
+    module: string,
   ): void;
   updateRinging(playing: boolean, volume: number, vibrate: boolean): void;
   /** Ends the ring for good and gives the lock screen back. */

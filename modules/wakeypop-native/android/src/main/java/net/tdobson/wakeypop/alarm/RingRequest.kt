@@ -14,6 +14,10 @@ internal data class RingRequest(
   val test: Boolean,
   /** The ring gives up this long after it starts, in ms (see [ActiveRing.giveUpAt]). 0: never. */
   val timeoutMs: Long = 0L,
+  /** The alarm that rings (the app's id), '' for a test or when not known. */
+  val alarmId: String = "",
+  /** That alarm's type, '' when not known. */
+  val module: String = "",
 ) {
   fun writeTo(intent: Intent): Intent =
     intent
@@ -23,9 +27,12 @@ internal data class RingRequest(
       .putExtra(AlarmContract.EXTRA_SOUND, sound)
       .putExtra(AlarmContract.EXTRA_TEST, test)
       .putExtra(AlarmContract.EXTRA_TIMEOUT, timeoutMs)
+      .putExtra(AlarmContract.EXTRA_ALARM_ID, alarmId)
+      .putExtra(AlarmContract.EXTRA_MODULE, module)
 
   companion object {
-    fun fromDefaults(kind: String, defaults: RingDefaults) =
+    /** A scheduled ring of [kind] for alarm [alarmId] (of type [module]), rung with [defaults]. */
+    fun fromDefaults(kind: String, alarmId: String, module: String, defaults: RingDefaults) =
       RingRequest(
         kind,
         defaults.volume,
@@ -33,6 +40,8 @@ internal data class RingRequest(
         defaults.sound,
         test = false,
         timeoutMs = defaults.timeoutMs,
+        alarmId = alarmId,
+        module = module,
       )
 
     /** Reads a request written by [writeTo], or null when the intent is not a ring request. */
@@ -48,6 +57,8 @@ internal data class RingRequest(
         sound = intent.getStringExtra(AlarmContract.EXTRA_SOUND) ?: defaults.sound,
         test = intent.getBooleanExtra(AlarmContract.EXTRA_TEST, false),
         timeoutMs = intent.getLongExtra(AlarmContract.EXTRA_TIMEOUT, defaults.timeoutMs),
+        alarmId = intent.getStringExtra(AlarmContract.EXTRA_ALARM_ID) ?: "",
+        module = intent.getStringExtra(AlarmContract.EXTRA_MODULE) ?: "",
       )
     }
   }

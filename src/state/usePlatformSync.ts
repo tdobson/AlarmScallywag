@@ -1,17 +1,37 @@
 /**
  * @fileoverview Keeps the platform and the app data in step: on launch and every time the app
- * comes back to the foreground it refreshes the capabilities and reconciles the alarm (time zone
- * and daylight saving moves, a one-shot alarm used or missed while away). Going to the background
- * writes any waiting save.
+ * comes back to the foreground it refreshes the capabilities, checks the alarms (time zone and
+ * daylight saving moves, one-shot alarms used or missed while away) and hands the schedule to the
+ * platform again. Going to the background writes any waiting save.
  */
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { APP_NAME } from '@/constants/brand';
 import { loadSession } from '@/services/storage';
+import type { SessionState } from '@/types/alarm.types';
 import type { AppData } from '@/types/app.types';
-import type { AlarmPlatform, PlatformCapabilities } from '@/types/platform.types';
-import { isUnfinishedSession, reconcileAlarm } from './alarm-schedule';
+import type { AlarmPlatform, PlatformCapabilities, RingingState } from '@/types/platform.types';
+import { isUnfinishedSession } from './alarm-schedule';
 import type { AppAction } from './app-reducer';
+
+/**
+ * The alarms whose ring is in progress, for reconcileAlarms: the platform's real ring and the
+ * unfinished stored session. A null id is a ring whose alarm is not known.
+ */
+export function activeAlarmIds(
+  ringing: RingingState,
+  session: SessionState | null,
+  now: number,
+): (string | null)[] {
+  const ids: (string | null)[] = [];
+  if (ringing.ringing && !ringing.test) {
+    ids.push(ringing.alarmId);
+  }
+  if (session !== null && isUnfinishedSession(session, now)) {
+    ids.push(session.alarmId);
+  }
+  return ids;
+}
 
 export interface PlatformSyncOptions {
   platform: AlarmPlatform;
@@ -51,30 +71,22 @@ export function usePlatformSync(options: PlatformSyncOptions): PlatformSync {
     }
   }, [platform]);
 
-  const reconcile = useCallback(
-    async (launch: boolean) => {
-      try {
-        const [ringing, session] = await Promise.all([platform.getRingingState(), loadSession()]);
-        const data = dataRef.current;
-        if (!mounted.current || data === null) {
-          return;
-        }
-        const at = now();
-        const action = reconcileAlarm(data, {
-          now: at,
-          ringing: ringing.ringing,
-          sessionActive: isUnfinishedSession(session, at),
-          launch,
-        });
-        if (action !== null) {
-          dispatch(action);
-        }
-      } catch (error) {
-        console.warn(`${APP_NAME}: could not check the alarm`, error);
+  const reconcile = useCallback(async () => {
+    try {
+      const [ringing, session] = await Promise.all([platform.getRingingState(), loadSession()]);
+      if (!mounted.current || dataRef.current === null) {
+        return;
       }
-    },
-    [platform, dataRef, dispatch, now],
-  );
+      const at = now();
+      dispatch({
+        type: 'reconcileAlarms',
+        now: at,
+        activeAlarmIds: activeAlarmIds(ringing, session, at),
+      });
+    } catch (error) {
+      console.warn(`${APP_NAME}: could not check the alarms`, error);
+    }
+  }, [platform, dataRef, dispatch, now]);
 
   useEffect(() => {
     if (!loaded || launched.current) {
@@ -83,7 +95,7 @@ export function usePlatformSync(options: PlatformSyncOptions): PlatformSync {
     launched.current = true;
     dispatch({ type: 'syncRingOptions' });
     void refreshCapabilities();
-    void reconcile(true);
+    void reconcile();
   }, [loaded, dispatch, refreshCapabilities, reconcile]);
 
   useEffect(() => {
@@ -93,7 +105,7 @@ export function usePlatformSync(options: PlatformSyncOptions): PlatformSync {
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') {
         void refreshCapabilities();
-        void reconcile(false);
+        void reconcile();
       } else if (state === 'background' || state === 'inactive') {
         onBackground();
       }

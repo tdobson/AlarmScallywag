@@ -8,15 +8,19 @@ import androidx.core.os.UserManagerCompat
 import java.util.TimeZone
 
 /**
- * SharedPreferences for the native side: the ring defaults, the pending alarm, the ring in
- * progress (so a ring interrupted by a crash or a reboot can start again) and the alarm volume to
- * restore afterwards.
+ * SharedPreferences for the native side: the ring defaults, the alarm schedule, the single ring
+ * (the snooze), the ring in progress (so a ring interrupted by a crash or a reboot can start
+ * again) and the alarm volume to restore afterwards.
  *
  * They live in device-protected storage, which can be read after a reboot before the phone is
  * first unlocked, so the alarm can be put back and ring then (see [BootReceiver]).
  */
 internal class AlarmStore(context: Context) {
   private val prefs: SharedPreferences = open(context.applicationContext)
+
+  init {
+    moveOldScheduled()
+  }
 
   fun saveDefaults(defaults: RingDefaults) =
     prefs.edit {
@@ -36,42 +40,83 @@ internal class AlarmStore(context: Context) {
     )
   }
 
-  /** [zone]: the time zone the alarm time was picked in (see [ScheduledAlarm.movedToZone]). */
-  fun saveScheduled(alarm: ScheduledAlarm, zone: TimeZone = TimeZone.getDefault()) =
+  /** The alarm schedule (sorted by time), as last saved. */
+  fun schedule(): List<ScheduleEntry> = ScheduleEntry.listFromJson(prefs.getString(KEY_SCHEDULE, null))
+
+  /** Keeps the time zone the schedule was worked out in (see [saveScheduleZone]). */
+  fun saveSchedule(entries: List<ScheduleEntry>) =
+    prefs.edit { putString(KEY_SCHEDULE, ScheduleEntry.listToJson(entries.sortedBy { it.triggerAt })) }
+
+  /** [zone]: the time zone the schedule's times were picked in (see [ScheduleEntry.movedToZone]). */
+  fun saveScheduleZone(zone: TimeZone = TimeZone.getDefault()) = prefs.edit { putString(KEY_SCHEDULE_ZONE, zone.id) }
+
+  /** The time zone of the schedule, or null if none was stored. */
+  fun scheduleZone(): TimeZone? = prefs.getString(KEY_SCHEDULE_ZONE, null)?.let { TimeZone.getTimeZone(it) }
+
+  fun saveSingle(ring: SingleRing) =
     prefs.edit {
-      putLong(KEY_TRIGGER_AT, alarm.triggerAt)
-      putString(KEY_KIND, alarm.kind)
-      putString(KEY_ZONE, zone.id)
+      putLong(KEY_SINGLE_TRIGGER_AT, ring.triggerAt)
+      putString(KEY_SINGLE_KIND, ring.kind)
+      putString(KEY_SINGLE_ALARM_ID, ring.alarmId)
+      putString(KEY_SINGLE_MODULE, ring.module)
     }
 
-  fun scheduled(): ScheduledAlarm? {
-    if (!prefs.contains(KEY_TRIGGER_AT)) {
+  /** The snooze, or a ring armed a second ahead, if there is one. */
+  fun single(): SingleRing? {
+    if (!prefs.contains(KEY_SINGLE_TRIGGER_AT)) {
       return null
     }
-    val kind = prefs.getString(KEY_KIND, null) ?: AlarmContract.KIND_ALARM
-    return ScheduledAlarm(prefs.getLong(KEY_TRIGGER_AT, 0L), kind)
+    return SingleRing(
+      triggerAt = prefs.getLong(KEY_SINGLE_TRIGGER_AT, 0L),
+      kind = prefs.getString(KEY_SINGLE_KIND, null) ?: AlarmContract.KIND_ALARM,
+      alarmId = prefs.getString(KEY_SINGLE_ALARM_ID, null) ?: "",
+      module = prefs.getString(KEY_SINGLE_MODULE, null) ?: "",
+    )
   }
-
-  /** The time zone of the pending alarm, or null if it was saved before zones were stored. */
-  fun scheduledZone(): TimeZone? = prefs.getString(KEY_ZONE, null)?.let { TimeZone.getTimeZone(it) }
 
   /** Whether a snooze is still to come: the ring in progress is snoozed until then. */
   fun snoozePending(now: Long): Boolean {
-    val alarm = scheduled() ?: return false
-    return alarm.kind == AlarmContract.KIND_SNOOZE && alarm.triggerAt > now
+    val ring = single() ?: return false
+    return ring.kind == AlarmContract.KIND_SNOOZE && ring.triggerAt > now
   }
 
-  fun clearScheduled() =
+  fun clearSingle() =
     prefs.edit {
-      remove(KEY_TRIGGER_AT)
-      remove(KEY_KIND)
-      remove(KEY_ZONE)
+      remove(KEY_SINGLE_TRIGGER_AT)
+      remove(KEY_SINGLE_KIND)
+      remove(KEY_SINGLE_ALARM_ID)
+      remove(KEY_SINGLE_MODULE)
     }
+
+  /**
+   * Earlier versions kept one pending ring (the one-shot alarm or the snooze). A snooze moves to
+   * the single slot, an alarm into the schedule (its alarm not known), where the next arming puts
+   * them back.
+   */
+  private fun moveOldScheduled() {
+    if (!prefs.contains(OLD_KEY_TRIGGER_AT)) {
+      return
+    }
+    val triggerAt = prefs.getLong(OLD_KEY_TRIGGER_AT, 0L)
+    val kind = prefs.getString(OLD_KEY_KIND, null) ?: AlarmContract.KIND_ALARM
+    if (kind == AlarmContract.KIND_SNOOZE) {
+      saveSingle(SingleRing(triggerAt, kind))
+    } else {
+      saveSchedule(schedule() + ScheduleEntry("", triggerAt, "", repeating = false))
+    }
+    prefs.edit {
+      remove(OLD_KEY_TRIGGER_AT)
+      remove(OLD_KEY_KIND)
+      remove(OLD_KEY_ZONE)
+    }
+  }
 
   fun saveActiveRing(ring: ActiveRing) =
     prefs.edit {
       putLong(KEY_RING_STARTED_AT, ring.startedAt)
       putString(KEY_RING_KIND, ring.request.kind)
+      putString(KEY_RING_ALARM_ID, ring.request.alarmId)
+      putString(KEY_RING_MODULE, ring.request.module)
       putFloat(KEY_RING_VOLUME, ring.request.volume.toFloat())
       putBoolean(KEY_RING_VIBRATE, ring.request.vibrate)
       putString(KEY_RING_SOUND, ring.request.sound)
@@ -92,6 +137,8 @@ internal class AlarmStore(context: Context) {
         sound = prefs.getString(KEY_RING_SOUND, null) ?: defaults.sound,
         test = false,
         timeoutMs = prefs.getLong(KEY_RING_TIMEOUT, defaults.timeoutMs),
+        alarmId = prefs.getString(KEY_RING_ALARM_ID, null) ?: "",
+        module = prefs.getString(KEY_RING_MODULE, null) ?: "",
       )
     return ActiveRing(request, prefs.getLong(KEY_RING_STARTED_AT, 0L))
   }
@@ -100,6 +147,8 @@ internal class AlarmStore(context: Context) {
     prefs.edit {
       remove(KEY_RING_STARTED_AT)
       remove(KEY_RING_KIND)
+      remove(KEY_RING_ALARM_ID)
+      remove(KEY_RING_MODULE)
       remove(KEY_RING_VOLUME)
       remove(KEY_RING_VIBRATE)
       remove(KEY_RING_SOUND)
@@ -140,11 +189,19 @@ internal class AlarmStore(context: Context) {
     const val KEY_VIBRATE = "defaults.vibrate"
     const val KEY_SOUND = "defaults.sound"
     const val KEY_TIMEOUT = "defaults.timeoutMs"
-    const val KEY_TRIGGER_AT = "scheduled.triggerAt"
-    const val KEY_KIND = "scheduled.kind"
-    const val KEY_ZONE = "scheduled.zone"
+    const val KEY_SCHEDULE = "schedule.entries"
+    const val KEY_SCHEDULE_ZONE = "schedule.zone"
+    const val KEY_SINGLE_TRIGGER_AT = "single.triggerAt"
+    const val KEY_SINGLE_KIND = "single.kind"
+    const val KEY_SINGLE_ALARM_ID = "single.alarmId"
+    const val KEY_SINGLE_MODULE = "single.module"
+    const val OLD_KEY_TRIGGER_AT = "scheduled.triggerAt"
+    const val OLD_KEY_KIND = "scheduled.kind"
+    const val OLD_KEY_ZONE = "scheduled.zone"
     const val KEY_RING_STARTED_AT = "ring.startedAt"
     const val KEY_RING_KIND = "ring.kind"
+    const val KEY_RING_ALARM_ID = "ring.alarmId"
+    const val KEY_RING_MODULE = "ring.module"
     const val KEY_RING_VOLUME = "ring.volume"
     const val KEY_RING_VIBRATE = "ring.vibrate"
     const val KEY_RING_SOUND = "ring.sound"

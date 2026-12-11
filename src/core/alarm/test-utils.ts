@@ -2,7 +2,13 @@
  * @fileoverview Helpers shared by the alarm core tests. Not used by the app.
  */
 import { DEFAULT_SETTINGS } from '@/constants/defaults';
-import type { AlarmModuleId, AlarmSettings, SessionEvent, SessionState } from '@/types/alarm.types';
+import type {
+  Alarm,
+  AlarmModuleId,
+  AlarmSettings,
+  SessionEvent,
+  SessionState,
+} from '@/types/alarm.types';
 import { reduceSession, startSession } from './session';
 
 /** When the test alarms start ringing (epoch ms). */
@@ -38,4 +44,18 @@ export function run(
   settings: AlarmSettings = settingsWith(),
 ): SessionState {
   return events.reduce((s, event) => deepFreeze(reduceSession(s, event, settings)), state);
+}
+
+/** An alarm (07:00, on, once, Bubble game, id 'a1') with some fields changed, frozen. */
+export function alarmWith(patch: Partial<Alarm> = {}): Alarm {
+  return deepFreeze({
+    id: 'a1',
+    time: { hours: 7, minutes: 0 },
+    enabled: true,
+    repeatDays: [],
+    module: 'blubbels',
+    label: '',
+    triggerAt: null,
+    ...patch,
+  });
 }

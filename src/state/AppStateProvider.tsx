@@ -1,6 +1,6 @@
 /**
- * @fileoverview The app state: persisted data (settings, the alarm, history, best score) and the
- * alarm orchestration around it. Renders a plain background until the data has loaded.
+ * @fileoverview The app state: persisted data (settings, the alarms, history, best scores) and
+ * the alarm orchestration around it. Renders a plain background until the data has loaded.
  *
  * The data logic lives in app-reducer.ts and the scheduling decisions in alarm-schedule.ts; this
  * file wires them to React, storage and the AlarmPlatform. It never navigates and never handles a
@@ -17,6 +17,7 @@ import {
 import { StyleSheet, View } from 'react-native';
 import { APP_NAME } from '@/constants/brand';
 import { WAKEDO_COLORS } from '@/constants/theme';
+import { makeAlarmId } from '@/core/alarm/alarms';
 import { getAlarmPlatform } from '@/services/alarm-platform';
 import type { AppData } from '@/types/app.types';
 import type { AlarmPlatform, PlatformSettingsPage } from '@/types/platform.types';
@@ -39,6 +40,16 @@ interface AppStateProviderProps {
   saveDelayMs?: number;
 }
 
+/** A new alarm id that no alarm in `data` has. */
+function freshAlarmId(data: AppData | null, now: number): string {
+  const taken = new Set(data?.alarms.map((alarm) => alarm.id));
+  let id = makeAlarmId(now, Math.random());
+  while (taken.has(id)) {
+    id = makeAlarmId(now, Math.random());
+  }
+  return id;
+}
+
 function useActions(
   dispatch: (action: AppAction) => void,
   dataRef: RefObject<AppData | null>,
@@ -46,9 +57,18 @@ function useActions(
 ): AppActions {
   return useMemo<AppActions>(
     () => ({
-      setAlarmTime: (time) => dispatch({ type: 'setAlarmTime', time, now: now() }),
-      setAlarmEnabled: (enabled) => dispatch({ type: 'setAlarmEnabled', enabled, now: now() }),
-      setAlarmFromHistory: (time) => dispatch({ type: 'setAlarmFromHistory', time, now: now() }),
+      addAlarm: (draft) => {
+        const at = now();
+        const id = freshAlarmId(dataRef.current, at);
+        dispatch({ type: 'addAlarm', id, draft, now: at });
+        return id;
+      },
+      updateAlarm: (id, patch) => dispatch({ type: 'updateAlarm', id, patch, now: now() }),
+      setAlarmEnabled: (id, enabled) =>
+        dispatch({ type: 'setAlarmEnabled', id, enabled, now: now() }),
+      deleteAlarm: (id) => dispatch({ type: 'deleteAlarm', id, now: now() }),
+      setAlarmFromHistory: (id, time) =>
+        dispatch({ type: 'setAlarmFromHistory', id, time, now: now() }),
       updateSettings: (patch) => dispatch({ type: 'updateSettings', patch }),
       addFavorite: (time) => dispatch({ type: 'addFavorite', time }),
       removeHistoryItem: (list, key) => dispatch({ type: 'removeHistoryItem', list, key }),
@@ -65,7 +85,7 @@ function useActions(
         dispatch({ type: 'recordPlopScore', score });
         return best;
       },
-      alarmFinished: () => dispatch({ type: 'alarmFinished', now: now() }),
+      alarmFinished: (alarmId) => dispatch({ type: 'alarmFinished', alarmId, now: now() }),
     }),
     [dispatch, dataRef, now],
   );

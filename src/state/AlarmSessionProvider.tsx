@@ -4,7 +4,8 @@
  * A session starts when the platform rings (or is found ringing on launch), or from "Test alarm".
  * While it lasts the provider ticks every second, turns the session into sound through the
  * platform, schedules the snooze, feeds the Movement sensors in, and when the session is
- * dismissed stops the ring and tells the app state the one-shot alarm is done. The rules
+ * dismissed stops the ring and tells the app state which alarm is done (a one-shot alarm goes
+ * off, and the schedule is handed over again). The rules
  * themselves are in src/core/alarm/session.ts; the wiring is in src/hooks/useAlarm*.ts.
  */
 import {
@@ -54,6 +55,7 @@ export function AlarmSessionProvider({
 }: AlarmSessionProviderProps) {
   const { data, actions, platform } = useAppState();
   const settingsRef = useLatest(data.settings);
+  const alarmsRef = useLatest(data.alarms);
   const onFinished = useLatest(actions.alarmFinished);
   const motionRef = useRef<boolean | null>(null);
   const [clock, setClock] = useState(now);
@@ -78,7 +80,7 @@ export function AlarmSessionProvider({
     send({ type: 'tick' });
   });
   useAlarmBackground(ringing, () => send({ type: 'background' }));
-  useAlarmRingEvents({ platform, settingsRef, sessionRef, commit, now });
+  useAlarmRingEvents({ platform, settingsRef, alarmsRef, sessionRef, commit, now });
   const motion = useAlarmSensors({
     session,
     chargerStops: data.settings.turnOffViaCharger,
@@ -106,7 +108,7 @@ export function AlarmSessionProvider({
       })
       .catch((error: unknown) => console.warn(`${APP_NAME}: could not start the test`, error));
     commit(
-      startSession(settings.module, t, { test: true, game: pickGame(settings.games, t) }),
+      startSession(settings.defaultModule, t, { test: true, game: pickGame(settings.games, t) }),
       true,
     );
   }, [sessionRef, settingsRef, now, platform, commit]);

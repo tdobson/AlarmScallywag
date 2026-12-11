@@ -5,6 +5,7 @@
  */
 import { DEFAULT_SETTINGS, SETTING_RANGES } from '@/constants/defaults';
 import { APP_DATA_VERSION } from '@/types/app.types';
+import { defaultAlarms, FIRST_ALARM_ID } from './alarms';
 import { EMPTY_HISTORY } from './history';
 import {
   defaultAppData,
@@ -38,7 +39,7 @@ describe('sanitizeSettings', () => {
 
   it('keeps valid settings as they are', () => {
     const valid = {
-      module: 'movement',
+      defaultModule: 'movement',
       snoozeTimeMin: 15,
       numSnoozeMax: 0,
       maxVolumePct: 35,
@@ -53,6 +54,14 @@ describe('sanitizeSettings', () => {
     };
 
     expect(sanitizeSettings(valid)).toEqual(valid);
+  });
+
+  it('reads the alarm type of data version 1 (module) as the default type', () => {
+    expect(sanitizeSettings({ module: 'normal' }).defaultModule).toBe('normal');
+    expect(sanitizeSettings({ module: 'normal', defaultModule: 'movement' }).defaultModule).toBe(
+      'movement',
+    );
+    expect(sanitizeSettings({ module: 'normal', defaultModule: 'x' }).defaultModule).toBe('normal');
   });
 
   it('fills in missing fields', () => {
@@ -150,7 +159,7 @@ describe('defaultAppData', () => {
     expect(defaultAppData()).toEqual({
       version: APP_DATA_VERSION,
       settings: DEFAULT_SETTINGS,
-      alarm: { time: { hours: 7, minutes: 0 }, enabled: false, triggerAt: null },
+      alarms: defaultAlarms('blubbels'),
       history: EMPTY_HISTORY,
       blubbelsHighScore: 0,
       plopHighScore: 0,
@@ -165,15 +174,35 @@ describe('defaultAppData', () => {
     expect(a.settings).not.toBe(DEFAULT_SETTINGS);
     expect(a.history).not.toBe(EMPTY_HISTORY);
     expect(a.history.used).not.toBe(b.history.used);
-    expect(a.alarm.time).not.toBe(b.alarm.time);
+    expect(a.alarms).not.toBe(b.alarms);
+    expect(a.alarms[0].time).not.toBe(b.alarms[0].time);
   });
 });
 
 describe('sanitizeAppData', () => {
   const stored = {
     version: APP_DATA_VERSION,
-    settings: { ...DEFAULT_SETTINGS, module: 'normal', snoozeTimeMin: 5 },
-    alarm: { time: { hours: 6, minutes: 45 }, enabled: true, triggerAt: 1_800_000_000_000 },
+    settings: { ...DEFAULT_SETTINGS, defaultModule: 'normal', snoozeTimeMin: 5 },
+    alarms: [
+      {
+        id: 'a1',
+        time: { hours: 6, minutes: 45 },
+        enabled: true,
+        repeatDays: [],
+        module: 'movement',
+        label: '',
+        triggerAt: 1_800_000_000_000,
+      },
+      {
+        id: 'b2',
+        time: { hours: 9, minutes: 0 },
+        enabled: true,
+        repeatDays: [0, 6],
+        module: 'blubbels',
+        label: 'Weekend',
+        triggerAt: null,
+      },
+    ],
     history: { used: { '06:45': 3, '07:00': 1 }, favorites: ['06:45'] },
     blubbelsHighScore: 1234,
     plopHighScore: 567,
@@ -204,18 +233,70 @@ describe('sanitizeAppData', () => {
     expect(sanitizeAppData({ ...stored, version: 'two' }).version).toBe(APP_DATA_VERSION);
   });
 
-  describe('alarm', () => {
+  describe('alarms', () => {
+    it('drops bad entries and repeated ids, filling in types from the default', () => {
+      const alarms = [
+        stored.alarms[0],
+        'junk',
+        { ...stored.alarms[1], id: 'a1' },
+        { id: 'c3', time: { hours: 5, minutes: 0 } },
+      ];
+
+      expect(sanitizeAppData({ ...stored, alarms }).alarms).toEqual([
+        stored.alarms[0],
+        { ...defaultAlarms('normal')[0], id: 'c3', time: { hours: 5, minutes: 0 } },
+      ]);
+    });
+
+    it('keeps an empty list empty', () => {
+      expect(sanitizeAppData({ ...stored, alarms: [] }).alarms).toEqual([]);
+    });
+
+    it('starts a new install with one 07:00 alarm switched off', () => {
+      expect(sanitizeAppData({ settings: { module: 'movement' } }).alarms).toEqual(
+        defaultAlarms('movement'),
+      );
+    });
+  });
+
+  describe('data version 1', () => {
+    const v1 = {
+      version: 1,
+      settings: { ...DEFAULT_SETTINGS, defaultModule: undefined, module: 'movement' },
+      alarm: { time: { hours: 6, minutes: 45 }, enabled: true, triggerAt: 1_800_000_000_000 },
+      history: stored.history,
+      blubbelsHighScore: 1234,
+      plopHighScore: 567,
+    };
+
     function alarmOf(alarm: unknown) {
-      return sanitizeAppData({ ...stored, alarm }).alarm;
+      return sanitizeAppData({ ...v1, alarm }).alarms[0];
     }
 
+    it('moves the one alarm into the list as a one-shot alarm of the old type', () => {
+      expect(sanitizeAppData(v1)).toEqual({
+        version: APP_DATA_VERSION,
+        settings: { ...DEFAULT_SETTINGS, defaultModule: 'movement' },
+        alarms: [
+          {
+            id: FIRST_ALARM_ID,
+            time: { hours: 6, minutes: 45 },
+            enabled: true,
+            repeatDays: [],
+            module: 'movement',
+            label: '',
+            triggerAt: 1_800_000_000_000,
+          },
+        ],
+        history: stored.history,
+        blubbelsHighScore: 1234,
+        plopHighScore: 567,
+      });
+    });
+
     it('falls back to 07:00 switched off', () => {
-      for (const alarm of GARBAGE) {
-        expect(alarmOf(alarm)).toEqual({
-          time: { hours: 7, minutes: 0 },
-          enabled: false,
-          triggerAt: null,
-        });
+      for (const alarm of GARBAGE.filter((value) => value !== undefined)) {
+        expect(alarmOf(alarm)).toEqual(defaultAlarms('movement')[0]);
       }
     });
 
@@ -239,8 +320,8 @@ describe('sanitizeAppData', () => {
     });
 
     it('only keeps a trigger time while the alarm is on', () => {
-      expect(alarmOf({ ...stored.alarm, enabled: false }).triggerAt).toBeNull();
-      expect(alarmOf({ ...stored.alarm, enabled: 'true' })).toMatchObject({
+      expect(alarmOf({ ...v1.alarm, enabled: false }).triggerAt).toBeNull();
+      expect(alarmOf({ ...v1.alarm, enabled: 'true' })).toMatchObject({
         enabled: false,
         triggerAt: null,
       });
@@ -248,7 +329,7 @@ describe('sanitizeAppData', () => {
 
     it('drops a broken trigger time but keeps the alarm on', () => {
       for (const triggerAt of [undefined, 'soon', Number.NaN, -5, {}]) {
-        expect(alarmOf({ ...stored.alarm, triggerAt })).toMatchObject({
+        expect(alarmOf({ ...v1.alarm, triggerAt })).toMatchObject({
           enabled: true,
           triggerAt: null,
         });
@@ -256,7 +337,7 @@ describe('sanitizeAppData', () => {
     });
 
     it('rounds the trigger time to whole milliseconds', () => {
-      expect(alarmOf({ ...stored.alarm, triggerAt: 1000.4 }).triggerAt).toBe(1000);
+      expect(alarmOf({ ...v1.alarm, triggerAt: 1000.4 }).triggerAt).toBe(1000);
     });
   });
 

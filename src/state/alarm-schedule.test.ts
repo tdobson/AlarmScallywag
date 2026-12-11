@@ -1,72 +1,78 @@
 /**
- * @fileoverview Scheduling decisions on launch and on return to the foreground, and the effect
- * runner that talks to the platform.
+ * @fileoverview Scheduling decisions on launch and on return to the foreground, the schedule each
+ * change hands over, and the effect runner that talks to the platform.
  */
 import { DEFAULT_SETTINGS } from '@/constants/defaults';
 import { startSession } from '@/core/alarm/session';
+import { alarmWith } from '@/core/alarm/test-utils';
 import { MAX_RESUME_AGE_MS } from '@/services/alarm-platform-shared';
+import type { Alarm } from '@/types/alarm.types';
+import type { ScheduledRing } from '@/types/platform.types';
 import {
   createEffectQueue,
   isUnfinishedSession,
   type ReconcileInput,
-  reconcileAlarm,
+  reconcileAlarms,
   ringOptionsFor,
   runEffects,
   STALE_ALARM_MS,
+  scheduleEffects,
 } from './alarm-schedule';
-import { appDataWith, fakePlatform } from './test-utils';
+import { appDataWithAlarms, fakePlatform } from './test-utils';
 
 const MINUTE = 60_000;
-const SEVEN = { hours: 7, minutes: 0 };
 /** 07:00 on 10 March 2026, London (GMT). */
 const AT_SEVEN = new Date(2026, 2, 10, 7, 0).getTime();
 const BEFORE = new Date(2026, 2, 10, 6, 0).getTime();
+const RING: ScheduledRing = {
+  alarmId: 'a1',
+  triggerAt: AT_SEVEN,
+  module: 'blubbels',
+  repeating: false,
+};
 
 const input = (patch: Partial<ReconcileInput> = {}): ReconcileInput => ({
   now: BEFORE,
-  ringing: false,
-  sessionActive: false,
-  launch: false,
+  activeAlarmIds: [],
   ...patch,
 });
 
-const on = (triggerAt: number | null = AT_SEVEN) =>
-  appDataWith({ time: SEVEN, enabled: true, triggerAt });
+const on = (triggerAt: number | null = AT_SEVEN, patch: Partial<Alarm> = {}) =>
+  alarmWith({ enabled: true, triggerAt, ...patch });
 
-describe('reconcileAlarm', () => {
-  it('does nothing while the alarm is off', () => {
-    expect(reconcileAlarm(appDataWith(), input({ launch: true }))).toBeNull();
+/** The one alarm after reconcileAlarms. */
+function reconciled(alarm: Alarm, patch: Partial<ReconcileInput> = {}): Alarm {
+  return reconcileAlarms([alarm], input(patch))[0];
+}
+
+describe('reconcileAlarms', () => {
+  it('returns the same list when nothing needs doing', () => {
+    const alarms = [on(), alarmWith({ id: 'off', enabled: false })];
+
+    expect(reconcileAlarms(alarms, input())).toBe(alarms);
   });
 
-  it('leaves a future alarm that still matches its time alone', () => {
-    expect(reconcileAlarm(on(), input())).toBeNull();
+  it('leaves repeating alarms alone: their rings come from the clock', () => {
+    const weekly = on(null, { repeatDays: [3] });
+
+    expect(reconciled(weekly, { now: AT_SEVEN + 3 * STALE_ALARM_MS })).toBe(weekly);
   });
 
-  it('hands a future alarm to the platform again on launch', () => {
-    expect(reconcileAlarm(on(), input({ launch: true }))).toEqual({
-      type: 'rescheduleAlarm',
-      triggerAt: AT_SEVEN,
-    });
-  });
-
-  it('reschedules when the time zone moved the wall clock', () => {
+  it('moves a trigger when the time zone moved the wall clock', () => {
     // Stored while an hour ahead: 07:00 there is 06:00 here, so the wall-clock 07:00 is later.
     const stored = AT_SEVEN - 60 * MINUTE + 1;
-    const action = reconcileAlarm(on(stored), input({ now: BEFORE - 30 * MINUTE }));
 
-    expect(action).toEqual({ type: 'rescheduleAlarm', triggerAt: AT_SEVEN });
+    expect(reconciled(on(stored), { now: BEFORE - 30 * MINUTE }).triggerAt).toBe(AT_SEVEN);
   });
 
-  it('reschedules across a daylight saving change (clocks go forward 29 March 2026)', () => {
+  it('moves a trigger across a daylight saving change (clocks go forward 29 March 2026)', () => {
     // Set on Saturday morning for Sunday 07:00 before the zone rules were known (one hour off).
     const sundaySeven = new Date(2026, 2, 29, 7, 0).getTime();
     const saturday = new Date(2026, 2, 28, 9, 0).getTime();
-    const stale = sundaySeven + 60 * MINUTE;
 
-    expect(reconcileAlarm(on(stale), input({ now: saturday }))).toEqual({
-      type: 'rescheduleAlarm',
-      triggerAt: sundaySeven,
-    });
+    expect(reconciled(on(sundaySeven + 60 * MINUTE), { now: saturday }).triggerAt).toBe(
+      sundaySeven,
+    );
   });
 
   it('keeps tonight in the repeated autumn hour (clocks go back 25 October 2026)', () => {
@@ -74,37 +80,51 @@ describe('reconcileAlarm', () => {
     const half = { hours: 1, minutes: 30 };
     const secondHalfPastOne = Date.UTC(2026, 9, 25, 1, 30);
     const firstPass = Date.UTC(2026, 9, 25, 0, 35); // 01:35 BST, before the clocks go back
-    const data = appDataWith({ time: half, enabled: true, triggerAt: secondHalfPastOne });
+    const alarm = on(secondHalfPastOne, { time: half });
 
-    expect(reconcileAlarm(data, input({ now: firstPass }))).toBeNull();
-    expect(reconcileAlarm(data, input({ now: firstPass, launch: true }))).toEqual({
-      type: 'rescheduleAlarm',
-      triggerAt: secondHalfPastOne,
-    });
+    expect(reconciled(alarm, { now: firstPass })).toBe(alarm);
   });
 
-  it('gives an alarm that is on without a trigger time one', () => {
-    expect(reconcileAlarm(on(null), input())).toEqual({
-      type: 'rescheduleAlarm',
-      triggerAt: AT_SEVEN,
-    });
+  it('gives a one-shot alarm that is on without a trigger time one', () => {
+    expect(reconciled(on(null)).triggerAt).toBe(AT_SEVEN);
   });
 
-  it('switches off an alarm well in the past when nothing rings', () => {
+  it('switches off a one-shot alarm well in the past when it is not ringing', () => {
     const later = AT_SEVEN + STALE_ALARM_MS + MINUTE;
 
-    expect(reconcileAlarm(on(), input({ now: later }))).toEqual({ type: 'alarmExpired' });
+    expect(reconciled(on(), { now: later })).toMatchObject({ enabled: false, triggerAt: null });
   });
 
   it('waits while the alarm is only just past (the platform may still ring it)', () => {
-    expect(reconcileAlarm(on(), input({ now: AT_SEVEN + 5 * MINUTE }))).toBeNull();
+    const alarm = on();
+
+    expect(reconciled(alarm, { now: AT_SEVEN + 5 * MINUTE })).toBe(alarm);
   });
 
-  it('keeps the alarm while it rings or a session is unfinished (snoozing)', () => {
+  it('keeps the alarm whose ring is in progress, and expires the others', () => {
     const later = AT_SEVEN + 2 * STALE_ALARM_MS;
+    const alarms = [on(), on(AT_SEVEN, { id: 'other' })];
+    const result = reconcileAlarms(alarms, input({ now: later, activeAlarmIds: ['a1'] }));
 
-    expect(reconcileAlarm(on(), input({ now: later, ringing: true }))).toBeNull();
-    expect(reconcileAlarm(on(), input({ now: later, sessionActive: true }))).toBeNull();
+    expect(result.map((alarm) => alarm.enabled)).toEqual([true, false]);
+  });
+
+  it('keeps every alarm while a ring of an unknown alarm is in progress', () => {
+    const later = AT_SEVEN + 2 * STALE_ALARM_MS;
+    const alarms = [on(), on(AT_SEVEN, { id: 'other' })];
+
+    expect(reconcileAlarms(alarms, input({ now: later, activeAlarmIds: [null] }))).toBe(alarms);
+  });
+});
+
+describe('scheduleEffects', () => {
+  it('configures, then hands over the schedule of every alarm that is on', () => {
+    const data = appDataWithAlarms([on(), alarmWith({ id: 'off', enabled: false })]);
+
+    expect(scheduleEffects(data, BEFORE)).toEqual([
+      { type: 'configure', options: ringOptionsFor(DEFAULT_SETTINGS) },
+      { type: 'schedule', rings: [RING] },
+    ]);
   });
 });
 
@@ -154,13 +174,14 @@ describe('runEffects', () => {
 
     await runEffects(platform, [
       { type: 'configure', options },
-      { type: 'schedule', triggerAt: AT_SEVEN },
-      { type: 'cancel' },
+      { type: 'schedule', rings: [RING] },
+      { type: 'schedule', rings: [] },
     ]);
 
-    expect(platform.calls).toEqual(['configure', 'schedule', 'cancel']);
+    expect(platform.calls).toEqual(['configure', 'schedule', 'schedule']);
     expect(platform.configure).toHaveBeenCalledWith(options);
-    expect(platform.scheduleAlarm).toHaveBeenCalledWith(AT_SEVEN, 'alarm');
+    expect(platform.scheduleAlarms).toHaveBeenNthCalledWith(1, [RING]);
+    expect(platform.scheduleAlarms).toHaveBeenNthCalledWith(2, []);
   });
 
   it('still schedules when configure fails', async () => {
@@ -170,10 +191,10 @@ describe('runEffects', () => {
 
     await runEffects(platform, [
       { type: 'configure', options: { volume: 1, vibrate: false, sound: 'classic' } },
-      { type: 'schedule', triggerAt: AT_SEVEN },
+      { type: 'schedule', rings: [RING] },
     ]);
 
-    expect(platform.scheduleAlarm).toHaveBeenCalledWith(AT_SEVEN, 'alarm');
+    expect(platform.scheduleAlarms).toHaveBeenCalledWith([RING]);
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();
   });
@@ -183,7 +204,7 @@ describe('createEffectQueue', () => {
   it('runs batches one after the other even when the platform is slow', async () => {
     const platform = fakePlatform();
     let release: () => void = () => undefined;
-    platform.scheduleAlarm.mockImplementationOnce(
+    platform.scheduleAlarms.mockImplementationOnce(
       () =>
         new Promise<void>((resolve) => {
           release = () => {
@@ -194,12 +215,12 @@ describe('createEffectQueue', () => {
     );
     const queue = createEffectQueue(platform);
 
-    void queue.run([{ type: 'schedule', triggerAt: AT_SEVEN }]);
-    const second = queue.run([{ type: 'cancel' }]);
+    void queue.run([{ type: 'schedule', rings: [RING] }]);
+    const second = queue.run([{ type: 'configure', options: ringOptionsFor(DEFAULT_SETTINGS) }]);
     await Promise.resolve();
     release();
     await second;
 
-    expect(platform.calls).toEqual(['schedule', 'cancel']);
+    expect(platform.calls).toEqual(['schedule', 'configure']);
   });
 });

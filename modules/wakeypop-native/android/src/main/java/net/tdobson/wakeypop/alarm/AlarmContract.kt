@@ -27,14 +27,20 @@ internal object AlarmContract {
   const val EXTRA_TEST = "$NAME_PREFIX.TEST"
   const val EXTRA_TIMEOUT = "$NAME_PREFIX.TIMEOUT"
   const val EXTRA_NOTIFY_JS = "$NAME_PREFIX.NOTIFY_JS"
+  const val EXTRA_ALARM_ID = "$NAME_PREFIX.ALARM_ID"
+  const val EXTRA_MODULE = "$NAME_PREFIX.MODULE"
 
   /** Marks an app launch that came from a ringing alarm (the full-screen intent). */
   const val EXTRA_ALARM_LAUNCH = "$NAME_PREFIX.ALARM_LAUNCH"
 
+  /** The earliest ring of the alarm schedule. */
   const val REQUEST_FIRE = 4101
   const val REQUEST_SHOW = 4102
   const val REQUEST_FULL_SCREEN = 4103
   const val REQUEST_CONTENT = 4104
+
+  /** The single ring: the snooze, or a ring armed a second ahead. */
+  const val REQUEST_SINGLE = 4105
 
   const val CHANNEL_ID = "alarm_ringing"
 
@@ -42,7 +48,11 @@ internal object AlarmContract {
   const val FALLBACK_CHANNEL_ID = "alarm_fallback"
   const val NOTIFICATION_ID = 4242
 
-  /** A scheduled alarm that was missed (phone off) by less than this rings straight after boot. */
+  /**
+   * A scheduled alarm that was missed (phone off) by less than this rings straight after boot. A
+   * ring of the schedule that is due by less than this but has not fired yet is kept when JS hands
+   * over a new schedule.
+   */
   const val MISSED_GRACE_MS = 15 * 60 * 1000L
 
   /** An unfinished ring older than this is forgotten instead of being resumed. */
@@ -50,6 +60,9 @@ internal object AlarmContract {
 
   /** Longest a single ring may hold the CPU awake (the longest alarm timeout is 600 minutes). */
   const val WAKE_LOCK_TIMEOUT_MS = 11 * 60 * 60 * 1000L
+
+  /** A ring counts as due when AlarmManager fires this early (it should not fire early at all). */
+  const val DUE_SLACK_MS = 2_000L
 
   /** keepvolume.sh reset the volume every 5 seconds; so do we. */
   const val KEEP_VOLUME_INTERVAL_MS = 5_000L

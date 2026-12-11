@@ -182,6 +182,8 @@ export function sanitizeSession(value: unknown): SessionState | null {
   }
   return {
     module,
+    // Sessions saved before there were several alarms do not say which one rang.
+    alarmId: typeof value.alarmId === 'string' && value.alarmId !== '' ? value.alarmId : null,
     // Sessions saved before Plop existed have no game: they were Blubbels.
     game: choice(value.game, GAME_IDS) ?? 'blubbels',
     test: core.test,

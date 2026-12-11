@@ -2,7 +2,8 @@
  * @fileoverview The alarm type page, after the original's "Alarm type" settings tab
  * (legacy/maemo/src/settings.cpp and modules/alarm_*_settings.cpp): pick Normal, the bubble game
  * (Blubbels, or new, Plop) or Movement, then that type's own settings, then the timeout every type
- * shares.
+ * shares. The choice is the type of the alarm Home shows (the first one) and the default type;
+ * each type's settings are shared by every alarm of that type.
  *
  * Ported from EvilAlarm's src/settings.cpp and src/modules/alarm_*_settings.cpp by Christian
  * Pulvermacher, GPL-2.0-or-later.
@@ -15,14 +16,19 @@ import { ScreenScroll, StepperRow, SwitchRow } from '@/components/ui';
 import { SETTING_RANGES } from '@/constants/defaults';
 import { GAME_IDS, GAMES } from '@/core/alarm/settings';
 import { useAppState } from '@/state/AppStateProvider';
-import type { AlarmSettings, GameId } from '@/types/alarm.types';
+import type { AlarmModuleId, AlarmSettings, GameId } from '@/types/alarm.types';
 import { ModuleChoice } from './alarm-type/ModuleChoice';
 import { MotionReadout } from './alarm-type/MotionReadout';
 import { useMotionReading } from './alarm-type/use-motion-reading';
+import { useFirstAlarm } from './use-first-alarm';
 
 interface SectionProps {
   settings: AlarmSettings;
   update: (patch: Partial<AlarmSettings>) => void;
+}
+
+interface ModuleSettingsProps extends SectionProps {
+  module: AlarmModuleId;
 }
 
 /** The games on, after switching `id` on or off. The last one cannot be switched off. */
@@ -125,8 +131,8 @@ function NormalSettings() {
   );
 }
 
-function ModuleSettings(props: SectionProps) {
-  switch (props.settings.module) {
+function ModuleSettings({ module, ...props }: ModuleSettingsProps) {
+  switch (module) {
     case 'blubbels':
       return <BlubbelsSettings {...props} />;
     case 'movement':
@@ -138,21 +144,23 @@ function ModuleSettings(props: SectionProps) {
 
 export default function AlarmTypeScreen() {
   const { data, actions } = useAppState();
+  const { alarm, setModule } = useFirstAlarm();
   const { settings } = data;
   const update = actions.updateSettings;
+  const { module } = alarm;
   return (
     <ScreenScroll testID="alarm-type-screen">
       <List.Section>
-        <ModuleChoice value={settings.module} onChange={(module) => update({ module })} />
+        <ModuleChoice value={module} onChange={setModule} />
       </List.Section>
       <Divider />
-      <ModuleSettings settings={settings} update={update} />
+      <ModuleSettings module={module} settings={settings} update={update} />
       <Divider />
       <List.Section title="Every alarm type">
         <StepperRow
           title="Completely shut down alarm after"
           description={
-            settings.module === 'normal'
+            module === 'normal'
               ? 'If it is still ringing by then, the alarm goes quiet.'
               : 'If it is still ringing by then, the alarm goes quiet and shows a Stop button.'
           }

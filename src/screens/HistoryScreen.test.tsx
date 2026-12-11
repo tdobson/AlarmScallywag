@@ -3,6 +3,8 @@
  * adding the current alarm time to the favourites.
  */
 import { fireEvent, screen } from '@testing-library/react-native';
+import { FIRST_ALARM_ID } from '@/core/alarm/alarms';
+import { alarmWith } from '@/core/alarm/test-utils';
 import { useAppState } from '@/state/AppStateProvider';
 import type { AlarmHistory } from '@/types/alarm.types';
 import HistoryScreen from './HistoryScreen';
@@ -17,7 +19,7 @@ const HISTORY: AlarmHistory = {
 
 function setup(history: AlarmHistory = HISTORY, time = { hours: 7, minutes: 30 }) {
   const state = fakeAppState({
-    data: { history, alarm: { time, enabled: false, triggerAt: null } },
+    data: { history, alarms: [alarmWith({ id: FIRST_ALARM_ID, time, enabled: false })] },
   });
   jest.mocked(useAppState).mockReturnValue(state);
   renderScreen('History', HistoryScreen);
@@ -36,7 +38,10 @@ describe('HistoryScreen', () => {
   it('sets the alarm from a time and goes back home', () => {
     const state = setup();
     fireEvent.press(screen.getByTestId('history-used-08:00'));
-    expect(state.actions.setAlarmFromHistory).toHaveBeenCalledWith({ hours: 8, minutes: 0 });
+    expect(state.actions.setAlarmFromHistory).toHaveBeenCalledWith(FIRST_ALARM_ID, {
+      hours: 8,
+      minutes: 0,
+    });
     expect(screen.getByText('Home placeholder')).toBeOnTheScreen();
   });
 

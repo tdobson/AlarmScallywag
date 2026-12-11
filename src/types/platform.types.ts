@@ -7,11 +7,40 @@
  *   src/services/alarm-platform.web.ts      in-tab timers, WebAudio, Notification, Wake Lock
  *   src/services/alarm-platform.ts          fallback (iOS / tests): in-app timers only
  */
-import type { AlarmSoundId } from '@/types/alarm.types';
+import type { AlarmModuleId, AlarmSoundId } from '@/types/alarm.types';
 
+/** 'alarm': an alarm of the list (or a test ring); 'snooze': a snoozed ring starting again. */
 export type AlarmKind = 'alarm' | 'snooze';
 
+/** Which alarm a ring belongs to. */
+export interface RingSource {
+  /** Alarm.id, or null for a test ring, or one whose alarm is not known (from an older build). */
+  alarmId: string | null;
+  /** That alarm's type when it was scheduled, or null when not known. */
+  module: AlarmModuleId | null;
+}
+
+/**
+ * One ring of the alarm schedule handed to the platform (buildSchedule in
+ * src/core/alarm/schedule.ts): every alarm that is on, with its next ring, and for a repeating
+ * alarm its rings over the next days too, so it keeps ringing if the app is not opened for a week.
+ */
+export interface ScheduledRing {
+  alarmId: string;
+  /** Epoch ms. */
+  triggerAt: number;
+  /** The alarm's type, so the ring knows it even if the app's data cannot be read. */
+  module: AlarmModuleId;
+  /**
+   * When the time zone changes, a repeating alarm's ring keeps its date and wall-clock time; a
+   * one-shot alarm moves to the next time the clock shows its time (as nextTriggerAt does).
+   */
+  repeating: boolean;
+}
+
 export interface RingOptions {
+  /** The alarm this ring is for (a session ringing again after a missed snooze); none for tests. */
+  source?: RingSource;
   /** Absolute volume 0..1. */
   volume: number;
   vibrate: boolean;
@@ -27,7 +56,7 @@ export interface RingOptions {
   timeoutMs?: number;
 }
 
-export interface RingingState {
+export interface RingingState extends RingSource {
   ringing: boolean;
   /** When the current ring started (epoch ms), null if not ringing. */
   startedAt: number | null;
@@ -35,7 +64,7 @@ export interface RingingState {
   test: boolean;
 }
 
-export interface RingEvent {
+export interface RingEvent extends RingSource {
   kind: AlarmKind;
   startedAt: number;
 }
@@ -59,10 +88,17 @@ export interface AlarmPlatform {
    * Remember how to ring when a scheduled alarm fires (sound, volume, vibration). Android
    * persists this natively because the JS app may not be running when the alarm goes off.
    */
-  configure(options: Omit<RingOptions, 'test'>): Promise<void>;
-  /** Schedule (or replace) the single pending alarm. */
-  scheduleAlarm(triggerAt: number, kind: AlarmKind): Promise<void>;
-  cancelAlarm(): Promise<void>;
+  configure(options: Omit<RingOptions, 'test' | 'source'>): Promise<void>;
+  /**
+   * Replace every pending alarm with `rings` (any order; [] cancels them all). Each ring starts by
+   * itself when it is due and emits onRing with its alarmId and module. Rings not in the future
+   * are ignored, while one already due that has not started yet (a late timer) still rings. The
+   * snooze is separate and not touched.
+   */
+  scheduleAlarms(rings: readonly ScheduledRing[]): Promise<void>;
+  /** Schedule (or replace) the snooze of the ring in progress. It rings with kind 'snooze'. */
+  scheduleSnooze(triggerAt: number, source: RingSource): Promise<void>;
+  cancelSnooze(): Promise<void>;
   /**
    * Start ringing now (test alarm). Scheduled alarms and snoozes start ringing by themselves
    * when they fire (the platform does it, using the configure() options) and then emit onRing.

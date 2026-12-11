@@ -10,6 +10,7 @@ import type {
   PlatformCapabilities,
   RingingState,
   RingOptions,
+  RingSource,
 } from '@/types/platform.types';
 
 import { createPollingScheduler } from './alarm-platform-scheduler';
@@ -18,6 +19,7 @@ import {
   createRingListeners,
   createVibrationLoop,
   DEFAULT_RING_OPTIONS,
+  NO_SOURCE,
   NOT_RINGING,
   type VibrationLoop,
 } from './alarm-platform-shared';
@@ -32,8 +34,8 @@ export function createFallbackAlarmPlatform(deps: FallbackDeps): AlarmPlatform {
   let defaults: Omit<RingOptions, 'test'> = DEFAULT_RING_OPTIONS;
   let state: RingingState = { ...NOT_RINGING };
 
-  const ring = (options: RingOptions, kind: AlarmKind, startedAt: number) => {
-    state = { ringing: true, startedAt, kind, test: options.test };
+  const ring = (options: RingOptions, kind: AlarmKind, startedAt: number, source: RingSource) => {
+    state = { ringing: true, startedAt, kind, test: options.test, ...source };
     deps.vibration.stop();
     applyVibration(deps.vibration, options.vibrate);
   };
@@ -42,8 +44,9 @@ export function createFallbackAlarmPlatform(deps: FallbackDeps): AlarmPlatform {
     now: deps.now,
     onFire(alarm) {
       const startedAt = deps.now();
-      ring({ ...defaults, test: false }, alarm.kind, startedAt);
-      listeners.emit({ kind: alarm.kind, startedAt });
+      const source = { alarmId: alarm.alarmId, module: alarm.module };
+      ring({ ...defaults, test: false }, alarm.kind, startedAt, source);
+      listeners.emit({ kind: alarm.kind, startedAt, ...source });
     },
   });
 
@@ -62,14 +65,17 @@ export function createFallbackAlarmPlatform(deps: FallbackDeps): AlarmPlatform {
       // gives up. It is the Android ring service that needs it.
       defaults = { volume: options.volume, vibrate: options.vibrate, sound: options.sound };
     },
-    async scheduleAlarm(triggerAt, kind) {
-      scheduler.schedule({ triggerAt, kind });
+    async scheduleAlarms(rings) {
+      scheduler.setAlarms(rings);
     },
-    async cancelAlarm() {
-      scheduler.cancel();
+    async scheduleSnooze(triggerAt, source) {
+      scheduler.setSnooze({ triggerAt, kind: 'snooze', ...source });
+    },
+    async cancelSnooze() {
+      scheduler.setSnooze(null);
     },
     async startRinging(options) {
-      ring(options, 'alarm', deps.now());
+      ring(options, 'alarm', deps.now(), options.test ? NO_SOURCE : (options.source ?? NO_SOURCE));
     },
     async updateRinging(next) {
       if (!state.ringing) {

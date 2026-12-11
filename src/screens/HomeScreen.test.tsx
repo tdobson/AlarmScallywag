@@ -5,6 +5,8 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { BackHandler } from 'react-native';
+import { FIRST_ALARM_ID } from '@/core/alarm/alarms';
+import { alarmWith } from '@/core/alarm/test-utils';
 import { useAlarmSession } from '@/state/AlarmSessionProvider';
 import { useAppState } from '@/state/AppStateProvider';
 import HomeScreen from './HomeScreen';
@@ -38,7 +40,8 @@ function setup(options: FakeAppStateOptions = {}) {
 }
 
 function alarmOn(): FakeAppStateOptions['data'] {
-  return { alarm: { time: TIME, enabled: true, triggerAt: Date.now() + 2 * 3_600_000 + 90_000 } };
+  const triggerAt = Date.now() + 2 * 3_600_000 + 90_000;
+  return { alarms: [alarmWith({ time: TIME, triggerAt })] };
 }
 
 /** A face of the card, even while it is turned away (and so hidden from screen readers). */
@@ -83,7 +86,9 @@ describe('HomeScreen', () => {
       }
     });
     fireEvent.press(screen.getByTestId('alarm-time-set'));
-    expect(state.actions.setAlarmTime).toHaveBeenCalledWith({ hours: 6, minutes: 45 });
+    expect(state.actions.updateAlarm).toHaveBeenCalledWith(FIRST_ALARM_ID, {
+      time: { hours: 6, minutes: 45 },
+    });
   });
 
   it('turns back to the clock with the back arrow', () => {
@@ -120,7 +125,26 @@ describe('HomeScreen', () => {
     const { state } = setup();
     flip();
     fireEvent.press(screen.getByTestId('alarm-switch'));
-    expect(state.actions.setAlarmEnabled).toHaveBeenCalledWith(true);
+    expect(state.actions.setAlarmEnabled).toHaveBeenCalledWith(FIRST_ALARM_ID, true);
+  });
+
+  it('adds an alarm when the list is empty and the switch goes on', () => {
+    const { state } = setup({ data: { alarms: [] } });
+    flip();
+    fireEvent.press(screen.getByTestId('alarm-switch'));
+    expect(state.actions.addAlarm).toHaveBeenCalledWith({
+      time: { hours: 7, minutes: 0 },
+      enabled: true,
+      module: 'blubbels',
+    });
+  });
+
+  it('shows the alarm that rings next on the front, whichever it is in the list', () => {
+    const now = Date.now();
+    const later = alarmWith({ id: 'later', time: { hours: 9, minutes: 0 }, triggerAt: now + 7e6 });
+    const sooner = alarmWith({ id: 'sooner', time: TIME, triggerAt: now + 3e6 });
+    setup({ data: { alarms: [later, sooner] } });
+    expect(screen.getByText('Alarm at 07:30')).toBeOnTheScreen();
   });
 
   it('opens Previous alarms from the back of the card', () => {

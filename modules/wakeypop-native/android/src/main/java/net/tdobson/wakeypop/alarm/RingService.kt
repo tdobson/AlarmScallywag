@@ -99,7 +99,7 @@ class RingService : Service() {
       RingFallback.post(this, ring)
       return
     }
-    AlarmScheduler(this).ringSoon(AlarmStore(this), ring.request.kind)
+    AlarmScheduler(this).ringSoon(AlarmStore(this), ring.request)
   }
 
   override fun onDestroy() {
@@ -172,7 +172,7 @@ class RingService : Service() {
     val now = System.currentTimeMillis()
     val snoozeTimeoutAt =
       AlarmStore(this)
-        .scheduled()
+        .single()
         ?.takeIf { it.kind == AlarmContract.KIND_SNOOZE }
         ?.let { it.triggerAt + ring.request.timeoutMs }
     if (snoozeTimeoutAt != null && snoozeTimeoutAt > now) {

@@ -40,15 +40,33 @@ function localTimeOn(day: Date, dayOffset: number, time: AlarmTime): number {
   ).getTime();
 }
 
-/** Epoch ms of the next occurrence: today if now (to the minute) is before it, else tomorrow. */
-export function nextTriggerAt(time: AlarmTime, now: Date): number {
-  const alarmMinutes = minutesOfDay(time.hours, time.minutes);
-  const dayOffset = minutesOfDay(now.getHours(), now.getMinutes()) >= alarmMinutes ? 1 : 0;
-  const first = localTimeOn(now, dayOffset, time);
+/**
+ * Epoch ms of wall time `time` on the day `dayOffset` days after `day`'s date. A time skipped in
+ * spring moves forward; a time that happens twice in autumn means the second one (daemon.cpp).
+ */
+export function occurrenceOn(day: Date, dayOffset: number, time: AlarmTime): number {
+  const first = localTimeOn(day, dayOffset, time);
   // JS Date picks the first of two equal wall times. daemon.cpp: if the wall time one hour
   // later is two real hours away, the clocks go back in between, so take the second one.
-  const hourLater = localTimeOn(now, dayOffset, { hours: time.hours + 1, minutes: time.minutes });
+  const hourLater = localTimeOn(day, dayOffset, { hours: time.hours + 1, minutes: time.minutes });
   return hourLater - first === 2 * MS_PER_HOUR ? first + MS_PER_HOUR : first;
+}
+
+/** 0 when `time` is still ahead today (to the minute), else 1: the first day it can ring on. */
+export function firstDayOffset(time: AlarmTime, now: Date): number {
+  const alarmMinutes = minutesOfDay(time.hours, time.minutes);
+  return minutesOfDay(now.getHours(), now.getMinutes()) >= alarmMinutes ? 1 : 0;
+}
+
+/** The day of the week (0 is Sunday) of the day `dayOffset` days after `day`'s date. */
+export function weekdayOn(day: Date, dayOffset: number): number {
+  // Noon, so a daylight saving change at midnight cannot move it to another day.
+  return new Date(day.getFullYear(), day.getMonth(), day.getDate() + dayOffset, 12).getDay();
+}
+
+/** Epoch ms of the next occurrence: today if now (to the minute) is before it, else tomorrow. */
+export function nextTriggerAt(time: AlarmTime, now: Date): number {
+  return occurrenceOn(now, firstDayOffset(time, now), time);
 }
 
 /** The time that will actually ring (a time skipped by a DST change moves forward, as in the QML). */

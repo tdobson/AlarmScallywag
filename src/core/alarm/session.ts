@@ -28,14 +28,23 @@ const VOLUME_PRECISION = 1000;
 
 type Motion = Extract<SessionEvent, { type: 'motion' }>;
 
-/** `game` is the game this ring plays (see pickGame); only the game alarm uses it. */
+export interface StartOptions {
+  test: boolean;
+  /** The game this ring plays (see pickGame); only the game alarm uses it. */
+  game?: GameId;
+  /** The alarm that rang (Alarm.id); none for a test. */
+  alarmId?: string | null;
+}
+
+/** A new ring of an alarm of type `module`, starting at `now`. */
 export function startSession(
   module: AlarmModuleId,
   now: number,
-  options: { test: boolean; game?: GameId },
+  options: StartOptions,
 ): SessionState {
   return {
     module,
+    alarmId: options.alarmId ?? null,
     game: options.game ?? 'blubbels',
     test: options.test,
     phase: 'ringing',

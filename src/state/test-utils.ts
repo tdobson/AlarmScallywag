@@ -4,16 +4,17 @@
  */
 import { defaultAppData } from '@/core/alarm/settings';
 import { NOT_RINGING } from '@/services/alarm-platform-shared';
-import type { AlarmState } from '@/types/alarm.types';
+import type { Alarm } from '@/types/alarm.types';
 import type { AppData } from '@/types/app.types';
 import type {
-  AlarmKind,
   AlarmPlatform,
   PlatformCapabilities,
   PlatformSettingsPage,
   RingEvent,
   RingingState,
   RingOptions,
+  RingSource,
+  ScheduledRing,
 } from '@/types/platform.types';
 
 export const ALL_CAPABILITIES: PlatformCapabilities = {
@@ -24,13 +25,14 @@ export const ALL_CAPABILITIES: PlatformCapabilities = {
 };
 
 export interface FakePlatform extends AlarmPlatform {
-  /** Every call in order, as "configure", "schedule", "cancel" and so on. */
+  /** Every call in order, as "configure", "schedule", "snooze" and so on. */
   calls: string[];
   ringing: RingingState;
   capabilities: PlatformCapabilities;
   configure: jest.Mock<Promise<void>, Parameters<AlarmPlatform['configure']>>;
-  scheduleAlarm: jest.Mock<Promise<void>, Parameters<AlarmPlatform['scheduleAlarm']>>;
-  cancelAlarm: jest.Mock<Promise<void>, []>;
+  scheduleAlarms: jest.Mock<Promise<void>, Parameters<AlarmPlatform['scheduleAlarms']>>;
+  scheduleSnooze: jest.Mock<Promise<void>, Parameters<AlarmPlatform['scheduleSnooze']>>;
+  cancelSnooze: jest.Mock<Promise<void>, []>;
   getCapabilities: jest.Mock<Promise<PlatformCapabilities>, []>;
   requestPermissions: jest.Mock<Promise<PlatformCapabilities>, []>;
   openSettings: jest.Mock<Promise<void>, Parameters<AlarmPlatform['openSettings']>>;
@@ -47,8 +49,9 @@ export function fakePlatform(): FakePlatform {
     ringing: { ...NOT_RINGING },
     capabilities: { ...ALL_CAPABILITIES, notifications: false },
     configure: jest.fn(async (_options: Omit<RingOptions, 'test'>) => record('configure')),
-    scheduleAlarm: jest.fn(async (_triggerAt: number, _kind: AlarmKind) => record('schedule')),
-    cancelAlarm: jest.fn(async () => record('cancel')),
+    scheduleAlarms: jest.fn(async (_rings: readonly ScheduledRing[]) => record('schedule')),
+    scheduleSnooze: jest.fn(async (_triggerAt: number, _source: RingSource) => record('snooze')),
+    cancelSnooze: jest.fn(async () => record('cancelSnooze')),
     startRinging: async () => record('startRinging'),
     updateRinging: async () => record('updateRinging'),
     stopRinging: async () => record('stopRinging'),
@@ -65,11 +68,13 @@ export function fakePlatform(): FakePlatform {
   return platform;
 }
 
-/** Default app data with the alarm (and anything else) changed. */
-export function appDataWith(
-  alarm: Partial<AlarmState> = {},
-  patch: Partial<AppData> = {},
-): AppData {
+/** Default app data with its one alarm (and anything else) changed. */
+export function appDataWith(alarm: Partial<Alarm> = {}, patch: Partial<AppData> = {}): AppData {
   const base = defaultAppData();
-  return { ...base, ...patch, alarm: { ...base.alarm, ...alarm } };
+  return { ...base, ...patch, alarms: base.alarms.map((first) => ({ ...first, ...alarm })) };
+}
+
+/** Default app data with these alarms (and anything else changed). */
+export function appDataWithAlarms(alarms: Alarm[], patch: Partial<AppData> = {}): AppData {
+  return { ...defaultAppData(), ...patch, alarms };
 }

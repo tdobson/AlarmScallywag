@@ -5,12 +5,13 @@
  */
 export type {
   NativeAlarmKind,
+  NativeAlarmModule,
   NativeAlarmSound,
   NativeCapabilities,
   NativePermissionResponse,
   NativeRingEvent,
   NativeRingingState,
-  NativeScheduledAlarm,
+  NativeScheduledRing,
   NativeSettingsPage,
   WakeypopNativeEvents,
   WakeypopNativeFunctions,

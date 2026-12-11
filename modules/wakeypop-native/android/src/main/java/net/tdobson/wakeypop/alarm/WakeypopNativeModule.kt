@@ -41,22 +41,28 @@ class WakeypopNativeModule : Module() {
         RingNotification.ensureChannels(context)
       }
 
-      Function("scheduleAlarm") { triggerAtMs: Double, kind: String ->
-        val alarm = ScheduledAlarm(triggerAtMs.toLong(), kind)
-        AlarmStore(context).saveScheduled(alarm)
-        AlarmScheduler(context).schedule(alarm)
+      Function("scheduleAlarms") { rings: List<ScheduledRingRecord> ->
+        AlarmScheduler(context).replaceSchedule(AlarmStore(context), rings.map { it.toEntry() })
       }
 
-      Function("cancelAlarm") {
-        AlarmScheduler(context).cancel()
-        AlarmStore(context).clearScheduled()
+      Function("scheduleSnooze") { triggerAtMs: Double, alarmId: String, module: String ->
+        val ring = SingleRing(triggerAtMs.toLong(), AlarmContract.KIND_SNOOZE, alarmId, module)
+        AlarmScheduler(context).scheduleSingle(AlarmStore(context), ring)
       }
 
-      Function("getScheduledAlarm") { AlarmStore(context).scheduled()?.toJs() }
+      Function("cancelSnooze") { AlarmScheduler(context).cancelSingle(AlarmStore(context)) }
 
-      Function("startRinging") { volume: Double, vibrate: Boolean, sound: String, test: Boolean, timeoutMs: Double ->
+      Function("startRinging") {
+          volume: Double,
+          vibrate: Boolean,
+          sound: String,
+          test: Boolean,
+          timeoutMs: Double,
+          alarmId: String,
+          module: String,
+        ->
         val request =
-          RingRequest(AlarmContract.KIND_ALARM, volume, vibrate, sound, test, timeoutMs.toLong())
+          RingRequest(AlarmContract.KIND_ALARM, volume, vibrate, sound, test, timeoutMs.toLong(), alarmId, module)
         RingService.start(context, request, notifyJs = false)
       }
 

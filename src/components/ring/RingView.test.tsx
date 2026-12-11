@@ -82,7 +82,7 @@ function gaveUp(session: SessionState, settings: AlarmSettings): SessionState {
 }
 
 describe('a Normal alarm', () => {
-  const settings = settingsWith({ module: 'normal' });
+  const settings = settingsWith();
 
   it('shows the time, the countdown, Snooze and a big Stop', () => {
     const onSend = jest.fn();
@@ -123,7 +123,7 @@ describe('a Normal alarm', () => {
 });
 
 describe('a Blubbels alarm', () => {
-  const settings = settingsWith({ module: 'blubbels', blubbelsThreshold: 10 });
+  const settings = settingsWith({ blubbelsThreshold: 10 });
 
   function layOut() {
     fireEvent(screen.getByTestId('ring-blubbels'), 'layout', {
@@ -194,7 +194,7 @@ describe('a Blubbels alarm', () => {
   });
 
   it('a winning game says Congratulations and OK closes the alarm', () => {
-    const winning = settingsWith({ module: 'blubbels', blubbelsThreshold: 4 });
+    const winning = settingsWith({ blubbelsThreshold: 4 });
     const onClose = jest.fn();
     render(<Harness initial={ring('blubbels')} settings={winning} onClose={onClose} withBoard />);
     layOut();
@@ -208,7 +208,7 @@ describe('a Blubbels alarm', () => {
 });
 
 describe('a Plop alarm', () => {
-  const settings = settingsWith({ module: 'blubbels', blubbelsThreshold: 10 });
+  const settings = settingsWith({ blubbelsThreshold: 10 });
   const plopRing = () => ({ ...ring('blubbels'), game: 'plop' as const });
 
   it('opens Plop instead of Blubbels when the ring picked it, with the same target', () => {
@@ -237,7 +237,7 @@ describe('a Plop alarm', () => {
 });
 
 describe('a Movement alarm', () => {
-  const settings = settingsWith({ module: 'movement', movementThreshold: 50 });
+  const settings = settingsWith({ movementThreshold: 50 });
 
   it('says to keep moving and shows the movement against the threshold', () => {
     render(
@@ -255,7 +255,7 @@ describe('a Movement alarm', () => {
   });
 
   it('mentions the charger when it can stop the alarm', () => {
-    const charger = settingsWith({ module: 'movement', turnOffViaCharger: true });
+    const charger = settingsWith({ turnOffViaCharger: true });
     render(<Harness initial={ring('movement')} settings={charger} />);
     expect(screen.getByText(/Plugging in the charger turns it off\./)).toBeOnTheScreen();
   });

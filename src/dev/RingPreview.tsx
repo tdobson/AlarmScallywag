@@ -42,7 +42,7 @@ function moduleParam(params: URLSearchParams): AlarmModuleId {
 function previewSettings(params: URLSearchParams): AlarmSettings {
   return {
     ...DEFAULT_SETTINGS,
-    module: moduleParam(params),
+    defaultModule: moduleParam(params),
     blubbelsThreshold: numberParam(params, 'threshold', DEFAULT_SETTINGS.blubbelsThreshold),
     numSnoozeMax: numberParam(params, 'snoozes', DEFAULT_SETTINGS.numSnoozeMax),
   };
@@ -51,13 +51,13 @@ function previewSettings(params: URLSearchParams): AlarmSettings {
 function initialSession(params: URLSearchParams, settings: AlarmSettings): SessionState {
   const state = params.get('state');
   const now = Date.now();
+  const module = settings.defaultModule;
   if (state === 'gaveup') {
-    const old = startSession(settings.module, now - (settings.alarmTimeoutMin + 1) * MINUTE, {
-      test: false,
-    });
+    const startedAt = now - (settings.alarmTimeoutMin + 1) * MINUTE;
+    const old = startSession(module, startedAt, { test: false });
     return reduceSession(old, { type: 'tick', now }, settings);
   }
-  const session = startSession(settings.module, now, { test: state === 'test' });
+  const session = startSession(module, now, { test: state === 'test' });
   return state === 'snoozing' ? reduceSession(session, { type: 'snooze', now }, settings) : session;
 }
 
@@ -72,7 +72,7 @@ export default function RingPreview() {
   const [session, setSession] = useState(() => initialSession(params, settings));
   const [now, setNow] = useState(Date.now);
   const noSensor = params.get('sensor') === 'none';
-  const motionAvailable = settings.module === 'movement' ? !noSensor : null;
+  const motionAvailable = settings.defaultModule === 'movement' ? !noSensor : null;
 
   useEffect(() => {
     const timer = setInterval(() => {

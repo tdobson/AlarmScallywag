@@ -9,7 +9,7 @@
 import type { AlarmSettings } from '@/types/alarm.types';
 
 export const DEFAULT_SETTINGS: AlarmSettings = {
-  module: 'blubbels',
+  defaultModule: 'blubbels',
   snoozeTimeMin: 10,
   numSnoozeMax: 1,
   maxVolumePct: 80,

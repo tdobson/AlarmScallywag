@@ -3,7 +3,7 @@
  * persistence across reloads, ringing (sound, vibration, notification, leave-page prompt) and
  * permissions. jest-expo runs as iOS, so the .web.ts file is imported directly.
  */
-import type { RingOptions } from '@/types/platform.types';
+import type { RingOptions, ScheduledRing } from '@/types/platform.types';
 import { createWebAlarmPlatform } from './alarm-platform.web';
 import { MAX_RESUME_AGE_MS } from './alarm-platform-shared';
 import { fakeEnv, fakeStorage, fakeStorageFrom } from './alarm-platform-web-fakes';
@@ -13,6 +13,13 @@ import { type KeyValueStore, WEB_PLATFORM_KEY } from './alarm-platform-web-store
 const START = Date.UTC(2026, 11, 10, 6, 0, 0);
 
 const RING: Omit<RingOptions, 'test'> = { volume: 0.6, vibrate: false, sound: 'classic' };
+
+const SOURCE = { alarmId: 'a1', module: 'normal' } as const;
+
+/** One ring of the schedule, for the alarm in SOURCE. */
+function ringAt(triggerAt: number): ScheduledRing[] {
+  return [{ ...SOURCE, triggerAt, repeating: false }];
+}
 
 describe('web AlarmPlatform', () => {
   beforeEach(() => {
@@ -31,41 +38,44 @@ describe('web AlarmPlatform', () => {
       platform.onRing(onRing);
       await platform.configure(RING);
 
-      await platform.scheduleAlarm(START + 10_000, 'alarm');
+      await platform.scheduleAlarms(ringAt(START + 10_000));
       jest.advanceTimersByTime(9000);
       expect(onRing).not.toHaveBeenCalled();
       jest.advanceTimersByTime(1000);
 
-      expect(onRing).toHaveBeenCalledWith({ kind: 'alarm', startedAt: START + 10_000 });
+      expect(onRing).toHaveBeenCalledWith({ kind: 'alarm', startedAt: START + 10_000, ...SOURCE });
       expect(fake.sound.start).toHaveBeenCalledWith(0.6);
       await expect(platform.getRingingState()).resolves.toEqual({
         ringing: true,
         startedAt: START + 10_000,
         kind: 'alarm',
         test: false,
+        ...SOURCE,
       });
     });
 
-    it('reports a snooze as a snooze', async () => {
+    it('reports a snooze as a snooze, for its alarm', async () => {
       const { env } = fakeEnv();
       const platform = createWebAlarmPlatform(env);
       const onRing = jest.fn();
       platform.onRing(onRing);
 
-      await platform.scheduleAlarm(START + 1000, 'snooze');
+      await platform.scheduleSnooze(START + 1000, SOURCE);
       jest.advanceTimersByTime(1000);
 
-      expect(onRing).toHaveBeenCalledWith(expect.objectContaining({ kind: 'snooze' }));
+      expect(onRing).toHaveBeenCalledWith({ kind: 'snooze', startedAt: START + 1000, ...SOURCE });
     });
 
-    it('does not ring after cancelAlarm, and unsubscribed listeners hear nothing', async () => {
+    it('does not ring once cancelled, and unsubscribed listeners hear nothing', async () => {
       const { env, fake } = fakeEnv();
       const platform = createWebAlarmPlatform(env);
       const onRing = jest.fn();
       const unsubscribe = platform.onRing(onRing);
 
-      await platform.scheduleAlarm(START + 1000, 'alarm');
-      await platform.cancelAlarm();
+      await platform.scheduleAlarms(ringAt(START + 1000));
+      await platform.scheduleSnooze(START + 2000, SOURCE);
+      await platform.scheduleAlarms([]);
+      await platform.cancelSnooze();
       jest.advanceTimersByTime(5000);
       unsubscribe();
 
@@ -73,11 +83,12 @@ describe('web AlarmPlatform', () => {
       expect(onRing).not.toHaveBeenCalled();
     });
 
-    it('keeps the pending alarm and the ring options across a reload', async () => {
+    it('keeps the schedule, the snooze and the ring options across a reload', async () => {
       const storage = fakeStorage();
       const first = createWebAlarmPlatform(fakeEnv(storage).env);
       await first.configure({ volume: 0.3, vibrate: true, sound: 'classic' });
-      await first.scheduleAlarm(START + 4000, 'alarm');
+      await first.scheduleAlarms(ringAt(START + 4000));
+      await first.scheduleSnooze(START + 60_000, { alarmId: 'b2', module: 'movement' });
 
       const { env, fake } = fakeEnv(storage);
       const reloaded = createWebAlarmPlatform(env);
@@ -86,8 +97,14 @@ describe('web AlarmPlatform', () => {
       jest.advanceTimersByTime(4000);
 
       expect(onRing).toHaveBeenCalledTimes(1);
+      expect(onRing).toHaveBeenLastCalledWith(expect.objectContaining(SOURCE));
       expect(fake.sound.start).toHaveBeenCalledWith(0.3);
       expect(fake.vibrate).toHaveBeenCalledWith(900);
+      await reloaded.stopRinging();
+      jest.advanceTimersByTime(56_000);
+      expect(onRing).toHaveBeenLastCalledWith(
+        expect.objectContaining({ kind: 'snooze', alarmId: 'b2', module: 'movement' }),
+      );
     });
 
     it('survives garbage in storage', async () => {
@@ -105,7 +122,7 @@ describe('web AlarmPlatform', () => {
       fake.hidden = true;
       const platform = createWebAlarmPlatform(env);
 
-      await platform.scheduleAlarm(START + 1000, 'alarm');
+      await platform.scheduleAlarms(ringAt(START + 1000));
       jest.advanceTimersByTime(1000);
 
       expect(fake.blockUnload).toHaveBeenCalledTimes(1);
@@ -123,7 +140,7 @@ describe('web AlarmPlatform', () => {
       const { env, fake } = fakeEnv();
       const platform = createWebAlarmPlatform(env);
 
-      await platform.scheduleAlarm(START + 1000, 'alarm');
+      await platform.scheduleAlarms(ringAt(START + 1000));
       jest.advanceTimersByTime(1000);
       expect(fake.showNotification).not.toHaveBeenCalled();
       fake.setHidden(true);
@@ -206,7 +223,7 @@ describe('web AlarmPlatform', () => {
     it('carries on with a real ring, keeping its start time', async () => {
       const storage = fakeStorage();
       const first = createWebAlarmPlatform(fakeEnv(storage).env);
-      await first.scheduleAlarm(START + 1000, 'alarm');
+      await first.scheduleAlarms(ringAt(START + 1000));
       jest.advanceTimersByTime(1000);
 
       jest.advanceTimersByTime(30_000);
@@ -219,13 +236,14 @@ describe('web AlarmPlatform', () => {
         startedAt: START + 1000,
         kind: 'alarm',
         test: false,
+        ...SOURCE,
       });
     });
 
     /** Rings a real alarm in one "tab" and returns the shared storage. */
     async function ringInFirstTab(storage = fakeStorage()) {
       const first = createWebAlarmPlatform(fakeEnv(storage).env);
-      await first.scheduleAlarm(Date.now() + 1000, 'alarm');
+      await first.scheduleAlarms(ringAt(Date.now() + 1000));
       jest.advanceTimersByTime(1000);
       return { storage, first };
     }
