@@ -6,9 +6,9 @@
  * is not something people think to try.
  */
 import { useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { IconButton, Menu, useTheme } from 'react-native-paper';
-import { ListItem } from '@/components/ui';
+import { contextMenuProps, ListItem } from '@/components/ui';
 import type { HistoryItem } from '@/types/alarm.types';
 import { usedText } from './history-text';
 
@@ -26,27 +26,6 @@ export interface HistoryRowProps {
   onSelect: (item: HistoryItem) => void;
   onRemove: (item: HistoryItem) => void;
   onToggleFavourite: (item: HistoryItem) => void;
-}
-
-/** The DOM's contextmenu event, as far as it is used here. */
-interface ContextMenuEvent {
-  preventDefault: () => void;
-}
-
-/**
- * react-native-web passes onContextMenu through to the element, but React Native's types do not
- * know it, so it is added as a plain object on the web only.
- */
-function contextMenuProps(open: () => void): object {
-  if (Platform.OS !== 'web') {
-    return {};
-  }
-  return {
-    onContextMenu: (event: ContextMenuEvent) => {
-      event.preventDefault();
-      open();
-    },
-  };
 }
 
 /**

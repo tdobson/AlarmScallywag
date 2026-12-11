@@ -2,16 +2,17 @@
  * @fileoverview One alarm in the list, as a card in the style of Samsung's and Google's clock
  * apps: its label (if any) on top, the time large, then its days (the seven letters of a
  * repeating alarm, or "Today", "Tomorrow" or a date for a one-shot one) and its type, with the on
- * and off switch on the right. A tap opens the alarm in the editor, a long press offers to delete
- * it. Drawn dimmed while it is off.
+ * and off switch on the right. A tap opens the alarm in the editor, a long press (or a right click
+ * in a browser) offers to delete it. Drawn dimmed while it is off.
  *
  * As in SwitchListItem, the switch area carries the role and the state for screen readers and the
- * keyboard, and the Switch in it only shows them.
+ * keyboard, and the Switch in it only shows them. It lies over the end of the card's main area, so
+ * that area's ripple and hover reach across the whole card instead of stopping at the switch.
  */
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Switch, Text, TouchableRipple, useTheme } from 'react-native-paper';
 import { formatAlarmTime } from '@/components/alarm-time/time-format';
-import { A11yHidden } from '@/components/ui/A11yHidden';
+import { A11yHidden, contextMenuProps } from '@/components/ui';
 import { isRepeating } from '@/core/alarm/schedule';
 import type { Alarm } from '@/types/alarm.types';
 import { DayLetters } from './DayLetters';
@@ -96,7 +97,11 @@ export function AlarmCard({ alarm, now, format, onEdit, onDelete, onToggle }: Al
   const { id, enabled } = alarm;
   const testID = `alarm-card-${id}`;
   return (
-    <View style={[styles.card, { backgroundColor: colors.elevation.level2 }]} testID={testID}>
+    <View
+      style={[styles.card, { backgroundColor: colors.elevation.level2 }]}
+      testID={testID}
+      {...contextMenuProps(() => onDelete(id))}
+    >
       <TouchableRipple
         onPress={() => onEdit(id)}
         onLongPress={() => onDelete(id)}
@@ -128,13 +133,25 @@ export function AlarmCard({ alarm, now, format, onEdit, onDelete, onToggle }: Al
   );
 }
 
+/** The switch column: the switch with 8 px before it and 20 px after it. */
+const SWITCH_AREA_WIDTH = 84;
+
 const styles = StyleSheet.create({
-  card: { flexDirection: 'row', alignItems: 'stretch', borderRadius: 24, overflow: 'hidden' },
-  main: { flex: 1, paddingLeft: 20, paddingRight: 8, paddingVertical: 14 },
+  card: { borderRadius: 24, overflow: 'hidden' },
+  main: { paddingLeft: 20, paddingRight: SWITCH_AREA_WIDTH, paddingVertical: 14 },
   text: { gap: 2 },
   timeRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
   time: { fontVariant: ['tabular-nums'] },
   whenRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 20 },
   type: { flexShrink: 1 },
-  switchArea: { justifyContent: 'center', paddingLeft: 8, paddingRight: 20, minWidth: 72 },
+  switchArea: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    width: SWITCH_AREA_WIDTH,
+    justifyContent: 'center',
+    alignItems: 'flex-end',
+    paddingRight: 20,
+  },
 });

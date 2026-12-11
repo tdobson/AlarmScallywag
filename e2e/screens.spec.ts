@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Locator, test } from '@playwright/test';
 import {
   alarmTimeInput,
   cardSwitch,
@@ -57,6 +57,23 @@ test('a number dialog takes a typed value and refuses one out of range', async (
 
   await expect(page.getByTestId('volume')).toContainText('65%');
   await waitForSave(page, (data) => data.settings?.maxVolumePct === 65);
+});
+
+test('a dialog opens with the focus in it and Escape closes it', async ({ page }) => {
+  await openHome(page);
+  await chooseMenu(page, 'menu-settings');
+  await page.getByTestId('snooze-time').click();
+  const input = page.getByTestId('snooze-time-dialog-input');
+  await expect(input).toBeFocused();
+  await page.keyboard.type('15');
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('snooze-time-dialog')).toHaveCount(0);
+  await expect(page.getByTestId('snooze-time')).toContainText('10 minutes');
+
+  await page.getByTestId('sound').click();
+  await expect(page.getByTestId('sound-dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('sound-dialog')).toHaveCount(0);
 });
 
 test('the alarm sound is picked in a dialog of choices', async ({ page }) => {
@@ -186,6 +203,22 @@ test('the default alarm type in Settings is the type new alarms start with', asy
   await page.getByRole('button', { name: 'Go back' }).click();
   await openNewAlarm(page);
   await expect(page.getByTestId('editor-alarm-type')).toContainText('Movement');
+});
+
+test('every screen has the same top bar as Home', async ({ page }) => {
+  const look = (title: Locator) =>
+    title.evaluate((node) => {
+      const style = getComputedStyle(node);
+      return `${style.fontFamily} ${style.fontSize} ${style.fontWeight}`;
+    });
+  await openHome(page);
+  const home = await look(
+    page.getByTestId('appbar-content-title-text').filter({ hasText: 'Wakeypop' }),
+  );
+  await chooseMenu(page, 'menu-settings');
+  await expect(page.getByTestId('settings-screen')).toBeVisible();
+  const settings = page.getByTestId('appbar-content-title-text').filter({ hasText: 'Settings' });
+  expect(await look(settings)).toBe(home);
 });
 
 test('the header back button is a full touch target', async ({ page }) => {

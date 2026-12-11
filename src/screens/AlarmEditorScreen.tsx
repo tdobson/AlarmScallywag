@@ -133,5 +133,6 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   content: { width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center', paddingBottom: 24 },
   time: { alignItems: 'center', paddingTop: 24, paddingBottom: 16, gap: 4 },
-  delete: { margin: 0, width: 44, height: 44, borderRadius: 22 },
+  // A 48 x 48 touch target, as Appbar.Action has (and the menu button on Home).
+  delete: { margin: 0, marginRight: 4, width: 48, height: 48, borderRadius: 24 },
 });

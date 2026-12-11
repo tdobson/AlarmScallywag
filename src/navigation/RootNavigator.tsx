@@ -3,10 +3,13 @@
  * dismissed but not yet closed) the stack contains only the Ring screen: the other screens are
  * not mounted, so there is no way back to them, and the swipe-back gesture is off. The alarm
  * editor's draft (AlarmDraftProvider) sits around the stack, so the screens the editor opens can
- * work on it.
+ * work on it. The screens' top bars are Paper's (StackHeader), as on Home.
  */
 import { NavigationContainer } from '@react-navigation/native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import {
+  createNativeStackNavigator,
+  type NativeStackHeaderProps,
+} from '@react-navigation/native-stack';
 import { APP_NAME } from '@/constants/brand';
 import AboutScreen from '@/screens/AboutScreen';
 import AlarmEditorScreen from '@/screens/AlarmEditorScreen';
@@ -19,11 +22,16 @@ import PlopScreen from '@/screens/PlopScreen';
 import RingScreen from '@/screens/RingScreen';
 import SettingsScreen from '@/screens/SettingsScreen';
 import { useAlarmSession } from '@/state/AlarmSessionProvider';
-import { backButtonOptions } from './HeaderBackButton';
 import type { RootStackParamList } from './navigation.types';
 import { linking, navigationTheme, SCREEN_TITLES } from './navigation-theme';
+import { StackHeader } from './StackHeader';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
+
+/** Every screen gets the Paper top bar Home has (Home and Ring hide it and draw their own). */
+const SCREEN_OPTIONS = {
+  header: (props: NativeStackHeaderProps) => <StackHeader {...props} />,
+} as const;
 
 const RING_OPTIONS = {
   headerShown: false,
@@ -72,7 +80,7 @@ export function RootStack() {
   const { session } = useAlarmSession();
   return (
     <AlarmDraftProvider>
-      <Stack.Navigator screenOptions={({ navigation }) => backButtonOptions(navigation.goBack)}>
+      <Stack.Navigator screenOptions={SCREEN_OPTIONS}>
         {session === null ? (
           appScreens()
         ) : (

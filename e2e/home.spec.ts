@@ -139,6 +139,31 @@ test('an alarm is deleted from the editor, or with a long press, after asking', 
   await waitForSave(page, (data) => data.alarms?.length === 0);
 });
 
+test('a right click on an alarm card offers to delete it, and Escape keeps it', async ({
+  page,
+}) => {
+  await seedAppData(page, { alarms: [seedAlarm('a', 6, 0)] });
+  await openHome(page);
+
+  await page.getByTestId('alarm-card-a-open').click({ button: 'right' });
+  await expect(page.getByText('The 06:00 alarm goes for good.')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('delete-alarm-dialog')).toHaveCount(0);
+  await expect(page.getByTestId('alarm-card-a')).toBeVisible();
+});
+
+test("the card's ripple and hover cover the whole card, switch column too", async ({ page }) => {
+  await seedAppData(page, { alarms: [seedAlarm('a', 6, 0)] });
+  await openHome(page);
+  const card = await page.getByTestId('alarm-card-a').boundingBox();
+  const main = await page.getByTestId('alarm-card-a-open').boundingBox();
+  if (card === null || main === null) {
+    throw new Error('no layout');
+  }
+  expect(main.width).toBe(card.width);
+  expect(main.height).toBe(card.height);
+});
+
 test('the keep-this-tab-open hint is one slim line and can be put away', async ({ page }) => {
   await openHome(page);
   await toggleCard(page, '07:00 alarm');
@@ -179,6 +204,35 @@ test('on a wide window the + button sits beside the cards, not on them', async (
     throw new Error('no layout');
   }
   expect(fab.x).toBeGreaterThanOrEqual(card.x + card.width);
+});
+
+test('the seven days fit on one line of a 320 px wide phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await openHome(page);
+  await openAlarm(page, 'alarm-1');
+  const monday = await page.getByRole('checkbox', { name: 'Monday' }).boundingBox();
+  const sunday = await page.getByRole('checkbox', { name: 'Sunday' }).boundingBox();
+  if (monday === null || sunday === null) {
+    throw new Error('no layout');
+  }
+  expect(sunday.y).toBe(monday.y);
+  expect(sunday.x + sunday.width).toBeLessThanOrEqual(320);
+});
+
+test.describe('in a US English browser', () => {
+  test.use({ locale: 'en-US' });
+
+  test('times have AM or PM and the week starts on Sunday', async ({ page }) => {
+    await seedAppData(page, { alarms: [seedAlarm('eve', 21, 5)] });
+    await openHome(page);
+    await expect(page.getByTestId('alarm-card-eve-time')).toHaveText('9:05');
+    await expect(page.getByTestId('alarm-card-eve')).toContainText('PM');
+
+    await openAlarm(page, 'eve');
+    const days = page.getByTestId(/^repeat-day-\d$/);
+    await expect(days.first()).toHaveAttribute('data-testid', 'repeat-day-0');
+    await expect(days.last()).toHaveAttribute('data-testid', 'repeat-day-6');
+  });
 });
 
 for (const legacy of LEGACY_DATA) {

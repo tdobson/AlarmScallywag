@@ -4,7 +4,7 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 import { renderInPaper } from '@/components/alarm-time/test-utils';
 import type { Weekday } from '@/types/alarm.types';
-import { RepeatDayPicker } from './RepeatDayPicker';
+import { dayTargetSize, RepeatDayPicker } from './RepeatDayPicker';
 
 function renderPicker(days: Weekday[], firstDay: Weekday = 1) {
   const onChange = jest.fn();
@@ -40,5 +40,14 @@ describe('RepeatDayPicker', () => {
     expect(onChange).toHaveBeenLastCalledWith([1, 3, 5]);
     fireEvent.press(screen.getByLabelText('Friday'));
     expect(onChange).toHaveBeenLastCalledWith([1]);
+  });
+});
+
+describe('dayTargetSize', () => {
+  it('is 44 px where seven fit, and smaller on a narrow screen so they stay on one line', () => {
+    expect(dayTargetSize(null)).toBe(44);
+    expect(dayTargetSize(380)).toBe(44);
+    expect(dayTargetSize(288)).toBe(41);
+    expect(7 * dayTargetSize(288)).toBeLessThanOrEqual(288);
   });
 });

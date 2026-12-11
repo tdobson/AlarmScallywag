@@ -2,10 +2,11 @@
  * @fileoverview The Material dialog of a numeric setting: what the setting does, a number field
  * between minus and plus buttons, the allowed range under it (or, in red, what to type instead),
  * and Cancel and OK. OK, or Done on the keyboard, saves the number; OK stays off until the text is
- * a whole number in the range. Each time it opens it starts from the saved value.
+ * a whole number in the range. Each time it opens it starts from the saved value. In a browser the
+ * field has the focus when it opens, and Escape cancels.
  */
 import { type ReactNode, useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import {
   Button,
   Dialog,
@@ -19,6 +20,7 @@ import {
 import type { NumberRange } from '@/constants/defaults';
 import { checkNumberInput, rangeText, stepFrom } from './number-input';
 import { useDialogStyle } from './overlay-styles';
+import { useEscapeOnWeb } from './useEscapeOnWeb';
 
 export interface NumberDialogProps {
   visible: boolean;
@@ -86,6 +88,7 @@ export function NumberDialog({
       setText(String(value));
     }
   }, [visible, value]);
+  useEscapeOnWeb(visible, onCancel);
   const check = checkNumberInput(text, range);
   const save = () => {
     if (check.value !== null) {
@@ -111,6 +114,8 @@ export function NumberDialog({
               keyboardType="number-pad"
               returnKeyType="done"
               selectTextOnFocus
+              // A keyboard user types straight away; a phone keeps its keyboard down for the steps.
+              autoFocus={Platform.OS === 'web'}
               maxLength={String(range.max).length + 1}
               error={check.error !== null}
               style={[styles.input, { backgroundColor: colors.elevation.level3 }]}

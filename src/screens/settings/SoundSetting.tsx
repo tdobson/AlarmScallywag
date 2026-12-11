@@ -6,7 +6,7 @@
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { Button, Dialog, Portal } from 'react-native-paper';
-import { ListItem, listIcon, RadioListItem, useDialogStyle } from '@/components/ui';
+import { ListItem, listIcon, RadioListItem, useDialogStyle, useEscapeOnWeb } from '@/components/ui';
 import type { AlarmSoundId } from '@/types/alarm.types';
 
 export interface SoundSettingProps {
@@ -33,6 +33,7 @@ function soundLabel(id: AlarmSoundId): string {
 export function SoundSetting({ value, systemAvailable, onChange }: SoundSettingProps) {
   const [open, setOpen] = useState(false);
   const dialogStyle = useDialogStyle();
+  useEscapeOnWeb(open, () => setOpen(false));
   const pick = (sound: AlarmSoundId) => {
     setOpen(false);
     if (sound !== value) {
